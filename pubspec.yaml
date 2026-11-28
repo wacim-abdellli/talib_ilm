@@ -1,7 +1,7 @@
 name: talib_ilm
 description: "A comprehensive Arabic Islamic knowledge application."
 publish_to: 'none'
-version: 1.0.4+2008
+version: 1.0.5+2009
 
 environment:
   sdk: ^3.10.4

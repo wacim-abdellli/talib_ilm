@@ -1,3 +1,26 @@
+## Stage R79 — Fix Android 4×1 Ribbon Widget Bottom Clipping & Update Split Release APKs — v1.3.15 (28 November 2026)
+- **Branch**: `ui/r79-ribbon-widget-fix` (merged fast-forward to `main`) · **Tags**: `ui-r79-done`, `v1.3.15` · **Version**: `1.0.5+2009`
+- **Root Cause & Changes Implemented**:
+  1. **Tightened 4×1 Native Ribbon XML Layout ([widget_ribbon_layout.xml](file:///d:/Projects/talib_ilm-main/android/app/src/main/res/layout/widget_ribbon_layout.xml))**:
+     - Added `android:includeFontPadding="false"` strictly on Latin-digit numeric views (`widget_countdown`, `time_isha`, `time_maghrib`, `time_asr`, `time_dhuhr`, `time_fajr`) while keeping default font padding on all Arabic text views (`widget_hijri_date`, `widget_status_badge`, `widget_countdown_prefix`, `widget_prayer_title`, `name_*`) so Arabic glyphs/descenders never clip.
+     - Reduced container vertical padding (`5dp -> 3dp`), divider vertical margins (`2dp -> 1dp`), strip icons (`12dp -> 10dp`), column margins/paddings (`name_*` `marginTop=0dp`, `time_*` `marginTop=0dp`, `paddingTop/Bottom=1dp`), and countdown box vertical padding (`1.5dp -> 0.5dp`).
+  2. **Compact 4×1 Responsive Sizing ([WidgetChronometerHelper.kt](file:///d:/Projects/talib_ilm-main/android/app/src/main/kotlin/com/talibilm/app/WidgetChronometerHelper.kt))**:
+     - Tightened `!isLarge` Ribbon height thresholds (`isShortRibbon` `<= 104dp`, `hideStripIcons` `<= 72dp`, `gentleScale` clamped to `1.0f` until `>= 120dp`, `vPad` `2dp–3f` on 1-row cells, compact `colVPad`/`timeVPad`/`widget_countdown_box` padding, narrow-ribbon calendar icon hide), leaving `LargeWidgetProvider` (`isLarge`) and iOS WidgetKit untouched.
+  3. **Targeted XML Guard ([native_widget_snapshot_test.dart](file:///d:/Projects/talib_ilm-main/test/native_widget_snapshot_test.dart))**:
+     - Replaced blanket `includeFontPadding="false"` prohibition on `widget_ribbon_layout.xml` with per-view assertions verifying Arabic views keep default font padding while numeric countdown/time views trim vertical padding.
+  4. **Updated Signed Split Release APKs (`1.0.5+2009`, `v1.3.15`)**:
+     - `talib_ilm_modern_phones_release.apk` (`arm64-v8a`): **`88.39 MiB` (`92,680,211` bytes)**, `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`).
+     - `talib_ilm_old_phones_release.apk` (`armeabi-v7a`): **`89.29 MiB` (`93,629,890` bytes)**, `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`).
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (22.5s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `python tool/verify_android_signing_fail_closed.py` (`ALL PASSED`) & `python tool/test_release_readiness_checks.py` (`27/27 OK`).
+  - `flutter test --no-pub test/widget_test.dart test/native_widget_snapshot_test.dart test/prayer_home_screen_widget_test.dart`: **`24 / 24 passed`**.
+  - `flutter build apk --debug --no-pub` (`130.6s`) & `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/app/outputs/symbols --tree-shake-icons --no-pub` (`238.0s`): Succeeded; both split APKs verified with `apksigner.bat`.
+- **Open issues**:
+  - Real-device launcher spot-check recommended for the updated `1.0.5+2009` 4×1 Ribbon widget across custom OEM grids (HyperOS/MIUI/OneUI).
+  - Full non-golden suite (`137` files) was not re-run after R79 native XML/Kotlin changes (targeted widget/smoke suite `24/24` passed); release APK built after last edit.
+
 ## Stage R78 — Compact Audio Optimization, Split Release APKs & iOS IPA Release — v1.3.14 (28 November 2026)
 - **Branch**: `ui/r78-compact-release` (merged fast-forward to `main`) · **Tags**: `ui-r78-done`, `v1.3.14` · **Version**: `1.0.4+2008`
 - **Optimizations & Release Packaging**:

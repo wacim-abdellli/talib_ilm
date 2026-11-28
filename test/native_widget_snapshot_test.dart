@@ -249,7 +249,47 @@ void main() {
       final ribbonLayout = File('android/app/src/main/res/layout/widget_ribbon_layout.xml').readAsStringSync();
       expect(ribbonLayout, contains('@+id/widget_prayers_row'));
       expect(ribbonLayout, isNot(contains('@+id/widget_image')));
-      expect(ribbonLayout, isNot(contains('android:includeFontPadding="false"')));
+      final ribbonTextBlocks = RegExp(
+        r'<(?:TextView|Chronometer)\b[^>]*/>',
+        dotAll: true,
+      ).allMatches(ribbonLayout).map((m) => m.group(0)!).toList();
+      for (final arabicId in const [
+        'widget_hijri_date',
+        'widget_status_badge',
+        'widget_countdown_prefix',
+        'widget_prayer_title',
+        'name_isha',
+        'name_maghrib',
+        'name_asr',
+        'name_dhuhr',
+        'name_fajr',
+      ]) {
+        final block = ribbonTextBlocks.firstWhere(
+          (b) => b.contains('@+id/$arabicId'),
+        );
+        expect(
+          block,
+          isNot(contains('android:includeFontPadding="false"')),
+          reason: '$arabicId renders Arabic glyphs and must keep font padding',
+        );
+      }
+      for (final numericId in const [
+        'widget_countdown',
+        'time_isha',
+        'time_maghrib',
+        'time_asr',
+        'time_dhuhr',
+        'time_fajr',
+      ]) {
+        final block = ribbonTextBlocks.firstWhere(
+          (b) => b.contains('@+id/$numericId'),
+        );
+        expect(
+          block,
+          contains('android:includeFontPadding="false"'),
+          reason: '$numericId is digit-only and trims vertical padding on 4x1 ribbon',
+        );
+      }
 
       final largeLayout = File('android/app/src/main/res/layout/widget_large_layout.xml').readAsStringSync();
       expect(largeLayout, contains('@+id/widget_hero_box'));
