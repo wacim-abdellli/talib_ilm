@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talib_ilm/app/app.dart';
 import 'package:talib_ilm/app/theme/app_theme.dart';
 import 'package:talib_ilm/app/theme/app_ui.dart';
 import 'package:talib_ilm/features/ilm/data/catalogs/aqidah_catalog.dart';
 import 'package:talib_ilm/features/ilm/data/catalogs/mutun_audio_catalog.dart';
 import 'package:talib_ilm/features/ilm/data/catalogs/mutun_digital_catalog.dart';
 import 'package:talib_ilm/features/ilm/data/models/mutun_models.dart';
+import 'package:talib_ilm/features/ilm/data/models/shamela_models.dart';
 import 'package:talib_ilm/features/ilm/data/services/mutun_audio_service.dart';
 import 'package:talib_ilm/features/ilm/data/services/shamela_service.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/book_mutn_tab.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/mutn_curriculum_reader_view.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/mutun_audio_player_hud.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/scholarly_reader_hud.dart';
+import 'package:talib_ilm/features/ilm/presentation/widgets/shamela_page_content.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/shamela_reader_top_bar.dart';
 import 'package:talib_ilm/features/ilm/presentation/widgets/shamela_typography_sheet.dart';
 
@@ -466,6 +470,152 @@ void main() {
       // Save discovered total pages
       ShamelaService.saveDiscoveredTotalPages(999999, 12);
       expect(ShamelaService.getEffectiveTotalPages(999999, 50), 12);
+    });
+  });
+
+  group('Books Text Selection & Copy Preservation Tests', () {
+    testWidgets('SelectionArea text selection in books stays focused on pointer down so Copy action works', (tester) async {
+      bool controlsToggled = false;
+      final page = ShamelaPage(
+        bookId: 11126,
+        pageNumber: 1,
+        content: 'اعلم رحمك الله أنه يجب علينا تعلم أربع مسائل في التوحيد',
+        chapterTitle: 'المسائل الأربع',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: TalibIlmApp.handleGlobalPointerDown,
+              child: Scaffold(
+                body: BookPageTapDetector(
+                  onTap: () => controlsToggled = true,
+                  child: ShamelaPageContent(
+                    page: page,
+                    memorizationMode: false,
+                    fontFamily: 'Amiri',
+                    fontSizeDelta: 0,
+                    lineHeight: 1.8,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Long-press right over RTL glyphs to initiate native text selection
+      final textBox = find.textContaining('اعلم رحمك الله');
+      final firstCharPos =
+          tester.getTopRight(textBox).translate(-24, 12);
+      await tester.longPressAt(firstCharPos);
+      await tester.pumpAndSettle();
+
+      // Context menu / Copy toolbar must appear on selection
+      final selectionFocus = FocusManager.instance.primaryFocus;
+      expect(selectionFocus, isNotNull);
+      expect(selectionFocus!.hasFocus, isTrue);
+
+      // Simulate touching outside / Copy button area via pointerDown + pointerUp
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pump();
+
+      // Controls MUST NOT toggle while dismissing or interacting with selection,
+      // and handleGlobalPointerDown MUST NOT clear focus on SelectionArea.
+      expect(controlsToggled, isFalse);
+
+      // Re-initiate selection and verify Copy button works cleanly into Clipboard
+      String? copiedText;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map?)?['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      await tester.longPressAt(firstCharPos);
+      await tester.pumpAndSettle();
+      final activeBeforeTapDown = FocusManager.instance.primaryFocus;
+      expect(activeBeforeTapDown?.hasFocus, isTrue);
+
+      final copyFinder = find.text('Copy').evaluate().isNotEmpty
+          ? find.text('Copy')
+          : find.text('نسخ');
+      expect(copyFinder, findsOneWidget);
+
+      // Pointer down on Copy button must NOT blur SelectionArea before onTap runs
+      final copyCenter = tester.getCenter(copyFinder);
+      final gesture = await tester.startGesture(copyCenter);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, equals(activeBeforeTapDown));
+      expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(copiedText, isNotNull);
+      expect(copiedText!.trim(), isNotEmpty);
+    });
+
+    testWidgets('Global pointer down unfocuses empty TextField outside bounds but preserves active TextField selection', (tester) async {
+      final controller = TextEditingController(text: 'البحث العلمي');
+      final focusNode = FocusNode();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: TalibIlmApp.handleGlobalPointerDown,
+            child: Scaffold(
+              body: Column(
+                children: [
+                  SizedBox(
+                    height: 60,
+                    child: TextField(controller: controller, focusNode: focusNode),
+                  ),
+                  const SizedBox(height: 200),
+                  const Text('Outside'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      focusNode.requestFocus();
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+
+      // Selecting text inside TextField preserves focus on outside pointerDown (for Copy overlay)
+      controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+      await tester.pump();
+      final outsidePos = tester.getCenter(find.text('Outside'));
+      final g1 = await tester.startGesture(outsidePos);
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+      await g1.up();
+      await tester.pump();
+
+      // Collapsing selection and tapping outside dismisses keyboard as expected
+      controller.selection = const TextSelection.collapsed(offset: 0);
+      await tester.pump();
+      await tester.tapAt(outsidePos);
+      await tester.pump();
+      expect(focusNode.hasFocus, isFalse);
+
+      controller.dispose();
+      focusNode.dispose();
     });
   });
 }

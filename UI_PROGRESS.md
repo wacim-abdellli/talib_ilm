@@ -1,3 +1,27 @@
+## Stage R75 — Home Widgets Cross-Device Mastery, Dhuha Truncation Fix & Books Copy Fix (28 November 2026)
+- **Branch**: `main` · **Atomic Commits**: Fix 1 (Widgets Android/iOS), Fix 2 (Dhuha subtitle ellipsis), Fix 3 (Books text copy preservation + R75 log)
+- **Fixes Implemented**:
+  1. **Both Widget Types Cross-Device Mastery (`RibbonWidgetProvider` & `LargeWidgetProvider` Android + `.systemMedium` & `.systemLarge` iOS)**:
+     - Fixed English Hijri serialization (`17 Jumada Al-Thani`) in `home_widget_snapshot_serializer.dart` (`HijriCalendar.setLocal('ar')`) and added `[A-Za-z]` sanitization + API 21–23 tabular Hijri fallback in [`WidgetPrayerScheduleResolver.kt`](file:///d:/Projects/talib_ilm-main/android/app/src/main/kotlin/com/talibilm/app/WidgetPrayerScheduleResolver.kt) and [`TalibIlmWidgets.swift`](file:///d:/Projects/talib_ilm-main/ios/TalibIlmWidgets/TalibIlmWidgets.swift).
+     - Unlocked `resizeMode="horizontal|vertical"` and fixed `4×1` (`minWidth=250dp, minResizeWidth=180dp`) & `4×2` (`targetCellHeight=2, minResizeWidth=180dp`) XML specs so both old phones (Android 5–11, 320–360dp) and modern phones/tablets can place and resize cleanly.
+     - Fixed vertical clipping of all 5 prayer times and bottom Arabic glyph descenders (`الفجر`) in `widget_ribbon_layout.xml` & `widget_large_layout.xml` (`includeFontPadding` preserved, `dp` text sizing immune to OS `fontScale` blowup, multi-tier height/width adaptation in [`WidgetChronometerHelper.kt`](file:///d:/Projects/talib_ilm-main/android/app/src/main/kotlin/com/talibilm/app/WidgetChronometerHelper.kt), pre-Nougat Android 5/6 static `HH:MM` countdown fallback, dark-pill contrast `#0369A1` in `widget_pill_fajr.xml`).
+     - Added 7-day `schedule_days` offline lookup, country-aware calculation method / Hanafi / high-latitude safeguard, `ACTION_LOCALE_CHANGED` + boot refresh, midnight rollover scheduling, and Android 12+ exact-alarm `SecurityException` inexact fallback (`setAndAllowWhileIdle`).
+     - Made both iOS WidgetKit views (`MediumPrayerWidgetView` & `LargePrayerWidgetView` in [`TalibIlmWidgetViews.swift`](file:///d:/Projects/talib_ilm-main/ios/TalibIlmWidgets/TalibIlmWidgetViews.swift)) `GeometryReader`-responsive for iPhone SE/Mini/Pro Max, long `>10h` countdowns, and iOS 16+ Tinted mode (`widgetAccentableIfAvailable()`).
+  2. **Dhuha `...` Truncation Fix (`prayer_solar_stations_card.dart`)**:
+     - Switched `_StationItem` subtitle to `textTheme.caption` with `softWrap: true, maxLines: 3` (removing `TextOverflow.ellipsis` and `maxLines: 1`) and wrapped card header & station title cleanly (`Expanded` / `Wrap`) so `"متاحة الآن · حتى 11:55 ص"` never truncates with dots across narrow phones or scales `1.0–2.0`.
+  3. **Books Section Copy / Selection Disappearance Fix (`app.dart`, `shamela_page_content.dart`, `scholarly_reader_hud.dart`, `app_theme.dart`)**:
+     - Updated [`TalibIlmApp.handleGlobalPointerDown`](file:///d:/Projects/talib_ilm-main/lib/app/app.dart) to dismiss keyboard ONLY when tapping outside writable (`!readOnly`) `EditableText` without an active selection, stopping the root `Listener` from unfocusing `SelectionArea` / `SelectableText` when the user taps `"نسخ"` / handles.
+     - Moved `SelectionArea` inside `SingleChildScrollView` in [`ShamelaPageContent`](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/shamela_page_content.dart) to eliminate Flutter's `!_selectionStartsInScrollable` gesture crash, keyed pages in `ShamelaReaderPage` & `MutnDigitalReaderView`, added `ReaderSelectionNotification` suppression in `BookPageTapDetector`, and added `textSelectionTheme` in `app_theme.dart`.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (6.0s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - **All `137` non-golden `test/*_test.dart` files (`68 + 69` batches)**: **`880 / 880 passed`** (`410 + 470`, `0` failures).
+  - `python tool/test_release_readiness_checks.py` (`27/27 OK`) & `python tool/verify_android_signing_fail_closed.py` (`ALL PASSED`).
+  - `flutter build apk --debug --no-pub`: Built `build\app\outputs\flutter-apk\app-debug.apk` (`237.3s`).
+- **Open issues / notes**:
+  - Targeted `test/golden/prayer_golden_test.dart`: `5/7` passed; `NextPrayerCard` had a `0.24%–0.33%` pixel diff (pre-existing / unrelated). Targeted `test/golden/shamela_reader_golden_test.dart` matched golden diffs before throwing `MissingPluginException(dev.fluttercommunity.plus/connectivity_status)` in the standalone golden harness without platform channel mocks.
+  - Native Android home-widget rendering at different launcher grid densities & iOS WidgetKit rendering should be visually spot-checked on device after release/CI iOS build completes.
+
 ## Stage R74 — Final Compressed Split APKs & iOS IPA Release — v1.3.13 (16 November 2026)
 - **Branch**: `main` · **Tag**: `v1.3.13` · **Version**: `1.0.3+2007`
 - **Artifacts Built & Verified**:

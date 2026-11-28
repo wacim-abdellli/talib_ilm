@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_ui.dart';
 
+/// Notification dispatched by reader selection containers (e.g. [SelectionArea])
+/// so parent tap detectors avoid toggling HUD chrome while text is selected.
+class ReaderSelectionNotification extends Notification {
+  final bool hasSelection;
+  const ReaderSelectionNotification(this.hasSelection);
+}
+
 /// Transparent pointer-based tap detector for book reading pages.
 /// Accurately detects quick tap gestures anywhere on the page (even on text or whitespace)
 /// to toggle distraction-free immersion, without blocking vertical scrolling or text selection.
@@ -24,6 +31,8 @@ class _BookPageTapDetectorState extends State<BookPageTapDetector> {
   Offset? _downPos;
   Timer? _longPressTimer;
   bool _isCancelled = false;
+  bool _hasActiveSelection = false;
+  bool _hadSelectionAtPointerDown = false;
 
   @override
   void dispose() {
@@ -33,39 +42,49 @@ class _BookPageTapDetectorState extends State<BookPageTapDetector> {
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (event) {
-        _downPos = event.position;
-        _isCancelled = false;
-        _longPressTimer?.cancel();
-        _longPressTimer = Timer(AppMotion.slow, () {
-          _isCancelled = true;
-        });
+    return NotificationListener<ReaderSelectionNotification>(
+      onNotification: (notification) {
+        _hasActiveSelection = notification.hasSelection;
+        return true;
       },
-      onPointerMove: (event) {
-        if (_downPos != null) {
-          final distance = (event.position - _downPos!).distance;
-          if (distance >= 18.0) {
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (event) {
+          _downPos = event.position;
+          _isCancelled = false;
+          _hadSelectionAtPointerDown = _hasActiveSelection;
+          _longPressTimer?.cancel();
+          _longPressTimer = Timer(AppMotion.slow, () {
             _isCancelled = true;
-            _longPressTimer?.cancel();
+          });
+        },
+        onPointerMove: (event) {
+          if (_downPos != null) {
+            final distance = (event.position - _downPos!).distance;
+            if (distance >= 18.0) {
+              _isCancelled = true;
+              _longPressTimer?.cancel();
+            }
           }
-        }
-      },
-      onPointerUp: (event) {
-        _longPressTimer?.cancel();
-        if (_downPos != null && !_isCancelled) {
-          final distance = (event.position - _downPos!).distance;
-          if (distance < 18.0) {
-            widget.onTap();
+        },
+        onPointerUp: (event) {
+          _longPressTimer?.cancel();
+          if (_hadSelectionAtPointerDown || _hasActiveSelection) {
+            return;
           }
-        }
-      },
-      onPointerCancel: (_) {
-        _longPressTimer?.cancel();
-        _isCancelled = true;
-      },
-      child: widget.child,
+          if (_downPos != null && !_isCancelled) {
+            final distance = (event.position - _downPos!).distance;
+            if (distance < 18.0) {
+              widget.onTap();
+            }
+          }
+        },
+        onPointerCancel: (_) {
+          _longPressTimer?.cancel();
+          _isCancelled = true;
+        },
+        child: widget.child,
+      ),
     );
   }
 }

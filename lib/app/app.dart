@@ -20,6 +20,38 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 class TalibIlmApp extends StatefulWidget {
   const TalibIlmApp({super.key});
 
+  /// Dismisses the software keyboard when tapping outside an active text field
+  /// without disturbing text selection scopes ([SelectionArea], [SelectableText])
+  /// or in-flight selection handles / floating Copy-Paste menus.
+  @visibleForTesting
+  static void handleGlobalPointerDown(PointerDownEvent event) {
+    final currentFocus = FocusManager.instance.primaryFocus;
+    if (currentFocus == null || !currentFocus.hasFocus) {
+      return;
+    }
+    final focusContext = currentFocus.context;
+    if (focusContext == null) return;
+    final EditableTextState? editable =
+        focusContext is StatefulElement &&
+                focusContext.state is EditableTextState
+            ? focusContext.state as EditableTextState
+            : focusContext.findAncestorStateOfType<EditableTextState>();
+    if (editable == null || editable.widget.readOnly) {
+      return;
+    }
+    if (!editable.textEditingValue.selection.isCollapsed) {
+      return;
+    }
+    final ro = focusContext.findRenderObject();
+    if (ro is RenderBox && ro.hasSize) {
+      final bounds = ro.localToGlobal(Offset.zero) & ro.size;
+      if (bounds.contains(event.position)) {
+        return;
+      }
+    }
+    currentFocus.unfocus();
+  }
+
   @override
   State<TalibIlmApp> createState() => _TalibIlmAppState();
 }
@@ -90,12 +122,7 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
                     textDirection: TextDirection.rtl,
                     child: Listener(
                       behavior: HitTestBehavior.translucent,
-                      onPointerDown: (_) {
-                        final currentFocus = FocusManager.instance.primaryFocus;
-                        if (currentFocus != null && currentFocus.hasFocus) {
-                          currentFocus.unfocus();
-                        }
-                      },
+                      onPointerDown: TalibIlmApp.handleGlobalPointerDown,
                       child: ThemeSwitchingArea(
                         child: DhikrMomentOverlay(child: child!),
                       ),

@@ -279,6 +279,12 @@ class AppTheme {
         radius: const Radius.circular(8),
       ),
 
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.primary,
+        selectionColor: palette.goldFill.withValues(alpha: 0.28),
+        selectionHandleColor: palette.primary,
+      ),
+
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: AppRtlPageTransitionsBuilder(),

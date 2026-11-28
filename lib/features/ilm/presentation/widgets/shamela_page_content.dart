@@ -6,6 +6,7 @@ import '../../data/services/mutun_audio_service.dart';
 import '../../data/services/shamela_service.dart';
 import 'mutn_memorization_view.dart';
 import 'mutn_paragraphs_view.dart';
+import 'scholarly_reader_hud.dart' show ReaderSelectionNotification;
 import 'shamela_text_highlighter.dart';
 
 /// Single page content viewer for Shamela scholarly reader.
@@ -67,23 +68,29 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
       isDark: palette.isDark,
     );
 
-    return SelectionArea(
-      child: Scrollbar(
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
         controller: _scrollController,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          primary: false,
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
-          ),
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.lg,
-            vertical: AppSpace.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        primary: false,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        child: SelectionArea(
+          onSelectionChanged: (selected) {
+            ReaderSelectionNotification(
+              selected != null && selected.plainText.isNotEmpty,
+            ).dispatch(context);
+          },
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Chapter Header Pill if present
               if (page.chapterTitle != null &&
                   page.chapterTitle!.isNotEmpty) ...[
@@ -272,6 +279,7 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
           ),
         ),
       ),
+    ),
     );
   }
 }

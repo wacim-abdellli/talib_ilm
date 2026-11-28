@@ -547,6 +547,7 @@ class _ShamelaReaderPageState extends State<ShamelaReaderPage> {
                   return BookPageTapDetector(
                     onTap: _toggleControls,
                     child: ShamelaPageContent(
+                      key: ValueKey('shamela_page_$pageNum'),
                       page: page,
                       surface: _surface,
                       memorizationMode: _memorizationMode,

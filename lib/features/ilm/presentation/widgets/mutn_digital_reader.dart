@@ -474,6 +474,7 @@ class _MutnDigitalReaderViewState extends State<MutnDigitalReaderView> {
                   return BookPageTapDetector(
                     onTap: widget.onToggleControls,
                     child: ShamelaPageContent(
+                      key: ValueKey('mutn_digital_page_$pageNum'),
                       page: page,
                       surface: _surface,
                       memorizationMode: _memorizationMode,
