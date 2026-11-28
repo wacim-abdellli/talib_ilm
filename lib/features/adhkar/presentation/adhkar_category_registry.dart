@@ -10,9 +10,238 @@ import 'morning_athkar_page.dart';
 import 'sleeping_athkar_page.dart';
 import 'tasbeeh_istighfar_page.dart';
 
-/// Stateless metadata, icon resolution, and route launcher for Adhkar categories.
+enum AdhkarPriorityTier {
+  dailyCore,
+  prayerMasjid,
+  reliefProtection,
+  dailyMoments,
+  duasOccasions,
+}
+
+class AdhkarTierSpec {
+  final AdhkarPriorityTier tier;
+  final String title;
+  final String subtitle;
+  final bool isPrimaryGrid;
+  final List<String> categoryIds;
+
+  const AdhkarTierSpec({
+    required this.tier,
+    required this.title,
+    required this.subtitle,
+    this.isPrimaryGrid = false,
+    required this.categoryIds,
+  });
+}
+
+class AdhkarGroupedSection {
+  final AdhkarTierSpec spec;
+  final List<AthkarCategoryData> categories;
+
+  const AdhkarGroupedSection({
+    required this.spec,
+    required this.categories,
+  });
+}
+
+class AdhkarQuickSituation {
+  final String label;
+  final String categoryId;
+  final IconData icon;
+
+  const AdhkarQuickSituation({
+    required this.label,
+    required this.categoryId,
+    required this.icon,
+  });
+}
+
+/// Priority tiers, discovery chips, icon resolution, and route launcher for Adhkar.
 class AdhkarCategoryRegistry {
   AdhkarCategoryRegistry._();
+
+  static const List<AdhkarTierSpec> tierSpecs = [
+    AdhkarTierSpec(
+      tier: AdhkarPriorityTier.dailyCore,
+      title: 'الأوراد اليومية الأكثر استخداماً',
+      subtitle: 'وصول سريع لأذكار الصباح والمساء وبعد الصلاة والنوم والتسبيح',
+      isPrimaryGrid: true,
+      categoryIds: [
+        'morning',
+        'evening',
+        'after_prayer',
+        'sleeping',
+        'tasbeeh',
+        'istighfar',
+      ],
+    ),
+    AdhkarTierSpec(
+      tier: AdhkarPriorityTier.prayerMasjid,
+      title: 'أذكار الصلاة والمسجد',
+      subtitle: 'من الأذان والاستفتاح إلى التشهد والوتر',
+      categoryIds: [
+        'adhan_iqamah',
+        'mosque_etiquette',
+        'prayer_opening',
+        'prayer_rukuh_sujud',
+        'tashahhud_salat',
+        'prayer_before_salam',
+        'witr_istikharah',
+      ],
+    ),
+    AdhkarTierSpec(
+      tier: AdhkarPriorityTier.reliefProtection,
+      title: 'الحفظ والكرب والرقية',
+      subtitle: 'تفريج الهموم والتحصين والرقية الشرعية',
+      categoryIds: [
+        'distress_relief',
+        'protection_ruqyah',
+        'sickness_ruqyah',
+      ],
+    ),
+    AdhkarTierSpec(
+      tier: AdhkarPriorityTier.dailyMoments,
+      title: 'أحوال اليوم والآداب',
+      subtitle: 'الاستيقاظ والوضوء والمنزل والطعام والسفر والمجالس',
+      categoryIds: [
+        'waking',
+        'wudu_taharah',
+        'home',
+        'food_drink',
+        'travel',
+        'social_manners',
+        'nature_weather',
+      ],
+    ),
+    AdhkarTierSpec(
+      tier: AdhkarPriorityTier.duasOccasions,
+      title: 'جوامع الدعاء والمناسبات',
+      subtitle: 'أدعية القرآن والسنة والصيام والحج والجنائز',
+      categoryIds: [
+        'prophetic_duas',
+        'quranic_duas',
+        'fasting_adhkar',
+        'hajj_umrah',
+        'funerals_graves',
+      ],
+    ),
+  ];
+
+  static const List<AdhkarQuickSituation> quickSituations = [
+    AdhkarQuickSituation(
+      label: 'بعد الصلاة',
+      categoryId: 'after_prayer',
+      icon: Icons.mosque_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'تسبيح',
+      categoryId: 'tasbeeh',
+      icon: Icons.fingerprint_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'النوم',
+      categoryId: 'sleeping',
+      icon: Icons.bedtime_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'الكرب والهم',
+      categoryId: 'distress_relief',
+      icon: Icons.shield_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'الرقية والحفظ',
+      categoryId: 'protection_ruqyah',
+      icon: Icons.verified_user_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'السفر',
+      categoryId: 'travel',
+      icon: Icons.explore_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'الاستيقاظ',
+      categoryId: 'waking',
+      icon: Icons.wb_twilight_rounded,
+    ),
+    AdhkarQuickSituation(
+      label: 'المطر والرياح',
+      categoryId: 'nature_weather',
+      icon: Icons.cloud_queue_rounded,
+    ),
+  ];
+
+  static final Map<String, int> _priorityRankMap = _buildRankMap();
+
+  static Map<String, int> _buildRankMap() {
+    final map = <String, int>{};
+    var rank = 0;
+    for (final spec in tierSpecs) {
+      for (final id in spec.categoryIds) {
+        map[id] = rank++;
+      }
+    }
+    return map;
+  }
+
+  /// Lower number means higher daily frequency / priority.
+  static int priorityRank(String id) {
+    final normalized = normalizeId(id);
+    if (normalized == 'prayer_sunan') return 6;
+    if (normalized == 'mosque_adhan') return 7;
+    if (normalized == 'distress') return 13;
+    if (normalized == 'sickness_funerals') return 15;
+    if (normalized == 'wudu_food') return 17;
+    if (normalized == 'duas') return 23;
+    if (normalized == 'fasting_hajj') return 25;
+    return _priorityRankMap[normalized] ?? 999;
+  }
+
+  /// Groups all catalog categories into non-empty priority sections without
+  /// dropping any unexpected or newly added categories.
+  static List<AdhkarGroupedSection> partitionByTier(AthkarCatalog catalog) {
+    final byNormalizedId = <String, AthkarCategoryData>{};
+    for (final cat in catalog.categories) {
+      byNormalizedId[normalizeId(cat.id)] = cat;
+    }
+
+    final placed = <String>{};
+    final result = <AdhkarGroupedSection>[];
+
+    for (final spec in tierSpecs) {
+      final matched = <AthkarCategoryData>[];
+      for (final id in spec.categoryIds) {
+        final cat = byNormalizedId[id];
+        if (cat != null && placed.add(id)) {
+          matched.add(cat);
+        }
+      }
+      if (matched.isNotEmpty) {
+        result.add(AdhkarGroupedSection(spec: spec, categories: matched));
+      }
+    }
+
+    // Preserve any uncategorized entries inside the last section so nothing is hidden.
+    final extras = catalog.categories
+        .where((c) => !placed.contains(normalizeId(c.id)))
+        .toList();
+    if (extras.isNotEmpty) {
+      if (result.isNotEmpty) {
+        final last = result.removeLast();
+        result.add(
+          AdhkarGroupedSection(
+            spec: last.spec,
+            categories: [...last.categories, ...extras],
+          ),
+        );
+      } else {
+        result.add(
+          AdhkarGroupedSection(spec: tierSpecs.last, categories: extras),
+        );
+      }
+    }
+
+    return result;
+  }
 
   static String normalizeId(String id) {
     final normalized = id.trim().toLowerCase();
@@ -30,9 +259,24 @@ class AdhkarCategoryRegistry {
     return normalized;
   }
 
-  static void openCategory(BuildContext context, AthkarCategoryData? category) {
+  static String countLabel(String id, int total) {
+    if (id == 'tasbeeh') return 'تسبيح';
+    if (id == 'istighfar') return 'استغفار';
+    if (id == 'duas' || id == 'quranic_duas' || id == 'prophetic_duas') {
+      return '$total دعاء';
+    }
+    return '$total ذكراً';
+  }
+
+  static void openCategory(
+    BuildContext context,
+    AthkarCategoryData? category, {
+    ValueChanged<String>? onOpened,
+  }) {
     if (category == null) return;
     final id = normalizeId(category.id);
+    onOpened?.call(id);
+
     switch (id) {
       case 'morning':
         Navigator.push(

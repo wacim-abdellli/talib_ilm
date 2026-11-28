@@ -1,3 +1,20 @@
+## Stage R76 — Adhkar Hub Priority UX & Fast Discovery (28 November 2026)
+- **Branch**: `ui/r76-adhkar-ux` (merged fast-forward to `main`) · **Tag**: `ui-r76-done` · **Commits**: `2ef48c2` (Rule 8 split) + Stage R76 feature commit
+- **Changes Implemented**:
+  1. **Rule 8 Structural Split (`2ef48c2`)**: Extracted [adhkar_category_registry.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_category_registry.dart) and [adhkar_search_results_list.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_search_results_list.dart) out of [adhkar_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_page.dart) in a separate zero-visual-change commit before layout restyling.
+  2. **Priority-Tiered Adhkar Hub**: Reorganized all 28 `assets/data/adhkar.json` categories cleanly by daily frequency without modifying routes, models, data, or locked goldens (`AdhkarHeader`, `CategoryTile`, `AdhkarContextualHero`, `RosaryDial`):
+     - **Tier 1 (`الأوراد اليومية الأكثر استخداماً`)**: Promoted `morning`, `evening`, `after_prayer`, `sleeping`, `tasbeeh`, and `istighfar` into the top 2-column grid alongside an optional `"الأخيرة"` recent shortcuts strip (`adhkar_recent_category_ids`).
+     - **Tiers 2–4 (`أذكار الصلاة والمسجد`, `الحفظ والكرب والرقية`, `أحوال اليوم والآداب`, `جوامع الدعاء والمناسبات`)**: Switched to compact RTL list rows ([adhkar_compact_category_tile.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_compact_category_tile.dart)) with natural multi-line wrapping across `1.0x–2.0x` text scales.
+  3. **Always-Visible Discovery & Normalized Arabic Search**: Added [adhkar_quick_discovery_bar.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_quick_discovery_bar.dart) (persistent search pill + 1-tap situation chips) and upgraded `AdhkarSearchIndex` to [ArabicSearchUtils](file:///d:/Projects/talib_ilm-main/lib/core/utils/arabic_search_utils.dart), showing priority-ranked matching category cards (`الأبواب المطابقة`) above matching dhikrs (`الأذكار المطابقة`).
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (13.2s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - Targeted Adhkar + golden suite (`test/adhkar_page_priority_test.dart`, `adhkar_catalog_test.dart`, `adhkar_session_page_test.dart`, `adhkar_fahras_test.dart`, `adhkar_font_resize_test.dart`, `adhkar_notification_and_solar_test.dart`, `golden/adhkar_golden_test.dart`): **`31 / 31 passed`**.
+  - Full non-golden test suite (`134` `test/*_test.dart` files in 2 batches): **`861 / 861 passed`** (`396 + 465`, `0` failures).
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk` (`240.8s`, after user-approved removal of `build/app/intermediates/` freeing `6.81 GB` on `D:`).
+- **Open issues / notes**:
+  - Stage B (Adhan audio soft remastering, missing channel/iOS `.caf` fixes, and new calm voices) is planned in `implementation_plan.md` for next stage (`ui/r77-adhan-audio`).
+
 ## Stage R75 — Home Widgets Cross-Device Mastery, Dhuha Truncation Fix & Books Copy Fix (28 November 2026)
 - **Branch**: `main` · **Atomic Commits**: Fix 1 (Widgets Android/iOS), Fix 2 (Dhuha subtitle ellipsis), Fix 3 (Books text copy preservation + R75 log)
 - **Fixes Implemented**:
