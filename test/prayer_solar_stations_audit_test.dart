@@ -176,5 +176,55 @@ void main() {
       expect(find.text('الآن'), findsOneWidget);
       expect(find.text('الآن · قيام الليل والسحر'), findsOneWidget);
     });
+
+    testWidgets('PrayerSolarStationsCard never ellipsizes active Dhuha end time on narrow phones', (tester) async {
+      final sunrise = DateTime(2026, 11, 28, 7, 3);
+      final dhuha = DateTime(2026, 11, 28, 7, 18);
+      final dhuhaEnd = DateTime(2026, 11, 28, 11, 55);
+      final sunset = DateTime(2026, 11, 28, 17, 10);
+      final mid = DateTime(2026, 11, 28, 23, 23);
+      final third = DateTime(2026, 11, 29, 1, 27);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 300,
+                    child: SingleChildScrollView(
+                      child: PrayerSolarStationsCard(
+                        sunrise: sunrise,
+                        sunset: sunset,
+                        dhuha: dhuha,
+                        dhuhaEnd: dhuhaEnd,
+                        middleOfTheNight: mid,
+                        lastThirdOfTheNight: third,
+                        qiblaDirection: 110,
+                        nowOverride: DateTime(2026, 11, 28, 8, 30),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final subtitleFinder = find.text('متاحة الآن · حتى 11:55 ص');
+      expect(subtitleFinder, findsOneWidget);
+      final subtitleWidget = tester.widget<Text>(subtitleFinder);
+      expect(subtitleWidget.overflow, isNot(TextOverflow.ellipsis));
+      expect(subtitleWidget.maxLines, greaterThan(1));
+      expect(tester.takeException(), isNull);
+    });
   });
 }

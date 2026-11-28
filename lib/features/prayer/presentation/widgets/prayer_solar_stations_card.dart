@@ -106,19 +106,18 @@ class PrayerSolarStationsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'السنن والمحطات الفلكية',
-                    style: textTheme.caption.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: palette.textMuted,
-                    ),
+              Expanded(
+                child: Text(
+                  'السنن والمحطات الفلكية',
+                  style: textTheme.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: palette.textMuted,
                   ),
-                ],
+                  maxLines: 2,
+                ),
               ),
-              if (qiblaDirection != null)
+              if (qiblaDirection != null) ...[
+                const SizedBox(width: AppSpace.sm),
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -167,6 +166,7 @@ class PrayerSolarStationsCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
 
@@ -296,8 +296,8 @@ class _StationItem extends StatelessWidget {
       children: [
         // Station Icon Badge
         Container(
-          width: 38,
-          height: 38,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: iconBgColor,
@@ -322,21 +322,20 @@ class _StationItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
+              Wrap(
+                spacing: AppSpace.xxs,
+                runSpacing: AppSpace.xxs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: textTheme.caption.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isPassed ? palette.textMuted : palette.text,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
+                  Text(
+                    label,
+                    style: textTheme.caption.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: isPassed ? palette.textMuted : palette.text,
                     ),
+                    maxLines: 2,
                   ),
-                  if (isActive) ...[
-                    const SizedBox(width: AppSpace.xxs),
+                  if (isActive)
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.xs,
@@ -352,15 +351,13 @@ class _StationItem extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                  ] else if (isPassed) ...[
-                    const SizedBox(width: AppSpace.xxs),
+                    )
+                  else if (isPassed)
                     Icon(
                       Icons.check_circle_rounded,
                       size: AppIcon.xs,
                       color: palette.textMuted,
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: AppSpace.xxs),
@@ -374,12 +371,11 @@ class _StationItem extends StatelessWidget {
               ),
               Text(
                 subtitle,
-                style: textTheme.label.copyWith(
+                style: textTheme.caption.copyWith(
                   color: palette.textSubtle,
-                  height: 1.1,
                 ),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
+                softWrap: true,
+                maxLines: 3,
               ),
             ],
           ),
