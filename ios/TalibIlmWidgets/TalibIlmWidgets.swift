@@ -628,26 +628,37 @@ struct OfflinePrayerCalculator {
             }
         }()
 
-        guard let hSunrise = hourAngle(forAltitude: -0.8333),
-              let hFajr = hourAngle(forAltitude: params.fajr) else {
-            return [:]
-        }
+        let hSunrise = hourAngle(forAltitude: -0.8333) ?? 90.0
+        let sunriseHours = solarNoonHours - (hSunrise / 15.0)
+        let sunsetHours = solarNoonHours + (hSunrise / 15.0)
+        let nightDurationHours = (24.0 - sunsetHours) + sunriseHours
 
-        let hIsha = hourAngle(forAltitude: params.isha) ?? hSunrise
+        let rawFajrHours = hourAngle(forAltitude: params.fajr).map { solarNoonHours - ($0 / 15.0) }
+        let fajrHours: Double = {
+            if let f = rawFajrHours, f >= 2.0, (sunriseHours - f) <= nightDurationHours * 0.5 {
+                return f
+            }
+            return sunriseHours - (nightDurationHours / 7.0)
+        }()
+
         let shadowFactor = isHanafi ? 2.0 : 1.0
         let asrAltRad = atan(1.0 / (shadowFactor + tan(abs(latRad - declination))))
         let asrAltDeg = asrAltRad * 180.0 / .pi
         let hAsr = hourAngle(forAltitude: asrAltDeg) ?? 45.0
 
-        let fajrDate = dateFromHours(solarNoonHours - (hFajr / 15.0))
+        let fajrDate = dateFromHours(fajrHours)
         let dhuhrDate = dateFromHours(solarNoonHours + (params.dhuhrAdj / 60.0))
         let asrDate = dateFromHours(solarNoonHours + (hAsr / 15.0) + (params.asrAdj / 60.0))
-        let maghribDate = dateFromHours(solarNoonHours + (hSunrise / 15.0) + (params.maghribAdj / 60.0))
+        let maghribDate = dateFromHours(sunsetHours + (params.maghribAdj / 60.0))
         let ishaDate: Date = {
             if let intervalMin = params.ishaIntervalMin {
                 return maghribDate.addingTimeInterval(intervalMin * 60.0)
             }
-            return dateFromHours(solarNoonHours + (hIsha / 15.0) + (params.ishaAdj / 60.0))
+            let rawIshaHours = hourAngle(forAltitude: params.isha).map { solarNoonHours + ($0 / 15.0) + (params.ishaAdj / 60.0) }
+            if let i = rawIshaHours, i <= 23.8, (i - sunsetHours) <= nightDurationHours * 0.5 {
+                return dateFromHours(i)
+            }
+            return dateFromHours(sunsetHours + (nightDurationHours / 7.0))
         }()
 
         return [
@@ -913,19 +924,20 @@ struct Provider: AppIntentTimelineProvider {
         var transitionDates = Set<Date>()
         transitionDates.insert(now)
 
-        let prayersWithIqama: [(time: Date, iqamaMin: Int)] = [
-            (schedule.fajr, schedule.iqamaFajr),
-            (schedule.dhuhr, schedule.iqamaDhuhr),
-            (schedule.asr, schedule.iqamaAsr),
-            (schedule.maghrib, schedule.iqamaMaghrib),
-            (schedule.isha, schedule.iqamaIsha),
-            (schedule.tomorrowFajr, schedule.iqamaFajr)
+        let prayersWithIqama: [(key: String, time: Date, iqamaMin: Int)] = [
+            ("fajr", schedule.fajr, schedule.iqamaFajr),
+            ("dhuhr", schedule.dhuhr, schedule.iqamaDhuhr),
+            ("asr", schedule.asr, schedule.iqamaAsr),
+            ("maghrib", schedule.maghrib, schedule.iqamaMaghrib),
+            ("isha", schedule.isha, schedule.iqamaIsha),
+            ("fajr", schedule.tomorrowFajr, schedule.iqamaFajr)
         ]
 
         for item in prayersWithIqama {
-            let adhanEnd = item.time.addingTimeInterval(2 * 60)
+            let adhanEnd = item.time.addingTimeInterval(60)
             let iqamaEnd = item.time.addingTimeInterval(Double(item.iqamaMin) * 60)
-            let salahEnd = iqamaEnd.addingTimeInterval(12 * 60)
+            let salahMin = (schedule.isFriday && item.key == "dhuhr") ? 20.0 : 12.0
+            let salahEnd = iqamaEnd.addingTimeInterval(salahMin * 60)
             if item.time > now { transitionDates.insert(item.time.addingTimeInterval(1)) }
             if adhanEnd > now { transitionDates.insert(adhanEnd.addingTimeInterval(1)) }
             if iqamaEnd > now { transitionDates.insert(iqamaEnd.addingTimeInterval(1)) }
@@ -989,11 +1001,15 @@ struct Provider: AppIntentTimelineProvider {
         let dhuhrLabel = schedule.isFriday ? "الجمعة" : "الظهر"
 
         let rawHijri: String = {
-            if let dayH = schedule.dayHijriDate, !dayH.isEmpty {
+            if let dayH = schedule.dayHijriDate,
+               !dayH.isEmpty,
+               dayH.range(of: "[A-Za-z]", options: .regularExpression) == nil {
                 return dayH
             }
-            if schedule.isFromTodayPrefs {
-                return getString(from: prefs, json: json, key: "hijri_date", jsonFallbackKey: "hijri") ?? ""
+            if schedule.isFromTodayPrefs,
+               let savedH = getString(from: prefs, json: json, key: "hijri_date", jsonFallbackKey: "hijri"),
+               savedH.range(of: "[A-Za-z]", options: .regularExpression) == nil {
+                return savedH
             }
             return ""
         }()
@@ -1084,9 +1100,10 @@ struct Provider: AppIntentTimelineProvider {
         ]
 
         for p in ordered {
-            let adhanEnd = p.time.addingTimeInterval(2 * 60)
+            let adhanEnd = p.time.addingTimeInterval(60)
             let iqamaEnd = p.time.addingTimeInterval(Double(p.iqamaMin) * 60)
-            let salahEnd = iqamaEnd.addingTimeInterval(12 * 60)
+            let salahMin = (schedule.isFriday && p.key == "dhuhr") ? 20.0 : 12.0
+            let salahEnd = iqamaEnd.addingTimeInterval(salahMin * 60)
 
             if date < p.time {
                 return ("صلاة \(p.name)", p.time, "بعد", false, p.key)

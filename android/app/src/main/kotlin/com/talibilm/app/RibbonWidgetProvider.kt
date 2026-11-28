@@ -17,6 +17,7 @@ class RibbonWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         val action = intent.action ?: return
         if (action == Intent.ACTION_CONFIGURATION_CHANGED ||
+            action == Intent.ACTION_LOCALE_CHANGED ||
             action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_DATE_CHANGED ||
@@ -99,7 +100,8 @@ class RibbonWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
 
             val widgetData = HomeWidgetPlugin.getData(context)
-            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java)
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java, options)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         } catch (_: Throwable) {}
     }

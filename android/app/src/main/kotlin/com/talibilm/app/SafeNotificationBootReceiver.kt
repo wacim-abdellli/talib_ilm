@@ -68,6 +68,12 @@ class SafeNotificationBootReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to reschedule dhikr overlay: ${e.message}", e)
         }
+
+        try {
+            WidgetChronometerHelper.refreshAllWidgets(context)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to refresh widgets after boot/update: ${e.message}", e)
+        }
     }
 
     private fun pruneStaleScheduledNotifications(context: Context) {

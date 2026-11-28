@@ -17,6 +17,7 @@ class LargeWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         val action = intent.action ?: return
         if (action == Intent.ACTION_CONFIGURATION_CHANGED ||
+            action == Intent.ACTION_LOCALE_CHANGED ||
             action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_DATE_CHANGED ||
@@ -98,17 +99,9 @@ class LargeWidgetProvider : AppWidgetProvider() {
             }
             views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
 
-            // Short frames (single launcher row): hide the city/date header so the
-            // hero + prayer strip fit fully inside the card with no clipping.
-            val frameHeightDp = appWidgetManager.getAppWidgetOptions(appWidgetId)
-                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-            views.setViewVisibility(
-                R.id.widget_header_row,
-                if (frameHeightDp in 1..117) android.view.View.GONE else android.view.View.VISIBLE
-            )
-
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val widgetData = HomeWidgetPlugin.getData(context)
-            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java)
+            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java, options)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         } catch (_: Throwable) {}
     }

@@ -76,6 +76,7 @@ void main() {
       expect(prefs.getInt('prayer_isha_epoch_ms'), testPrayerDay.prayers[AppStrings.prayerIsha]!.millisecondsSinceEpoch);
       expect(prefs.getInt('prayer_tomorrow_fajr_epoch_ms'), isNotNull);
       expect(prefs.getBool('is_friday'), isTrue); // 2026-10-23 is Friday
+      expect(prefs.getString('hijri_date'), isNot(matches(RegExp(r'[A-Za-z]'))));
       expect(prefs.getInt('iqama_fajr_min'), 25);
       expect(prefs.getInt('iqama_dhuhr_min'), 25); // Jumua is 25 mins
       expect(prefs.getInt('iqama_asr_min'), 20);
@@ -235,21 +236,37 @@ void main() {
       expect(manifest, isNot(contains('.CompactWidgetProvider')));
 
       final ribbonXml = File('android/app/src/main/res/xml/widget_ribbon.xml').readAsStringSync();
-      expect(ribbonXml, contains('android:minWidth="280dp"'));
-      expect(ribbonXml, contains('android:minResizeWidth="280dp"'));
+      expect(ribbonXml, contains('android:minWidth="250dp"'));
+      expect(ribbonXml, contains('android:minResizeWidth="180dp"'));
+      expect(ribbonXml, contains('android:resizeMode="horizontal|vertical"'));
 
       final largeXml = File('android/app/src/main/res/xml/widget_large.xml').readAsStringSync();
-      expect(largeXml, contains('android:minWidth="280dp"'));
-      expect(largeXml, contains('android:minResizeWidth="280dp"'));
+      expect(largeXml, contains('android:minWidth="250dp"'));
+      expect(largeXml, contains('android:targetCellHeight="2"'));
+      expect(largeXml, contains('android:minResizeWidth="180dp"'));
+      expect(largeXml, contains('android:resizeMode="horizontal|vertical"'));
 
       final ribbonLayout = File('android/app/src/main/res/layout/widget_ribbon_layout.xml').readAsStringSync();
       expect(ribbonLayout, contains('@+id/widget_prayers_row'));
       expect(ribbonLayout, isNot(contains('@+id/widget_image')));
+      expect(ribbonLayout, isNot(contains('android:includeFontPadding="false"')));
 
       final largeLayout = File('android/app/src/main/res/layout/widget_large_layout.xml').readAsStringSync();
       expect(largeLayout, contains('@+id/widget_hero_box'));
       expect(largeLayout, contains('@+id/widget_prayers_row'));
       expect(largeLayout, isNot(contains('@+id/widget_image')));
+      expect(largeLayout, isNot(contains('android:includeFontPadding="false"')));
+
+      final helperKt = File('android/app/src/main/kotlin/com/talibilm/app/WidgetChronometerHelper.kt').readAsStringSync();
+      expect(helperKt, contains('resolveFrameMetrics'));
+      expect(helperKt, contains('setTextViewTextSize'));
+      expect(helperKt, contains('Build.VERSION_CODES.N'));
+      expect(helperKt, contains('setAndAllowWhileIdle'));
+
+      final resolverKt = File('android/app/src/main/kotlin/com/talibilm/app/WidgetPrayerScheduleResolver.kt').readAsStringSync();
+      expect(resolverKt, contains('schedule_days'));
+      expect(resolverKt, contains('computeTabularHijriDate'));
+      expect(resolverKt, contains('latinLettersRegex'));
 
       final iosWidgets = File('ios/TalibIlmWidgets/TalibIlmWidgets.swift').readAsStringSync();
       expect(iosWidgets, contains('.supportedFamilies([.systemMedium, .systemLarge])'));
@@ -265,6 +282,7 @@ void main() {
       expect(iosWidgets, contains('SecItemCopyMatching'));
       expect(iosWidgets, contains('WidgetLocationFetcher'));
       expect(iosWidgets, contains('CLGeocoder'));
+      expect(iosWidgets, contains('[A-Za-z]'));
 
       final widgetInfoPlist = File('ios/TalibIlmWidgets/Info.plist').readAsStringSync();
       expect(widgetInfoPlist, contains('NSWidgetWantsLocation'));
@@ -273,6 +291,8 @@ void main() {
       expect(iosViews, contains('.environment(\\.layoutDirection, .leftToRight)'));
       expect(iosViews, contains('.environment(\\.colorScheme, effectiveIsDark ? .dark : .light)'));
       expect(iosViews, contains('style: .timer'));
+      expect(iosViews, contains('GeometryReader'));
+      expect(iosViews, contains('widgetAccentableIfAvailable'));
 
       final iosAppDelegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
       expect(iosAppDelegate, contains('com.talibilm.app/widget_bridge'));

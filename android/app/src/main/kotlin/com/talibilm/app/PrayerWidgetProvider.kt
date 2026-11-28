@@ -79,7 +79,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
 
             val widgetData = HomeWidgetPlugin.getData(context)
-            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java)
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java, options)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         } catch (_: Throwable) {}
     }

@@ -97,7 +97,7 @@ struct WidgetPalette {
     }
 }
 
-// MARK: - iOS 17+ Container Background Compatibility
+// MARK: - iOS 16+ Tinted / Accented & iOS 17+ Container Background Compatibility
 extension View {
     @ViewBuilder
     func widgetBackground(_ color: Color) -> some View {
@@ -107,6 +107,15 @@ extension View {
             }
         } else {
             self.background(color)
+        }
+    }
+
+    @ViewBuilder
+    func widgetAccentableIfAvailable() -> some View {
+        if #available(iOSApplicationExtension 16.0, *) {
+            self.widgetAccentable()
+        } else {
+            self
         }
     }
 }
@@ -181,97 +190,105 @@ struct MediumPrayerWidgetView: View {
         let heroSymbol = WidgetPalette.prayerSymbol(for: entry.activePrayerKey)
         let columns = orderedColumns(for: entry)
 
-        VStack(spacing: 8) {
-            // Top Bar: Left = Hijri Date + Calendar Icon | Right = Countdown Badge + Next Prayer Title + Icon
-            HStack(alignment: .center, spacing: 6) {
-                HStack(spacing: 5) {
-                    Text(entry.hijriDate)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(palette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.55)
+        GeometryReader { geo in
+            let isNarrow = geo.size.width < 312
+            let isTightHeight = geo.size.height < 146
 
-                    Image(systemName: "calendar")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(palette.textSecondary)
-                }
-                .layoutPriority(-1)
-
-                Spacer(minLength: 4)
-
-                HStack(spacing: 6) {
-                    CountdownBadgeView(
-                        entry: entry,
-                        palette: palette,
-                        accent: heroAccent,
-                        fontSize: 12
-                    )
-
-                    Text(entry.heroTitle)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(heroAccent)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .fixedSize(horizontal: true, vertical: false)
-
-                    Image(systemName: heroSymbol)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(heroAccent)
-                }
-                .layoutPriority(2)
-            }
-
-            Rectangle()
-                .fill(palette.divider)
-                .frame(height: 1)
-
-            // 5-Prayer Strip (Physical Left-to-Right: Isha -> Maghrib -> Asr -> Dhuhr -> Fajr)
-            HStack(spacing: 4) {
-                ForEach(columns) { col in
-                    let isActive = col.id == entry.activePrayerKey
-                    let colAccent = palette.prayerAccent(for: col.id, isJumua: entry.isJumua)
-
-                    VStack(spacing: 4) {
-                        Image(systemName: col.symbol)
-                            .font(.system(size: isActive ? 15 : 13, weight: .semibold))
-                            .foregroundColor(colAccent.opacity(isActive ? 1.0 : 0.85))
-                            .frame(height: 16)
-
-                        Text(col.name)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(isActive ? colAccent : palette.textSecondary)
+            VStack(spacing: isTightHeight ? 6 : 8) {
+                // Top Bar: Left = Hijri Date + Calendar Icon | Right = Countdown Badge + Next Prayer Title + Icon
+                HStack(alignment: .center, spacing: isNarrow ? 4 : 6) {
+                    HStack(spacing: 4) {
+                        Text(entry.hijriDate)
+                            .font(.system(size: isNarrow ? 11.5 : 13, weight: .bold))
+                            .foregroundColor(palette.textSecondary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            .minimumScaleFactor(0.6)
 
-                        Text(col.time)
-                            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                            .foregroundColor(
-                                isActive
-                                    ? palette.pillTextColor(for: col.id, isJumua: entry.isJumua)
-                                    : palette.textPrimary
-                            )
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(isActive ? colAccent : Color.clear)
-                            )
+                        Image(systemName: "calendar")
+                            .font(.system(size: isNarrow ? 11 : 12, weight: .semibold))
+                            .foregroundColor(palette.textSecondary)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(isActive ? colAccent.opacity(palette.isDark ? 0.10 : 0.08) : Color.clear)
-                    )
+                    .layoutPriority(0)
+
+                    Spacer(minLength: 3)
+
+                    HStack(spacing: isNarrow ? 4 : 6) {
+                        CountdownBadgeView(
+                            entry: entry,
+                            palette: palette,
+                            accent: heroAccent,
+                            fontSize: isNarrow ? 11 : 12,
+                            compact: isNarrow
+                        )
+
+                        Text(entry.heroTitle)
+                            .font(.system(size: isNarrow ? 13.5 : 15, weight: .bold))
+                            .foregroundColor(heroAccent)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                            .widgetAccentableIfAvailable()
+
+                        Image(systemName: heroSymbol)
+                            .font(.system(size: isNarrow ? 12.5 : 14, weight: .semibold))
+                            .foregroundColor(heroAccent)
+                            .widgetAccentableIfAvailable()
+                    }
+                    .layoutPriority(1)
+                }
+
+                Rectangle()
+                    .fill(palette.divider)
+                    .frame(height: 1)
+
+                // 5-Prayer Strip (Physical Left-to-Right: Isha -> Maghrib -> Asr -> Dhuhr -> Fajr)
+                HStack(spacing: isNarrow ? 2 : 4) {
+                    ForEach(columns) { col in
+                        let isActive = col.id == entry.activePrayerKey
+                        let colAccent = palette.prayerAccent(for: col.id, isJumua: entry.isJumua)
+
+                        VStack(spacing: isTightHeight ? 2.5 : 4) {
+                            Image(systemName: col.symbol)
+                                .font(.system(size: isActive ? (isNarrow ? 13.5 : 15) : (isNarrow ? 12 : 13), weight: .semibold))
+                                .foregroundColor(colAccent.opacity(isActive ? 1.0 : 0.85))
+                                .frame(height: isTightHeight ? 14 : 16)
+
+                            Text(col.name)
+                                .font(.system(size: isNarrow ? 11.5 : 13, weight: .bold))
+                                .foregroundColor(isActive ? colAccent : palette.textSecondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+
+                            Text(col.time)
+                                .font(.system(size: isNarrow ? 11 : 12, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundColor(
+                                    isActive
+                                        ? palette.pillTextColor(for: col.id, isJumua: entry.isJumua)
+                                        : palette.textPrimary
+                                )
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .padding(.horizontal, isNarrow ? 4 : 7)
+                                .padding(.vertical, isTightHeight ? 2 : 3)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(isActive ? colAccent : Color.clear)
+                                )
+                                .widgetAccentableIfAvailable()
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, isTightHeight ? 2.5 : 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(isActive ? colAccent.opacity(palette.isDark ? 0.10 : 0.08) : Color.clear)
+                        )
+                    }
                 }
             }
+            .padding(.horizontal, isNarrow ? 10 : 14)
+            .padding(.vertical, isTightHeight ? 8 : 10)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
+            .background(palette.background)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(palette.background)
     }
 }
 
@@ -285,196 +302,205 @@ struct LargePrayerWidgetView: View {
         let heroSymbol = WidgetPalette.prayerSymbol(for: entry.activePrayerKey)
         let columns = orderedColumns(for: entry)
 
-        VStack(spacing: 12) {
-            // 1. Header Bar: Left = Hijri Date | Right = Location Name
-            HStack(alignment: .center) {
-                HStack(spacing: 5) {
-                    Text(entry.hijriDate)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(palette.textSecondary)
-                        .lineLimit(1)
+        GeometryReader { geo in
+            let isNarrow = geo.size.width < 318
+            let isCompactHeight = geo.size.height < 330
 
-                    Image(systemName: "calendar")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(palette.accent)
-                }
+            VStack(spacing: isCompactHeight ? 8 : 12) {
+                // 1. Header Bar: Left = Hijri Date | Right = Location Name
+                HStack(alignment: .center, spacing: 6) {
+                    HStack(spacing: 4) {
+                        Text(entry.hijriDate)
+                            .font(.system(size: isNarrow ? 11.5 : 13, weight: .bold))
+                            .foregroundColor(palette.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
 
-                Spacer(minLength: 8)
+                        Image(systemName: "calendar")
+                            .font(.system(size: isNarrow ? 11 : 12, weight: .semibold))
+                            .foregroundColor(palette.accent)
+                            .widgetAccentableIfAvailable()
+                    }
 
-                HStack(spacing: 4) {
-                    Text(entry.locationName)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(palette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 6)
 
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(palette.accent)
-                }
-            }
-
-            // 2. Hero Card (Next Prayer + Live Countdown Box)
-            HStack(alignment: .center, spacing: 8) {
-                // Left: Dedicated Next Prayer Time Left Box
-                VStack(alignment: .center, spacing: 3) {
-                    Text(
-                        entry.isCallToPrayer
-                            ? "الحالة"
-                            : (entry.heroStatusText == "الإقامة" ? "الإقامة بعد" : "الوقت المتبقي")
-                    )
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundColor(palette.textSecondary)
-                    .lineLimit(1)
-
-                    if let targetDate = entry.heroTargetDate, !entry.isCallToPrayer {
-                        Text(targetDate, style: .timer)
-                            .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                    HStack(spacing: 4) {
+                        Text(entry.locationName)
+                            .font(.system(size: isNarrow ? 11.5 : 13, weight: .bold))
                             .foregroundColor(palette.textPrimary)
-                            .multilineTextAlignment(.center)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(width: 64, alignment: .center)
-                    } else {
-                        Text(entry.heroStatusText.isEmpty ? "الآن" : entry.heroStatusText)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(heroAccent)
-                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+
+                        Image(systemName: "location.fill")
+                            .font(.system(size: isNarrow ? 10 : 11, weight: .semibold))
+                            .foregroundColor(palette.accent)
+                            .widgetAccentableIfAvailable()
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .fixedSize(horizontal: true, vertical: false)
+
+                // 2. Hero Card (Next Prayer + Live Countdown Box)
+                HStack(alignment: .center, spacing: isNarrow ? 6 : 8) {
+                    // Left: Dedicated Next Prayer Time Left Box
+                    VStack(alignment: .center, spacing: 3) {
+                        Text(
+                            entry.isCallToPrayer
+                                ? "الحالة"
+                                : (entry.heroStatusText == "الإقامة" ? "الإقامة بعد" : "الوقت المتبقي")
+                        )
+                        .font(.system(size: isNarrow ? 9.5 : 10.5, weight: .bold))
+                        .foregroundColor(palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+
+                        if let targetDate = entry.heroTargetDate, !entry.isCallToPrayer {
+                            Text(targetDate, style: .timer)
+                                .font(.system(size: isNarrow ? 14 : 16, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundColor(palette.textPrimary)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .frame(minWidth: 52, idealWidth: isNarrow ? 60 : 72, maxWidth: 84, alignment: .center)
+                        } else {
+                            Text(entry.heroStatusText.isEmpty ? "الآن" : entry.heroStatusText)
+                                .font(.system(size: isNarrow ? 13.5 : 15, weight: .bold))
+                                .foregroundColor(heroAccent)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                    }
+                    .padding(.horizontal, isNarrow ? 8 : 10)
+                    .padding(.vertical, isCompactHeight ? 6 : 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(palette.background.opacity(palette.isDark ? 0.65 : 0.85))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(palette.divider, lineWidth: 1)
+                            )
+                    )
+
+                    Spacer(minLength: 4)
+
+                    // Right: Prayer Title + Adhan Time + Celestial Icon Badge
+                    HStack(spacing: isNarrow ? 7 : 10) {
+                        VStack(alignment: .trailing, spacing: isCompactHeight ? 2 : 3) {
+                            Text("الصلاة القادمة")
+                                .font(.system(size: isNarrow ? 10 : 11, weight: .semibold))
+                                .foregroundColor(palette.textSecondary)
+                                .lineLimit(1)
+
+                            Text(entry.heroTitle)
+                                .font(.system(size: isNarrow ? 17 : 20, weight: .bold))
+                                .foregroundColor(heroAccent)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .widgetAccentableIfAvailable()
+
+                            HStack(spacing: 4) {
+                                Text(entry.activePrayerTimePeriod)
+                                    .font(.system(size: isNarrow ? 11 : 12, weight: .semibold))
+                                    .foregroundColor(palette.textSecondary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+
+                                Text("موعد الأذان")
+                                    .font(.system(size: isNarrow ? 11 : 12, weight: .semibold))
+                                    .foregroundColor(palette.textSecondary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                        }
+
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(heroAccent.opacity(palette.isDark ? 0.18 : 0.14))
+                                .frame(width: isCompactHeight ? 36 : 42, height: isCompactHeight ? 36 : 42)
+
+                            Image(systemName: heroSymbol)
+                                .font(.system(size: isCompactHeight ? 17 : 20, weight: .semibold))
+                                .foregroundColor(heroAccent)
+                                .widgetAccentableIfAvailable()
+                        }
+                    }
+                }
+                .padding(.horizontal, isNarrow ? 10 : 14)
+                .padding(.vertical, isCompactHeight ? 9 : 12)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(palette.background.opacity(palette.isDark ? 0.65 : 0.85))
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(palette.surface)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(palette.divider, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(heroAccent.opacity(0.22), lineWidth: 1)
                         )
                 )
 
-                Spacer(minLength: 4)
+                // 3. Section Header
+                HStack {
+                    Text("الصلوات الخمس")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(palette.textMuted)
 
-                // Right: Prayer Title + Adhan Time + Celestial Icon Badge
-                HStack(spacing: 10) {
-                    VStack(alignment: .trailing, spacing: 3) {
-                        Text("الصلاة القادمة")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(palette.textSecondary)
+                    Spacer()
 
-                        Text(entry.heroTitle)
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundColor(heroAccent)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .fixedSize(horizontal: true, vertical: false)
+                    Text("مواقيت اليوم")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(palette.textSecondary)
+                }
+                .padding(.horizontal, 2)
 
-                        HStack(spacing: 4) {
-                            Text(entry.activePrayerTimePeriod)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(palette.textSecondary)
+                // 4. 5-Prayer Columns Grid (Physical Left-to-Right: Isha -> Maghrib -> Asr -> Dhuhr -> Fajr)
+                HStack(spacing: isNarrow ? 4 : 6) {
+                    ForEach(columns) { col in
+                        let isActive = col.id == entry.activePrayerKey
+                        let colAccent = palette.prayerAccent(for: col.id, isJumua: entry.isJumua)
+
+                        VStack(spacing: isCompactHeight ? 5 : 8) {
+                            Image(systemName: col.symbol)
+                                .font(.system(size: isActive ? 18 : 16, weight: .semibold))
+                                .foregroundColor(colAccent)
+                                .frame(height: 20)
+
+                            Text(col.name)
+                                .font(.system(size: isNarrow ? 11.5 : 13, weight: .bold))
+                                .foregroundColor(isActive ? colAccent : palette.textSecondary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .fixedSize(horizontal: true, vertical: false)
+                                .minimumScaleFactor(0.7)
 
-                            Text("موعد الأذان")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(palette.textSecondary)
+                            Text(col.time)
+                                .font(.system(size: isNarrow ? 11 : 12, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundColor(
+                                    isActive
+                                        ? palette.pillTextColor(for: col.id, isJumua: entry.isJumua)
+                                        : palette.textPrimary
+                                )
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .fixedSize(horizontal: true, vertical: false)
+                                .minimumScaleFactor(0.7)
+                                .padding(.horizontal, isNarrow ? 4 : 7)
+                                .padding(.vertical, isCompactHeight ? 3 : 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(isActive ? colAccent : Color.clear)
+                                )
+                                .widgetAccentableIfAvailable()
                         }
-                    }
-                    .layoutPriority(2)
-
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(heroAccent.opacity(palette.isDark ? 0.18 : 0.14))
-                            .frame(width: 42, height: 42)
-
-                        Image(systemName: heroSymbol)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(heroAccent)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.vertical, isCompactHeight ? 6 : 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(isActive ? colAccent.opacity(palette.isDark ? 0.14 : 0.10) : palette.surface)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(isActive ? colAccent.opacity(0.45) : palette.divider, lineWidth: 1)
+                                )
+                        )
                     }
                 }
+                .frame(maxHeight: .infinity)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(palette.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(heroAccent.opacity(0.22), lineWidth: 1)
-                    )
-            )
-
-            // 3. Section Header
-            HStack {
-                Text("الصلوات الخمس")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(palette.textMuted)
-
-                Spacer()
-
-                Text("مواقيت اليوم")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(palette.textSecondary)
-            }
-            .padding(.horizontal, 2)
-
-            // 4. 5-Prayer Columns Grid (Physical Left-to-Right: Isha -> Maghrib -> Asr -> Dhuhr -> Fajr)
-            HStack(spacing: 6) {
-                ForEach(columns) { col in
-                    let isActive = col.id == entry.activePrayerKey
-                    let colAccent = palette.prayerAccent(for: col.id, isJumua: entry.isJumua)
-
-                    VStack(spacing: 8) {
-                        Image(systemName: col.symbol)
-                            .font(.system(size: isActive ? 18 : 16, weight: .semibold))
-                            .foregroundColor(colAccent)
-                            .frame(height: 20)
-
-                        Text(col.name)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(isActive ? colAccent : palette.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-
-                        Text(col.time)
-                            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                            .foregroundColor(
-                                isActive
-                                    ? palette.pillTextColor(for: col.id, isJumua: entry.isJumua)
-                                    : palette.textPrimary
-                            )
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(isActive ? colAccent : Color.clear)
-                            )
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(isActive ? colAccent.opacity(palette.isDark ? 0.14 : 0.10) : palette.surface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(isActive ? colAccent.opacity(0.45) : palette.divider, lineWidth: 1)
-                            )
-                    )
-                }
-            }
-            .frame(maxHeight: .infinity)
+            .padding(isCompactHeight ? 12 : 16)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            .background(palette.background)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(palette.background)
     }
 }
 
@@ -484,34 +510,34 @@ private struct CountdownBadgeView: View {
     let palette: WidgetPalette
     let accent: Color
     let fontSize: CGFloat
+    var compact: Bool = false
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: compact ? 3 : 4) {
             if let targetDate = entry.heroTargetDate, !entry.isCallToPrayer {
                 Text(targetDate, style: .timer)
                     .font(.system(size: fontSize, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundColor(palette.textPrimary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: fontSize * 4.4, alignment: .trailing)
+                    .minimumScaleFactor(0.65)
+                    .frame(minWidth: fontSize * 3.5, idealWidth: fontSize * 4.7, maxWidth: fontSize * 5.2, alignment: .trailing)
 
                 Text(entry.heroStatusText.isEmpty ? "بعد" : entry.heroStatusText)
-                    .font(.system(size: fontSize - 1, weight: .bold))
+                    .font(.system(size: max(fontSize - 1, 9.5), weight: .bold))
                     .foregroundColor(palette.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .fixedSize(horizontal: true, vertical: false)
             } else {
                 Text(entry.heroStatusText.isEmpty ? "الآن" : entry.heroStatusText)
                     .font(.system(size: fontSize, weight: .bold))
                     .foregroundColor(accent)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, 4)
-        .fixedSize(horizontal: true, vertical: false)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(palette.surface)

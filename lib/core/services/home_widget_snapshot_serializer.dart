@@ -82,6 +82,7 @@ Future<void> _savePrayerSnapshotImpl(
     await prefs.remove('widget_large_height');
 
     final nowDt = DateTime.now();
+    HijriCalendar.setLocal('ar');
     final hijri = HijriCalendar.fromDate(nowDt);
     final hijriStr = '${hijri.hDay} ${hijri.longMonthName} ${hijri.hYear} هـ';
 
@@ -372,6 +373,7 @@ Future<void> _savePrayerSnapshotImpl(
       for (final d in upcoming) {
         final key =
             '${d.date.year.toString().padLeft(4, '0')}-${d.date.month.toString().padLeft(2, '0')}-${d.date.day.toString().padLeft(2, '0')}';
+        HijriCalendar.setLocal('ar');
         final dayHijri = HijriCalendar.fromDate(d.date);
         scheduleDays[key] = {
           'fajr_epoch_ms':
