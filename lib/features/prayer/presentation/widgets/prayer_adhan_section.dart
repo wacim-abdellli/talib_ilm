@@ -56,6 +56,12 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
         return 'الشيخ عبد الباسط عبد الصمد';
       case AdhanSound.aqsa:
         return 'المسجد الأقصى (ناجي قزاز)';
+      case AdhanSound.alafasyFajr:
+        return 'أذان الفجر — الشيخ مشاري العفاسي';
+      case AdhanSound.nafees:
+        return 'الشيخ أحمد النفيس';
+      case AdhanSound.surehi:
+        return 'الشيخ عبد المجيد السريحي (المسجد النبوي)';
       case AdhanSound.takbeer:
         return 'تكبيرات الأذان فقط';
     }
@@ -74,6 +80,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
       sound: widget.settings.sound,
       mode: mode,
       volume: widget.settings.volume,
+      softFadeIn: widget.settings.softFadeIn,
     );
   }
 
@@ -305,7 +312,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                   textTheme: textTheme,
                   mode: PrayerNotificationMode.maryamAyah,
                   title: 'آية الصلاة (سورة مريم: 59)',
-                  subtitle: 'تلاوة خاشعة بصوت القارئ ناصر القطامي عند دخول الوقت',
+                  subtitle: 'تلاوة خاشعة من الذكر الحكيم عند دخول الوقت',
                   icon: Icons.auto_stories_rounded,
                 ),
                 const SizedBox(height: AppSpace.xs),
@@ -314,7 +321,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                   textTheme: textTheme,
                   mode: PrayerNotificationMode.takbeer,
                   title: 'تكبيرات فقط',
-                  subtitle: 'تكبيرات الأذان فقط (الله أكبر، الله أكبر)',
+                  subtitle: 'تكبيرات الأذان بتدرج لطيف (الله أكبر، الله أكبر)',
                   icon: Icons.campaign_rounded,
                 ),
                 const SizedBox(height: AppSpace.xs),
@@ -332,7 +339,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                   textTheme: textTheme,
                   mode: PrayerNotificationMode.tone,
                   title: 'نغمة تنبيه هادئة',
-                  subtitle: 'نغمة الهاتف القياسية القصيرة دون أذان',
+                  subtitle: 'رنة دافئة ناعمة مخصصة وهادئة دون أذان',
                   icon: Icons.notifications_active_rounded,
                 ),
                 const SizedBox(height: AppSpace.xs),

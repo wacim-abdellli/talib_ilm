@@ -8,8 +8,27 @@ class NotificationChannelManager {
   static Future<void> registerChannels(
     AndroidFlutterLocalNotificationsPlugin androidPlugin,
   ) async {
-        // ── Clean up legacy cached channels from previous versions ───────────
+    // ── Clean up legacy cached channels from previous versions ───────────
     final legacyChannels = [
+      'talib_prayer_qatami_v4',
+      'talib_prayer_dosari_v4',
+      'talib_prayer_islam_sobhi_v4',
+      'talib_prayer_maryam_ayah_v4',
+      'talib_prayer_makkah_v4',
+      'talib_prayer_madinah_v4',
+      'talib_prayer_alafasy_v4',
+      'talib_prayer_zahrani_v4',
+      'talib_prayer_abdulbasit_v4',
+      'talib_prayer_aqsa_v4',
+      'talib_prayer_takbeer_v4',
+      'talib_prayer_announcement_fajr_v4',
+      'talib_prayer_announcement_dhuhr_v4',
+      'talib_prayer_announcement_asr_v4',
+      'talib_prayer_announcement_maghrib_v4',
+      'talib_prayer_announcement_isha_v4',
+      'talib_prayer_announcement_general_v4',
+      'talib_prayer_tone_v4',
+      'talib_prayer_silent_v4',
       'talib_prayer_makkah_v3',
       'talib_prayer_madinah_v3',
       'talib_prayer_alafasy_v3',
@@ -40,234 +59,165 @@ class NotificationChannelManager {
       } catch (_) {}
     }
 
-    // ── Muezzin Full Adhan Channels (v4) ──────────────────────────────────
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_qatami_v4',
+    // ── Muezzin Full Adhan Channels (v5 — studio soft-mastered) ──────────
+    const adhanChannels = <(String, String, String, String)>[
+      (
+        'talib_prayer_qatami_v5',
         'أذان الشيخ ناصر القطامي',
-        description: 'صوت أذان الشيخ ناصر القطامي عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_qatami'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان الشيخ ناصر القطامي الهادئ عند دخول وقت الصلاة',
+        'adhan_qatami',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_dosari_v4',
-        'أذان الشيخ ياسر الدوسري',
-        description: 'صوت أذان الشيخ ياسر الدوسري (إمام المسجد الحرام)',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_dosari'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+      (
+        'talib_prayer_alafasy_fajr_v5',
+        'أذان الفجر — الشيخ مشاري العفاسي',
+        'أذان الفجر الخاشع بصوت الشيخ مشاري العفاسي',
+        'adhan_alafasy_fajr',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_islam_sobhi_v4',
+      (
+        'talib_prayer_islam_sobhi_v5',
         'أذان الشيخ إسلام صبحي',
-        description: 'صوت أذان هادئ وخاشع بصوت الشيخ إسلام صبحي',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_islam_sobhi'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان هادئ وخاشع بصوت الشيخ إسلام صبحي',
+        'adhan_islam_sobhi',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_maryam_ayah_v4',
-        'تنبيه قرآني: آية إضاعة الصلاة (سورة مريم)',
-        description: 'تنبيه إيقاظ قوي بصوت الشيخ ياسر الدوسري لسورة مريم الآية 59',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_maryam_ayah'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+      (
+        'talib_prayer_nafees_v5',
+        'أذان الشيخ أحمد النفيس',
+        'صوت أذان لين وهادئ بصوت الشيخ أحمد النفيس',
+        'adhan_nafees',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_madinah_v4',
+      (
+        'talib_prayer_dosari_v5',
+        'أذان الشيخ ياسر الدوسري',
+        'صوت أذان الشيخ ياسر الدوسري (إمام المسجد الحرام)',
+        'adhan_dosari',
+      ),
+      (
+        'talib_prayer_makkah_v5',
+        'أذان مكة المكرمة (الشيخ علي ملا)',
+        'صوت أذان المسجد الحرام بمكة المكرمة',
+        'adhan_makkah',
+      ),
+      (
+        'talib_prayer_madinah_v5',
         'أذان المسجد النبوي الشريف',
-        description: 'صوت أذان المدينة المنورة عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_madinah'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان المدينة المنورة (الشيخ عصام بخاري)',
+        'adhan_madinah',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_alafasy_v4',
+      (
+        'talib_prayer_surehi_v5',
+        'أذان الشيخ عبد المجيد السريحي',
+        'صوت أذان المسجد النبوي بصوت الشيخ عبد المجيد السريحي',
+        'adhan_surehi',
+      ),
+      (
+        'talib_prayer_alafasy_v5',
         'أذان الشيخ مشاري العفاسي',
-        description: 'صوت أذان الشيخ مشاري العفاسي عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_alafasy'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان الشيخ مشاري العفاسي عند دخول وقت الصلاة',
+        'adhan_alafasy',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_zahrani_v4',
+      (
+        'talib_prayer_zahrani_v5',
         'أذان الشيخ منصور الزهراني (جامع الراجحي)',
-        description: 'صوت أذان الشيخ منصور الزهراني عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_zahrani'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان الشيخ منصور الزهراني عند دخول وقت الصلاة',
+        'adhan_zahrani',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_abdulbasit_v4',
+      (
+        'talib_prayer_abdulbasit_v5',
         'أذان الشيخ عبد الباسط عبد الصمد',
-        description: 'صوت أذان الشيخ عبد الباسط عبد الصمد عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_abdulbasit'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان الشيخ عبد الباسط عبد الصمد عند دخول وقت الصلاة',
+        'adhan_abdulbasit',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_qatami_v4',
-        'أذان الشيخ ناصر القطامي',
-        description: 'صوت أذان الشيخ ناصر القطامي عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_qatami'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
-      ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_aqsa_v4',
+      (
+        'talib_prayer_aqsa_v5',
         'أذان المسجد الأقصى (القدس الشريف)',
-        description: 'صوت أذان المسجد الأقصى المبارك عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_aqsa'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'صوت أذان المسجد الأقصى المبارك عند دخول وقت الصلاة',
+        'adhan_aqsa',
       ),
-    );
-
-    // ── Pure Takbeerat Channel (v4) ───────────────────────────────────────
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_takbeer_v4',
+      (
+        'talib_prayer_maryam_ayah_v5',
+        'تنبيه قرآني: آية الصلاة (سورة مريم)',
+        'تلاوة خاشعة لسورة مريم الآية 59 عند دخول وقت الصلاة',
+        'adhan_maryam_ayah',
+      ),
+      (
+        'talib_prayer_takbeer_v5',
         'تكبيرات الأذان المباركة',
-        description: 'تكبيرات الأذان فقط عند دخول وقت الصلاة',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_takbeer'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'تكبيرات الأذان فقط عند دخول وقت الصلاة',
+        'adhan_takbeer',
       ),
-    );
+    ];
 
-    // ── Prayer-Specific Voice Announcement Channels (v4) ──────────────────
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_fajr_v4',
+    for (final (id, name, desc, rawSound) in adhanChannels) {
+      await androidPlugin.createNotificationChannel(
+        AndroidNotificationChannel(
+          id,
+          name,
+          description: desc,
+          importance: Importance.max,
+          sound: RawResourceAndroidNotificationSound(rawSound),
+          playSound: true,
+          enableVibration: true,
+          enableLights: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        ),
+      );
+    }
+
+    // ── Prayer-Specific Voice Announcement Channels (v5) ──────────────────
+    const announcementChannels = <(String, String, String, String)>[
+      (
+        'talib_prayer_announcement_fajr_v5',
         'نداء صلاة الفجر (صوت)',
-        description: 'نداء حان الآن وقت صلاة الفجر.. الصلاة خير من النوم',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_announcement_fajr'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت صلاة الفجر.. الصلاة خير من النوم',
+        'adhan_announcement_fajr',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_dhuhr_v4',
+      (
+        'talib_prayer_announcement_dhuhr_v5',
         'نداء صلاة الظهر (صوت)',
-        description: 'نداء حان الآن وقت صلاة الظهر',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_announcement_dhuhr'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت صلاة الظهر',
+        'adhan_announcement_dhuhr',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_asr_v4',
+      (
+        'talib_prayer_announcement_asr_v5',
         'نداء صلاة العصر (صوت)',
-        description: 'نداء حان الآن وقت صلاة العصر',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_announcement_asr'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت صلاة العصر',
+        'adhan_announcement_asr',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_maghrib_v4',
+      (
+        'talib_prayer_announcement_maghrib_v5',
         'نداء صلاة المغرب (صوت)',
-        description: 'نداء حان الآن وقت صلاة المغرب',
-        importance: Importance.max,
-        sound:
-            RawResourceAndroidNotificationSound('adhan_announcement_maghrib'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت صلاة المغرب',
+        'adhan_announcement_maghrib',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_isha_v4',
+      (
+        'talib_prayer_announcement_isha_v5',
         'نداء صلاة العشاء (صوت)',
-        description: 'نداء حان الآن وقت صلاة العشاء',
-        importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound('adhan_announcement_isha'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت صلاة العشاء',
+        'adhan_announcement_isha',
       ),
-    );
-    await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'talib_prayer_announcement_general_v4',
+      (
+        'talib_prayer_announcement_general_v5',
         'نداء وقت الصلاة (صوت)',
-        description: 'نداء حان الآن وقت الصلاة',
-        importance: Importance.max,
-        sound:
-            RawResourceAndroidNotificationSound('adhan_announcement_general'),
-        playSound: true,
-        enableVibration: true,
-        enableLights: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
+        'نداء حان الآن وقت الصلاة',
+        'adhan_announcement_general',
       ),
-    );
+    ];
+
+    for (final (id, name, desc, rawSound) in announcementChannels) {
+      await androidPlugin.createNotificationChannel(
+        AndroidNotificationChannel(
+          id,
+          name,
+          description: desc,
+          importance: Importance.max,
+          sound: RawResourceAndroidNotificationSound(rawSound),
+          playSound: true,
+          enableVibration: true,
+          enableLights: true,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        ),
+      );
+    }
 
     // ── Dedicated Pre-Prayer Advance Reminder Channel (v4) ───────────────
     await androidPlugin.createNotificationChannel(
@@ -296,13 +246,14 @@ class NotificationChannelManager {
       ),
     );
 
-    // ── Tone & Silent Channels (v4) ───────────────────────────────────────
+    // ── Custom Soft Acoustic Tone & Silent Channels (v5) ──────────────────
     await androidPlugin.createNotificationChannel(
       const AndroidNotificationChannel(
-        'talib_prayer_tone_v4',
+        'talib_prayer_tone_v5',
         'نغمة التنبيه الهادئة',
-        description: 'نغمة هادئة عند دخول وقت الصلاة',
+        description: 'نغمة رنين ناعمة وهادئة عند دخول وقت الصلاة',
         importance: Importance.max,
+        sound: RawResourceAndroidNotificationSound('adhan_soft_tone'),
         playSound: true,
         enableVibration: true,
         enableLights: true,
@@ -311,7 +262,7 @@ class NotificationChannelManager {
     );
     await androidPlugin.createNotificationChannel(
       const AndroidNotificationChannel(
-        'talib_prayer_silent_v4',
+        'talib_prayer_silent_v5',
         'تنبيه مرئي صامت',
         description: 'إشعار مرئي بدون صوت لمواقيت الصلاة',
         importance: Importance.high,

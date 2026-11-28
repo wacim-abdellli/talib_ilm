@@ -101,7 +101,7 @@ class PrayerNotificationDetailsBuilder {
         return AndroidNotificationDetails(
           channelIdForAdhan(AdhanSound.maryamAyah),
           channelNameForAdhan(AdhanSound.maryamAyah),
-          channelDescription: 'تنبيه قرآني بصوت ناصر القطامي عند دخول وقت الصلاة',
+          channelDescription: 'تنبيه قرآني عند دخول وقت الصلاة (سورة مريم: 59)',
           importance: Importance.max,
           priority: Priority.max,
           sound: RawResourceAndroidNotificationSound(soundName(AdhanSound.maryamAyah)),
@@ -128,7 +128,7 @@ class PrayerNotificationDetailsBuilder {
         );
       case PrayerNotificationMode.takbeer:
         return AndroidNotificationDetails(
-          'talib_prayer_takbeer_v4',
+          'talib_prayer_takbeer_v5',
           'تكبيرات الأذان المباركة',
           channelDescription: 'تكبيرات الأذان فقط عند دخول وقت الصلاة',
           importance: Importance.max,
@@ -191,14 +191,15 @@ class PrayerNotificationDetailsBuilder {
         );
       case PrayerNotificationMode.tone:
         return AndroidNotificationDetails(
-          'talib_prayer_tone_v4',
+          'talib_prayer_tone_v5',
           'نغمة التنبيه الهادئة',
-          channelDescription: 'نغمة هادئة عند دخول وقت الصلاة',
-          importance: Importance.high,
+          channelDescription: 'نغمة رنين ناعمة وهادئة عند دخول وقت الصلاة',
+          importance: Importance.max,
           priority: Priority.high,
+          sound: const RawResourceAndroidNotificationSound('adhan_soft_tone'),
           playSound: true,
           visibility: NotificationVisibility.public,
-          audioAttributesUsage: AudioAttributesUsage.notification,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
           category: AndroidNotificationCategory.alarm,
           channelShowBadge: true,
           enableVibration: true,
@@ -211,7 +212,7 @@ class PrayerNotificationDetailsBuilder {
       case PrayerNotificationMode.silent:
       case PrayerNotificationMode.off:
         return AndroidNotificationDetails(
-          'talib_prayer_silent_v4',
+          'talib_prayer_silent_v5',
           'تنبيه مرئي صامت',
           channelDescription: 'إشعار مرئي بدون صوت لمواقيت الصلاة',
           importance: Importance.high,
@@ -272,9 +273,11 @@ class PrayerNotificationDetailsBuilder {
         );
       case PrayerNotificationMode.tone:
         return const DarwinNotificationDetails(
+          sound: 'adhan_soft_tone.caf',
           presentSound: true,
           presentAlert: true,
           presentBadge: true,
+          interruptionLevel: InterruptionLevel.timeSensitive,
         );
       case PrayerNotificationMode.silent:
       case PrayerNotificationMode.off:
@@ -312,6 +315,12 @@ class PrayerNotificationDetailsBuilder {
         return 'adhan_aqsa';
       case AdhanSound.makkah:
         return 'adhan_makkah';
+      case AdhanSound.alafasyFajr:
+        return 'adhan_alafasy_fajr';
+      case AdhanSound.nafees:
+        return 'adhan_nafees';
+      case AdhanSound.surehi:
+        return 'adhan_surehi';
       case AdhanSound.takbeer:
         return 'adhan_qatami';
     }
@@ -324,27 +333,33 @@ class PrayerNotificationDetailsBuilder {
         : sound;
     switch (effectiveSound) {
       case AdhanSound.qatami:
-        return 'talib_prayer_qatami_v4';
+        return 'talib_prayer_qatami_v5';
       case AdhanSound.dosari:
-        return 'talib_prayer_dosari_v4';
+        return 'talib_prayer_dosari_v5';
       case AdhanSound.islamSobhi:
-        return 'talib_prayer_islam_sobhi_v4';
+        return 'talib_prayer_islam_sobhi_v5';
       case AdhanSound.maryamAyah:
-        return 'talib_prayer_maryam_ayah_v4';
+        return 'talib_prayer_maryam_ayah_v5';
       case AdhanSound.madinah:
-        return 'talib_prayer_madinah_v4';
+        return 'talib_prayer_madinah_v5';
       case AdhanSound.alafasy:
-        return 'talib_prayer_alafasy_v4';
+        return 'talib_prayer_alafasy_v5';
       case AdhanSound.zahrani:
-        return 'talib_prayer_zahrani_v4';
+        return 'talib_prayer_zahrani_v5';
       case AdhanSound.abdulbasit:
-        return 'talib_prayer_abdulbasit_v4';
+        return 'talib_prayer_abdulbasit_v5';
       case AdhanSound.aqsa:
-        return 'talib_prayer_aqsa_v4';
+        return 'talib_prayer_aqsa_v5';
       case AdhanSound.makkah:
-        return 'talib_prayer_makkah_v4';
+        return 'talib_prayer_makkah_v5';
+      case AdhanSound.alafasyFajr:
+        return 'talib_prayer_alafasy_fajr_v5';
+      case AdhanSound.nafees:
+        return 'talib_prayer_nafees_v5';
+      case AdhanSound.surehi:
+        return 'talib_prayer_surehi_v5';
       case AdhanSound.takbeer:
-        return 'talib_prayer_qatami_v4';
+        return 'talib_prayer_qatami_v5';
     }
   }
 
@@ -361,7 +376,7 @@ class PrayerNotificationDetailsBuilder {
       case AdhanSound.islamSobhi:
         return 'أذان الشيخ إسلام صبحي';
       case AdhanSound.maryamAyah:
-        return 'تنبيه قرآني: آية إضاعة الصلاة (سورة مريم)';
+        return 'تنبيه قرآني: آية الصلاة (سورة مريم)';
       case AdhanSound.madinah:
         return 'أذان المسجد النبوي الشريف';
       case AdhanSound.alafasy:
@@ -374,6 +389,12 @@ class PrayerNotificationDetailsBuilder {
         return 'أذان المسجد الأقصى (القدس الشريف)';
       case AdhanSound.makkah:
         return 'أذان مكة المكرمة (الشيخ علي ملا)';
+      case AdhanSound.alafasyFajr:
+        return 'أذان الفجر — الشيخ مشاري العفاسي';
+      case AdhanSound.nafees:
+        return 'أذان الشيخ أحمد النفيس';
+      case AdhanSound.surehi:
+        return 'أذان الشيخ عبد المجيد السريحي';
       case AdhanSound.takbeer:
         return 'أذان الشيخ ناصر القطامي';
     }
@@ -393,23 +414,23 @@ class PrayerNotificationDetailsBuilder {
   /// Resolves Android channel ID for voice announcements by prayer name.
   static String announcementChannelIdFor(String? prayerName) {
     if (prayerName == null) {
-      return 'talib_prayer_announcement_general_v4';
+      return 'talib_prayer_announcement_general_v5';
     }
     if (prayerName.contains('فجر')) {
-      return 'talib_prayer_announcement_fajr_v4';
+      return 'talib_prayer_announcement_fajr_v5';
     }
     if (prayerName.contains('ظهر')) {
-      return 'talib_prayer_announcement_dhuhr_v4';
+      return 'talib_prayer_announcement_dhuhr_v5';
     }
     if (prayerName.contains('عصر')) {
-      return 'talib_prayer_announcement_asr_v4';
+      return 'talib_prayer_announcement_asr_v5';
     }
     if (prayerName.contains('مغرب')) {
-      return 'talib_prayer_announcement_maghrib_v4';
+      return 'talib_prayer_announcement_maghrib_v5';
     }
     if (prayerName.contains('عشاء')) {
-      return 'talib_prayer_announcement_isha_v4';
+      return 'talib_prayer_announcement_isha_v5';
     }
-    return 'talib_prayer_announcement_general_v4';
+    return 'talib_prayer_announcement_general_v5';
   }
 }

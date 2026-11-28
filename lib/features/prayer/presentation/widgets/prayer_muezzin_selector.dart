@@ -2,31 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_ui.dart';
 import '../../../../core/services/adhan_service.dart';
 import '../../../../core/services/adhan_settings_service.dart';
-
-class VoiceOptionItem {
-  final AdhanSound? sound;
-  final PrayerNotificationMode mode;
-  final String title;
-  final String subtitle;
-  final String tag;
-  final IconData? tagIcon;
-  final IconData icon;
-  final bool isFullAdhan;
-
-  const VoiceOptionItem({
-    this.sound,
-    required this.mode,
-    required this.title,
-    required this.subtitle,
-    required this.tag,
-    this.tagIcon,
-    required this.icon,
-    this.isFullAdhan = true,
-  });
-}
+import 'prayer_voice_catalog.dart';
 
 class PrayerMuezzinSelector extends StatefulWidget {
   final AdhanSettings settings;
@@ -47,90 +25,10 @@ class PrayerMuezzinSelector extends StatefulWidget {
 class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
   VoiceOptionItem? _activePlayingVoice;
 
-  static const List<VoiceOptionItem> _fullAdhanVoices = [
-    VoiceOptionItem(
-      sound: AdhanSound.qatami,
-      mode: PrayerNotificationMode.adhan,
-      title: 'الشيخ ناصر القطامي',
-      subtitle: 'أذان ندي خاشع بمقام حجازي وقور',
-      tag: 'الموصى به',
-      tagIcon: Icons.star_rounded,
-      icon: Icons.record_voice_over_rounded,
-    ),
-    VoiceOptionItem(
-      sound: AdhanSound.dosari,
-      mode: PrayerNotificationMode.adhan,
-      title: 'الشيخ ياسر الدوسري',
-      subtitle: 'أذان خاشع ونبرة شجية عذبة (إمام المسجد الحرام)',
-      tag: 'الحرم المكي',
-      tagIcon: Icons.mosque_rounded,
-      icon: Icons.mosque_rounded,
-    ),
-    VoiceOptionItem(
-      sound: AdhanSound.islamSobhi,
-      mode: PrayerNotificationMode.adhan,
-      title: 'الشيخ إسلام صبحي',
-      subtitle: 'أذان هادئ ومؤثر بسكينة وخشوع تام',
-      tag: 'سكينة وخشوع',
-      tagIcon: Icons.spa_rounded,
-      icon: Icons.graphic_eq_rounded,
-    ),
-    VoiceOptionItem(
-      sound: AdhanSound.alafasy,
-      mode: PrayerNotificationMode.adhan,
-      title: 'الشيخ مشاري راشد العفاسي',
-      subtitle: 'أذان نقي ورخيم بأداء شجي (استوديو عالي النقاوة)',
-      tag: 'استوديو نقي',
-      tagIcon: Icons.mic_rounded,
-      icon: Icons.graphic_eq_rounded,
-    ),
-    VoiceOptionItem(
-      sound: AdhanSound.zahrani,
-      mode: PrayerNotificationMode.adhan,
-      title: 'الشيخ منصور الزهراني',
-      subtitle: 'أذان خاشع بمقام حجازي (جامع الراجحي بالرياض)',
-      tag: 'جامع الراجحي',
-      tagIcon: Icons.location_on_rounded,
-      icon: Icons.mosque_rounded,
-    ),
-  ];
-
-  static const List<VoiceOptionItem> _quranAyahVoices = [
-    VoiceOptionItem(
-      sound: AdhanSound.maryamAyah,
-      mode: PrayerNotificationMode.adhan,
-      title: 'آية الصلاة (سورة مريم: 59)',
-      subtitle: '﴿فَخَلَفَ مِن بَعْدِهِمْ خَلْفٌ أَضَاعُوا الصَّلَاةَ﴾ نبرة نذير قوية وإيقاظ للنائم (الشيخ ياسر الدوسري)',
-      tag: 'إيقاظ مهيب',
-      tagIcon: Icons.alarm_rounded,
-      icon: Icons.menu_book_rounded,
-    ),
-  ];
-
-  static const List<VoiceOptionItem> _alternativeVoices = [
-    VoiceOptionItem(
-      sound: AdhanSound.takbeer,
-      mode: PrayerNotificationMode.takbeer,
-      title: 'تكبيرات الأذان فقط',
-      subtitle: 'تكبيرات الأذان والتنبيه السريع (الله أكبر الله أكبر)',
-      tag: 'سريع ومختصر',
-      tagIcon: Icons.bolt_rounded,
-      icon: Icons.campaign_outlined,
-      isFullAdhan: false,
-    ),
-    VoiceOptionItem(
-      sound: null,
-      mode: PrayerNotificationMode.announcement,
-      title: 'نداء وقت الصلاة',
-      subtitle: 'نداء صوتي مسجل: "حان الآن وقت صلاة الفجر / الظهر..."',
-      tag: 'نداء صوتي',
-      tagIcon: Icons.record_voice_over_outlined,
-      icon: Icons.hearing_outlined,
-      isFullAdhan: false,
-    ),
-  ];
-
   bool _isOptionSelected(VoiceOptionItem item) {
+    if (item.mode == PrayerNotificationMode.tone) {
+      return widget.settings.defaultMode == PrayerNotificationMode.tone;
+    }
     if (item.mode == PrayerNotificationMode.announcement) {
       return widget.settings.defaultMode == PrayerNotificationMode.announcement;
     }
@@ -144,10 +42,18 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
 
   void _selectOption(VoiceOptionItem item) {
     HapticFeedback.selectionClick();
-    if (item.mode == PrayerNotificationMode.announcement) {
+    if (item.mode == PrayerNotificationMode.tone) {
+      widget.onSettingsChanged(
+        widget.settings.copyWith(
+          defaultMode: PrayerNotificationMode.tone,
+          silentNotifications: false,
+        ),
+      );
+    } else if (item.mode == PrayerNotificationMode.announcement) {
       widget.onSettingsChanged(
         widget.settings.copyWith(
           defaultMode: PrayerNotificationMode.announcement,
+          silentNotifications: false,
         ),
       );
     } else if (item.mode == PrayerNotificationMode.takbeer) {
@@ -155,6 +61,7 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
         widget.settings.copyWith(
           sound: AdhanSound.takbeer,
           defaultMode: PrayerNotificationMode.takbeer,
+          silentNotifications: false,
         ),
       );
     } else {
@@ -162,6 +69,7 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
         widget.settings.copyWith(
           sound: item.sound,
           defaultMode: PrayerNotificationMode.adhan,
+          silentNotifications: false,
         ),
       );
     }
@@ -183,6 +91,7 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
       sound: item.sound ?? AdhanSound.qatami,
       mode: item.mode,
       volume: widget.settings.volume,
+      softFadeIn: widget.settings.softFadeIn,
     );
   }
 
@@ -200,36 +109,19 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Volume and test card
-            _buildVolumeCard(palette, textTheme, currentPlaying),
+            _buildVolumeCard(palette, textTheme),
             const SizedBox(height: AppSpace.lg),
 
-            // Section 1: Full Adhan Muezzins
-            Row(
-              children: [
-                Icon(
-                  Icons.mosque_rounded,
-                  size: AppIcon.sm,
-                  color: palette.primary,
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  'أصوات الأذان الكامل (كبار المؤذنين)',
-                  style: textTheme.label.copyWith(
-                    color: palette.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.xxs),
-            Text(
-              'اختر المؤذن المفضل لسماع الأذان كاملاً عند دخول وقت الصلاة:',
-              style: textTheme.caption.copyWith(color: palette.textMuted),
+            _buildSectionHeader(
+              palette: palette,
+              textTheme: textTheme,
+              icon: Icons.spa_rounded,
+              title: 'أصوات هادئة وخاشعة (للفجر والسكينة)',
+              subtitle:
+                  'أصوات متوازنة بتدرج لطيف مريحة للأذن خصوصاً وقت الفجر:',
             ),
             const SizedBox(height: AppSpace.sm),
-
-            ..._fullAdhanVoices.map((item) {
+            ...PrayerVoiceCatalog.softAdhanVoices.map((item) {
               return _buildVoiceCard(
                 item: item,
                 palette: palette,
@@ -241,32 +133,16 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
 
             const SizedBox(height: AppSpace.lg),
 
-            // Section 2: Quranic Prayer Alerts
-            Row(
-              children: [
-                Icon(
-                  Icons.auto_stories_rounded,
-                  size: AppIcon.sm,
-                  color: palette.primary,
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  'تنبيهات قرآنية للصلاة',
-                  style: textTheme.label.copyWith(
-                    color: palette.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.xxs),
-            Text(
-              'تلاوة آيات بينات من الذكر الحكيم تحث على إقامة الصلاة عند دخول وقتها:',
-              style: textTheme.caption.copyWith(color: palette.textMuted),
+            _buildSectionHeader(
+              palette: palette,
+              textTheme: textTheme,
+              icon: Icons.mosque_rounded,
+              title: 'أذانات الحرمين وكبار المؤذنين',
+              subtitle:
+                  'الحرم المكي والمسجد النبوي والمسجد الأقصى وكبار القراء:',
             ),
             const SizedBox(height: AppSpace.sm),
-
-            ..._quranAyahVoices.map((item) {
+            ...PrayerVoiceCatalog.classicAdhanVoices.map((item) {
               return _buildVoiceCard(
                 item: item,
                 palette: palette,
@@ -278,32 +154,36 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
 
             const SizedBox(height: AppSpace.lg),
 
-            // Section 3: Alternative Voices
-            Row(
-              children: [
-                Icon(
-                  Icons.campaign_rounded,
-                  size: AppIcon.sm,
-                  color: palette.primary,
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  'أصوات وتنبيهات بديلة',
-                  style: textTheme.label.copyWith(
-                    color: palette.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.xxs),
-            Text(
-              'خيارات صوتية سريعة أو وقورة بديلة عن الأذان الكامل:',
-              style: textTheme.caption.copyWith(color: palette.textMuted),
+            _buildSectionHeader(
+              palette: palette,
+              textTheme: textTheme,
+              icon: Icons.auto_stories_rounded,
+              title: 'تنبيهات قرآنية للصلاة',
+              subtitle:
+                  'تلاوة آيات بينات من الذكر الحكيم تحث على إقامة الصلاة:',
             ),
             const SizedBox(height: AppSpace.sm),
+            ...PrayerVoiceCatalog.quranAyahVoices.map((item) {
+              return _buildVoiceCard(
+                item: item,
+                palette: palette,
+                textTheme: textTheme,
+                isSelected: _isOptionSelected(item),
+                isPlaying: currentPlaying == item,
+              );
+            }),
 
-            ..._alternativeVoices.map((item) {
+            const SizedBox(height: AppSpace.lg),
+
+            _buildSectionHeader(
+              palette: palette,
+              textTheme: textTheme,
+              icon: Icons.notifications_active_outlined,
+              title: 'تكبيرات وتنبيهات ناعمة بديلة',
+              subtitle: 'خيارات صوتية مختصرة أو نغمة رنين لطيفة عن الأذان الكامل:',
+            ),
+            const SizedBox(height: AppSpace.sm),
+            ...PrayerVoiceCatalog.alternativeVoices.map((item) {
               return _buildVoiceCard(
                 item: item,
                 palette: palette,
@@ -318,10 +198,40 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
     );
   }
 
+  Widget _buildSectionHeader({
+    required AppPalette palette,
+    required AppTextTheme textTheme,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: AppIcon.sm, color: palette.primary),
+            const SizedBox(width: AppSpace.xs),
+            Expanded(
+              child: Text(
+                title,
+                style: textTheme.labelBold.copyWith(color: palette.primary),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xxs),
+        Text(
+          subtitle,
+          style: textTheme.caption.copyWith(color: palette.textMuted),
+        ),
+      ],
+    );
+  }
+
   Widget _buildVolumeCard(
     AppPalette palette,
     AppTextTheme textTheme,
-    VoiceOptionItem? currentPlaying,
   ) {
     return Container(
       padding: const EdgeInsetsDirectional.all(AppSpace.md),
@@ -349,8 +259,7 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
                     Flexible(
                       child: Text(
                         'مستوى صوت الأذان والتنبيه',
-                        style: textTheme.bodySmall.copyWith(
-                          fontWeight: FontWeight.bold,
+                        style: textTheme.bodySmallBold.copyWith(
                           color: palette.text,
                         ),
                         maxLines: 1,
@@ -364,20 +273,18 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
               Container(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.sm,
-                  vertical: 2,
+                  vertical: AppSpace.xxs,
                 ),
                 decoration: BoxDecoration(
                   color: palette.primarySoft,
                   borderRadius: AppRadius.pillRadius,
                   border: Border.all(
                     color: palette.primary.withValues(alpha: 0.3),
-                    width: 0.8,
                   ),
                 ),
                 child: Text(
                   '${widget.settings.volume.toInt()}%',
-                  style: textTheme.caption.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: textTheme.captionBold.copyWith(
                     color: palette.primary,
                   ),
                 ),
@@ -420,6 +327,52 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
               ),
             ],
           ),
+          const SizedBox(height: AppSpace.xs),
+          Divider(color: palette.border, height: 1),
+          const SizedBox(height: AppSpace.xs),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSize.tap),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.graphic_eq_rounded,
+                  size: AppIcon.sm,
+                  color: palette.primary,
+                ),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'بدء تدريجي ناعم للأذان',
+                        style: textTheme.bodySmallBold.copyWith(
+                          color: palette.text,
+                        ),
+                      ),
+                      Text(
+                        'يرتفع الصوت بلطف دون مفاجأة عند بداية الأذان',
+                        style: textTheme.caption.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: widget.settings.softFadeIn,
+                  onChanged: (val) {
+                    HapticFeedback.selectionClick();
+                    widget.onSettingsChanged(
+                      widget.settings.copyWith(softFadeIn: val),
+                    );
+                  },
+                  activeThumbColor: palette.primary,
+                  activeTrackColor: palette.primarySoft,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -452,7 +405,6 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
             ),
             child: Row(
               children: [
-                // Radio indicator
                 Icon(
                   isSelected
                       ? Icons.radio_button_checked_rounded
@@ -461,8 +413,6 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
                   size: AppIcon.md,
                 ),
                 const SizedBox(width: AppSpace.sm),
-
-                // Title + Subtitle + Tag
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,48 +434,20 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
                                   : palette.text,
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: AppSpace.xs,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? palette.primary.withValues(alpha: 0.15)
-                                  : palette.surfaceMuted,
-                              borderRadius: AppRadius.pillRadius,
-                              border: Border.all(
-                                color: isSelected
-                                    ? palette.primary
-                                    : palette.border,
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (item.tagIcon != null) ...[
-                                  Icon(
-                                    item.tagIcon,
-                                    size: AppIcon.xs,
-                                    color: isSelected
-                                        ? palette.primary
-                                        : palette.textMuted,
-                                  ),
-                                  const SizedBox(width: AppSpace.xxs),
-                                ],
-                                Text(
-                                  item.tag,
-                                  style: textTheme.caption.copyWith(
-                                    color: isSelected
-                                        ? palette.primary
-                                        : palette.textMuted,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _buildBadgePill(
+                            palette: palette,
+                            textTheme: textTheme,
+                            label: item.tag,
+                            icon: item.tagIcon,
+                            isSelected: isSelected,
                           ),
+                          if (item.durationLabel != null)
+                            _buildBadgePill(
+                              palette: palette,
+                              textTheme: textTheme,
+                              label: item.durationLabel!,
+                              isSelected: false,
+                            ),
                         ],
                       ),
                       const SizedBox(height: AppSpace.xxs),
@@ -533,16 +455,12 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
                         item.subtitle,
                         style: textTheme.caption.copyWith(
                           color: palette.textMuted,
-                          height: 1.25,
                         ),
                       ),
                     ],
                   ),
                 ),
-
                 const SizedBox(width: AppSpace.xs),
-
-                // Audio Preview Button
                 IconButton(
                   tooltip: isPlaying ? 'إيقاف الاستماع' : 'استماع للصوت',
                   constraints: const BoxConstraints(
@@ -550,24 +468,16 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
                     minHeight: AppSize.tap,
                   ),
                   icon: Container(
-                    width: 36,
-                    height: 36,
+                    padding: const EdgeInsetsDirectional.all(AppSpace.sm),
                     decoration: BoxDecoration(
                       color: isPlaying ? palette.primary : palette.primarySoft,
                       shape: BoxShape.circle,
-                      border: isPlaying
-                          ? Border.all(
-                              color: palette.primary.withValues(alpha: 0.5),
-                              width: 1.5,
-                            )
-                          : null,
                     ),
                     child: Icon(
                       isPlaying
                           ? Icons.stop_rounded
                           : Icons.play_arrow_rounded,
-                      color:
-                          isPlaying ? palette.onPrimary : palette.primary,
+                      color: isPlaying ? palette.onPrimary : palette.primary,
                       size: AppIcon.sm,
                     ),
                   ),
@@ -577,6 +487,49 @@ class _PrayerMuezzinSelectorState extends State<PrayerMuezzinSelector> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBadgePill({
+    required AppPalette palette,
+    required AppTextTheme textTheme,
+    required String label,
+    IconData? icon,
+    required bool isSelected,
+  }) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.xs,
+        vertical: AppSpace.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: isSelected
+            ? palette.primary.withValues(alpha: 0.15)
+            : palette.surfaceMuted,
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(
+          color: isSelected ? palette.primary : palette.border,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(
+              icon,
+              size: AppIcon.xs,
+              color: isSelected ? palette.primary : palette.textMuted,
+            ),
+            const SizedBox(width: AppSpace.xxs),
+          ],
+          Text(
+            label,
+            style: textTheme.captionBold.copyWith(
+              color: isSelected ? palette.primary : palette.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }

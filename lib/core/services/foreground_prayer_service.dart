@@ -363,6 +363,7 @@ class ForegroundPrayerService {
                     mode: mode,
                     volume: settings.volume,
                     prayerName: effectiveName,
+                    softFadeIn: settings.softFadeIn,
                   ),
                 );
               }

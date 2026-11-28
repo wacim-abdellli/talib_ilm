@@ -32,6 +32,14 @@
 		A20000000000000000000011 /* adhan_announcement_maghrib.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* adhan_announcement_maghrib.caf */; };
 		A20000000000000000000012 /* adhan_announcement_isha.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* adhan_announcement_isha.caf */; };
 		A20000000000000000000013 /* adhan_announcement_general.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* adhan_announcement_general.caf */; };
+		A20000000000000000000014 /* adhan_dosari.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* adhan_dosari.caf */; };
+		A20000000000000000000015 /* adhan_islam_sobhi.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* adhan_islam_sobhi.caf */; };
+		A20000000000000000000016 /* adhan_zahrani.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* adhan_zahrani.caf */; };
+		A20000000000000000000017 /* adhan_maryam_ayah.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* adhan_maryam_ayah.caf */; };
+		A20000000000000000000018 /* adhan_alafasy_fajr.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* adhan_alafasy_fajr.caf */; };
+		A20000000000000000000019 /* adhan_nafees.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* adhan_nafees.caf */; };
+		A20000000000000000000020 /* adhan_surehi.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* adhan_surehi.caf */; };
+		A20000000000000000000021 /* adhan_soft_tone.caf in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* adhan_soft_tone.caf */; };
 		C39DC68596BC55A064BC8DCB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 579091D0EC30849CE493FFCD /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
@@ -111,6 +119,14 @@
 		A10000000000000000000011 /* adhan_announcement_maghrib.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_announcement_maghrib.caf; sourceTree = "<group>"; };
 		A10000000000000000000012 /* adhan_announcement_isha.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_announcement_isha.caf; sourceTree = "<group>"; };
 		A10000000000000000000013 /* adhan_announcement_general.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_announcement_general.caf; sourceTree = "<group>"; };
+		A10000000000000000000014 /* adhan_dosari.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_dosari.caf; sourceTree = "<group>"; };
+		A10000000000000000000015 /* adhan_islam_sobhi.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_islam_sobhi.caf; sourceTree = "<group>"; };
+		A10000000000000000000016 /* adhan_zahrani.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_zahrani.caf; sourceTree = "<group>"; };
+		A10000000000000000000017 /* adhan_maryam_ayah.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_maryam_ayah.caf; sourceTree = "<group>"; };
+		A10000000000000000000018 /* adhan_alafasy_fajr.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_alafasy_fajr.caf; sourceTree = "<group>"; };
+		A10000000000000000000019 /* adhan_nafees.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_nafees.caf; sourceTree = "<group>"; };
+		A10000000000000000000020 /* adhan_surehi.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_surehi.caf; sourceTree = "<group>"; };
+		A10000000000000000000021 /* adhan_soft_tone.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; path = NotificationSounds/adhan_soft_tone.caf; sourceTree = "<group>"; };
 		A3B43F99F081FD5AE05E8794 /* TalibIlmWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TalibIlmWidgets.swift; sourceTree = "<group>"; };
 		A3B43F99F081FD5AE05E8795 /* TalibIlmWidgetViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TalibIlmWidgetViews.swift; sourceTree = "<group>"; };
 		F7CCF477B6B782042C1E012D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -224,6 +240,14 @@
 				A10000000000000000000011 /* adhan_announcement_maghrib.caf */,
 				A10000000000000000000012 /* adhan_announcement_isha.caf */,
 				A10000000000000000000013 /* adhan_announcement_general.caf */,
+				A10000000000000000000014 /* adhan_dosari.caf */,
+				A10000000000000000000015 /* adhan_islam_sobhi.caf */,
+				A10000000000000000000016 /* adhan_zahrani.caf */,
+				A10000000000000000000017 /* adhan_maryam_ayah.caf */,
+				A10000000000000000000018 /* adhan_alafasy_fajr.caf */,
+				A10000000000000000000019 /* adhan_nafees.caf */,
+				A10000000000000000000020 /* adhan_surehi.caf */,
+				A10000000000000000000021 /* adhan_soft_tone.caf */,
 				93131F554E90020EBEE5EB4B /* Runner.entitlements */,
 			);
 			path = Runner;
@@ -378,6 +402,14 @@
 				A20000000000000000000011 /* adhan_announcement_maghrib.caf in Resources */,
 				A20000000000000000000012 /* adhan_announcement_isha.caf in Resources */,
 				A20000000000000000000013 /* adhan_announcement_general.caf in Resources */,
+				A20000000000000000000014 /* adhan_dosari.caf in Resources */,
+				A20000000000000000000015 /* adhan_islam_sobhi.caf in Resources */,
+				A20000000000000000000016 /* adhan_zahrani.caf in Resources */,
+				A20000000000000000000017 /* adhan_maryam_ayah.caf in Resources */,
+				A20000000000000000000018 /* adhan_alafasy_fajr.caf in Resources */,
+				A20000000000000000000019 /* adhan_nafees.caf in Resources */,
+				A20000000000000000000020 /* adhan_surehi.caf in Resources */,
+				A20000000000000000000021 /* adhan_soft_tone.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

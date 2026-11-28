@@ -123,13 +123,13 @@ extension _NotificationServiceSetupHandlers on NotificationService {
             PrayerNotificationDetailsBuilder.channelIdForAdhan(
               AdhanSound.maryamAyah,
             ),
-          PrayerNotificationMode.takbeer => 'talib_prayer_takbeer_v4',
+          PrayerNotificationMode.takbeer => 'talib_prayer_takbeer_v5',
           PrayerNotificationMode.announcement =>
             PrayerNotificationDetailsBuilder.announcementChannelIdFor(
               prayerName,
             ),
-          PrayerNotificationMode.tone => 'talib_prayer_tone_v4',
-          PrayerNotificationMode.silent => 'talib_prayer_silent_v4',
+          PrayerNotificationMode.tone => 'talib_prayer_tone_v5',
+          PrayerNotificationMode.silent => 'talib_prayer_silent_v5',
           PrayerNotificationMode.off => null,
         };
         if (channelId == null) continue;

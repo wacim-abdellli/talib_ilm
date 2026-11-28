@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../app/constants/app_assets.dart';
+import '../../app/theme/app_palette.dart';
 import 'adhan_settings_service.dart';
 import 'audio_coordinator.dart';
 import 'local_diagnostics_service.dart';
@@ -31,6 +32,35 @@ class AdhanService {
 
   AudioPlayer _player;
   StreamSubscription<PlayerState>? _completionSubscription;
+  Timer? _fadeTimer;
+
+  void _cancelFadeTimer() {
+    _fadeTimer?.cancel();
+    _fadeTimer = null;
+  }
+
+  void _startSoftFadeIn(double targetNormalizedVolume) {
+    _cancelFadeTimer();
+    if (targetNormalizedVolume <= 0.05) return;
+    const totalSteps = 10;
+    var step = 1;
+    unawaited(_player.setVolume((targetNormalizedVolume * 0.18).clamp(0.0, 1.0)));
+    _fadeTimer = Timer.periodic(AppMotion.fromMilliseconds(200), (timer) {
+      step++;
+      if (step >= totalSteps) {
+        timer.cancel();
+        _fadeTimer = null;
+        unawaited(_player.setVolume(targetNormalizedVolume));
+        return;
+      }
+      final t = step / totalSteps;
+      // Quadratic ease-in start keeps the opening second ultra gentle
+      final eased = 0.18 + 0.82 * (t * t);
+      unawaited(
+        _player.setVolume((targetNormalizedVolume * eased).clamp(0.0, 1.0)),
+      );
+    });
+  }
 
   void _watchForCompletion() {
     final previous = _completionSubscription;
@@ -76,9 +106,11 @@ class AdhanService {
     PrayerNotificationMode mode = PrayerNotificationMode.adhan,
     double volume = 80.0,
     String? prayerName,
+    bool softFadeIn = true,
   }) async {
     try {
       _ensurePlayerActive();
+      _cancelFadeTimer();
 
       try {
         final session = await AudioSession.instance;
@@ -105,19 +137,27 @@ class AdhanService {
 
       final isQuranAyah = effectiveSound == AdhanSound.maryamAyah ||
           mode == PrayerNotificationMode.maryamAyah;
+      final isTone = mode == PrayerNotificationMode.tone;
       final tag = MediaItem(
         id: assetPath,
-        album: isQuranAyah ? 'تنبيه قرآني للصلاة' : 'أذان الصلاة',
+        album: isQuranAyah
+            ? 'تنبيه قرآني للصلاة'
+            : (isTone ? 'نغمة تنبيه هادئة' : 'أذان الصلاة'),
         title: isQuranAyah
-            ? 'سورة مريم (آية 59) · ناصر القطامي'
-            : (prayerName != null ? 'أذان صلاة $prayerName' : 'أذان الصلاة'),
-        artist: isQuranAyah ? 'الشيخ ناصر القطامي' : 'طالب العلم',
+            ? 'آية الصلاة (سورة مريم: 59)'
+            : (isTone
+                ? 'نغمة تنبيه هادئة'
+                : (prayerName != null ? 'أذان صلاة $prayerName' : 'أذان الصلاة')),
+        artist: isQuranAyah ? 'تنبيه قرآني' : 'طالب العلم',
         artUri: Uri.parse(
           'android.resource://com.talibilm.app/drawable/quran_artwork',
         ),
       );
 
       final normalizedVolume = (volume / 100).clamp(0.0, 1.0);
+      final shouldRamp = softFadeIn && !isTone && normalizedVolume > 0.05;
+      final initialVolume =
+          shouldRamp ? (normalizedVolume * 0.18).clamp(0.0, 1.0) : normalizedVolume;
 
       try {
         await _player.stop();
@@ -133,7 +173,8 @@ class AdhanService {
             tag: tag,
           );
           await _player.setAudioSource(rawSource);
-          await _player.setVolume(normalizedVolume);
+          await _player.setVolume(initialVolume);
+          if (shouldRamp) _startSoftFadeIn(normalizedVolume);
           await _player.play();
           return;
         } catch (rawErr) {
@@ -149,7 +190,8 @@ class AdhanService {
 
       final source = AudioSource.asset(assetPath, tag: tag);
       await _player.setAudioSource(source);
-      await _player.setVolume(normalizedVolume);
+      await _player.setVolume(initialVolume);
+      if (shouldRamp) _startSoftFadeIn(normalizedVolume);
       await _player.play();
     } catch (e, stack) {
       debugPrint('AdhanService.play error: $e');
@@ -166,6 +208,7 @@ class AdhanService {
   /// Sets audio player volume dynamically in real time
   Future<void> setVolume(double volume) async {
     _ensurePlayerActive();
+    _cancelFadeTimer();
     final normalized = (volume / 100).clamp(0.0, 1.0);
     try {
       await _player.setVolume(normalized);
@@ -173,6 +216,7 @@ class AdhanService {
   }
 
   Future<void> stop() async {
+    _cancelFadeTimer();
     _ensurePlayerActive();
     try {
       await _player.stop();
@@ -189,12 +233,14 @@ class AdhanService {
     PrayerNotificationMode mode = PrayerNotificationMode.adhan,
     double volume = 80.0,
     String? prayerName,
+    bool softFadeIn = true,
   }) async {
     await play(
       sound: sound,
       mode: mode,
       volume: volume,
       prayerName: prayerName,
+      softFadeIn: softFadeIn,
     );
   }
 
@@ -204,6 +250,7 @@ class AdhanService {
   }
 
   Future<void> dispose() async {
+    _cancelFadeTimer();
     try {
       await _completionSubscription?.cancel();
       _completionSubscription = null;
@@ -228,6 +275,9 @@ class AdhanService {
     }
     if (mode == PrayerNotificationMode.maryamAyah) {
       return AppAssets.adhanMaryamAyah;
+    }
+    if (mode == PrayerNotificationMode.tone) {
+      return AppAssets.adhanSoftTone;
     }
 
     // For Full Adhan mode, strictly ensure a full muezzin asset is used
@@ -256,6 +306,12 @@ class AdhanService {
         return AppAssets.adhanAbdulbasit;
       case AdhanSound.aqsa:
         return AppAssets.adhanAqsa;
+      case AdhanSound.alafasyFajr:
+        return AppAssets.adhanAlafasyFajr;
+      case AdhanSound.nafees:
+        return AppAssets.adhanNafees;
+      case AdhanSound.surehi:
+        return AppAssets.adhanSurehi;
       case AdhanSound.takbeer:
         return AppAssets.adhanQatami;
     }

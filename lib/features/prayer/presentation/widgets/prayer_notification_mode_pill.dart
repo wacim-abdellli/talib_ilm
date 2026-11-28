@@ -104,7 +104,8 @@ class PrayerNotificationModePill extends StatelessWidget {
               ),
               if (mode == PrayerNotificationMode.takbeer ||
                   mode == PrayerNotificationMode.announcement ||
-                  mode == PrayerNotificationMode.maryamAyah) ...[
+                  mode == PrayerNotificationMode.maryamAyah ||
+                  mode == PrayerNotificationMode.tone) ...[
                 const SizedBox(width: AppSpace.xs),
                 StreamBuilder<PlayerState>(
                   stream: adhanService.playerStateStream,

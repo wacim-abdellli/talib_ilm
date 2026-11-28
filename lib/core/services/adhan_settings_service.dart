@@ -15,6 +15,9 @@ enum AdhanSound {
   abdulbasit,
   aqsa,
   zahrani,
+  alafasyFajr,
+  nafees,
+  surehi,
 }
 
 /// Rich notification options for prayer times
@@ -44,6 +47,7 @@ class AdhanSettings {
   final Map<String, int> adjustments;
   final PrayerNotificationMode defaultMode;
   final Map<String, PrayerNotificationMode> prayerModes;
+  final bool softFadeIn;
 
   const AdhanSettings({
     required this.enabled,
@@ -59,6 +63,7 @@ class AdhanSettings {
     this.iqamaMinutesAfterAdhan = const {},
     this.defaultMode = PrayerNotificationMode.adhan,
     this.prayerModes = const {},
+    this.softFadeIn = true,
   });
 
   AdhanSettings copyWith({
@@ -75,6 +80,7 @@ class AdhanSettings {
     Map<String, int>? adjustments,
     PrayerNotificationMode? defaultMode,
     Map<String, PrayerNotificationMode>? prayerModes,
+    bool? softFadeIn,
   }) {
     return AdhanSettings(
       enabled: enabled ?? this.enabled,
@@ -91,6 +97,7 @@ class AdhanSettings {
       adjustments: adjustments ?? this.adjustments,
       defaultMode: defaultMode ?? this.defaultMode,
       prayerModes: prayerModes ?? this.prayerModes,
+      softFadeIn: softFadeIn ?? this.softFadeIn,
     );
   }
 
@@ -149,6 +156,7 @@ class AdhanSettingsService {
   static const _keyIqama = 'adhan_iqama';
   static const _keyIqamaMinutesPrefix = 'adhan_iqama_minutes_';
   static const _keyAdjPrefix = 'adhan_adj_';
+  static const _keySoftFadeIn = 'adhan_soft_fade_in';
 
   static const List<String> prayerNames = AppStrings.prayerOrder;
   static const Map<String, String> calculationMethods = {
@@ -199,6 +207,7 @@ class AdhanSettingsService {
     final volume = prefs.getDouble(_keyVolume) ?? 80.0;
     final notifyBefore = prefs.getDouble(_keyNotifyBefore) ?? 15.0;
     final iqama = prefs.getBool(_keyIqama) ?? false;
+    final softFadeIn = prefs.getBool(_keySoftFadeIn) ?? true;
     final iqamaMinutes = <String, int>{};
     for (final prayer in prayerNames) {
       final value = prefs.getInt('$_keyIqamaMinutesPrefix$prayer');
@@ -252,6 +261,7 @@ class AdhanSettingsService {
       adjustments: adjustments,
       defaultMode: defaultMode,
       prayerModes: prayerModes,
+      softFadeIn: softFadeIn,
     );
 
     _cachedSettings = settings;
@@ -269,6 +279,7 @@ class AdhanSettingsService {
     await prefs.setDouble(_keyVolume, settings.volume);
     await prefs.setDouble(_keyNotifyBefore, settings.notifyBeforeMinutes);
     await prefs.setBool(_keyIqama, settings.iqamaReminders);
+    await prefs.setBool(_keySoftFadeIn, settings.softFadeIn);
     for (final key in [...prayerNames, IqamaTimingPolicy.jumuaKey]) {
       final value = settings.iqamaMinutesAfterAdhan[key];
       final preferenceKey = '$_keyIqamaMinutesPrefix$key';

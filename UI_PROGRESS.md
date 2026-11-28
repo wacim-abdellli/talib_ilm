@@ -1,3 +1,24 @@
+## Stage R77 — Adhan Audio Soft Mastering & Expanded Options (28 November 2026)
+- **Branch**: `ui/r77-adhan-audio` (merged fast-forward to `main`) · **Tag**: `ui-r77-done`
+- **Changes Implemented**:
+  1. **Studio Soft Audio Remastering & Quality Upgrade ([master_adhan_audio.py](file:///d:/Projects/talib_ilm-main/tool/master_adhan_audio.py))**:
+     - Upgraded low-bitrate `16 kbps / 16 kHz` tracks (`makkah`, `abdulbasit`, `qatami`, `dosari`, `alafasy`, `zahrani`, `aqsa`) from cleaner high-definition sources and remastered **all 21 audio tracks** (`32 kHz / 48–64 kbps` mono MP3, synced byte-identical to `android/app/src/main/res/raw/`) using 2-pass linear EBU R128 loudness leveling (`-18.7 dB` to `-22.6 dB` mean loudness, peaks capped cleanly at `-2.0 dB` to `-9.9 dB` — eliminating `0.0 dB` clipping and the previous `15 dB` volume gap), warm de-harshing EQ (`highpass=75 Hz`, `-2.8 dB @ 3.4 kHz`), and `1.8s–2.0s` smooth cosine fade-in / `2.5s` fade-out.
+     - Synthesized a custom serene harmonic acoustic chime (`adhan_soft_tone.mp3` & `.caf`, `3.8s`, `-21.0 dB`) replacing the harsh system fallback on `PrayerNotificationMode.tone`.
+     - Synced all **21 iOS `.caf` notification sounds** (`<= 27.5s` `adpcm_ima_qt`) into `ios/Runner/NotificationSounds/` and registered the 8 previously-missing / new `.caf` resources (`dosari`, `islam_sobhi`, `zahrani`, `maryam_ayah`, `alafasy_fajr`, `nafees`, `surehi`, `soft_tone`) in [project.pbxproj](file:///d:/Projects/talib_ilm-main/ios/Runner.xcodeproj/project.pbxproj).
+  2. **Softer Playback Engine, Restored Classics & Expanded Curated Options**:
+     - Appended 3 tranquil Adhans cleanly to `AdhanSound` (`alafasyFajr`, `nafees`, `surehi` at indices `11..13`, preserving `0..10` backward compatibility), added persistent `softFadeIn` progressive volume ramp (`default: true`) in [adhan_settings_service.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/adhan_settings_service.dart) and [adhan_service.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/adhan_service.dart), and enabled live preview for `PrayerNotificationMode.tone` in [prayer_notification_mode_pill.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_notification_mode_pill.dart).
+     - Extracted [prayer_voice_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_voice_catalog.dart) and upgraded [prayer_muezzin_selector.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_muezzin_selector.dart) & [prayer_adhan_section.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_adhan_section.dart) to restore all 4 hidden voices (`makkah`, `madinah`, `abdulbasit`, `aqsa`), organize voices by calm/classic/short groups with duration badges, unify the `سورة مريم: 59` label, and expose the soft fade-in toggle.
+     - Bumped Android prayer audio channels `v4 -> v5` in [notification_channel_manager.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/notification_channel_manager.dart), [prayer_notification_details_builder.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/prayer_notification_details_builder.dart), and [notification_service_setup.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/notification_service_setup.dart), adding missing `talib_prayer_makkah_v5` and deleting legacy `_v4` channels so updated soft sounds apply immediately on device.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (67.0s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - Targeted Adhan & Prayer suites (`adhan_asset_test.dart`, `adhan_full_audio_playback_test.dart`, `adhan_notification_settings_test.dart`, `prayer_settings_sheet_test.dart`, `ios_fixes_test.dart`, `prayer_notification_resilience_test.dart`, `audio_lifecycle_and_coordination_test.dart`): **`38 / 38 passed`**.
+  - Full non-golden test suite (`134` `test/*_test.dart` files in 2 batches): **`863 / 863 passed`** (`398 + 465`, `0` failures).
+  - `python tool/test_release_readiness_checks.py` (`27/27 OK`) & `python tool/verify_android_signing_fail_closed.py` (`ALL PASSED`).
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk` (`163.4s`).
+- **Open issues / notes**:
+  - On-device audio listening & iOS UNNotification `.caf` preview playback should be spot-checked after the next iOS IPA / Android release build (offline mastering verified programmatically via `ffmpeg volumedetect` across all 21 MP3 and 21 `.caf` tracks).
+
 ## Stage R76 — Adhkar Hub Priority UX & Fast Discovery (28 November 2026)
 - **Branch**: `ui/r76-adhkar-ux` (merged fast-forward to `main`) · **Tag**: `ui-r76-done` · **Commits**: `2ef48c2` (Rule 8 split) + Stage R76 feature commit
 - **Changes Implemented**:

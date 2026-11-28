@@ -17,6 +17,10 @@ class AppAssets {
   static const String adhanZahrani = 'assets/audio/adhan_zahrani.mp3';
   static const String adhanAbdulbasit = 'assets/audio/adhan_abdulbasit.mp3';
   static const String adhanAqsa = 'assets/audio/adhan_aqsa.mp3';
+  static const String adhanAlafasyFajr = 'assets/audio/adhan_alafasy_fajr.mp3';
+  static const String adhanNafees = 'assets/audio/adhan_nafees.mp3';
+  static const String adhanSurehi = 'assets/audio/adhan_surehi.mp3';
+  static const String adhanSoftTone = 'assets/audio/adhan_soft_tone.mp3';
 
   static const String adhanAnnouncementFajr =
       'assets/audio/adhan_announcement_fajr.mp3';

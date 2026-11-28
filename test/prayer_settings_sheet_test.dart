@@ -106,17 +106,26 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify full adhan muezzins are present
+      // Verify all 12 full adhan muezzins are present
       expect(find.text('الشيخ ناصر القطامي', skipOffstage: false), findsOneWidget);
-      expect(find.text('الشيخ ياسر الدوسري', skipOffstage: false), findsOneWidget);
+      expect(find.text('أذان الفجر — الشيخ مشاري العفاسي', skipOffstage: false), findsOneWidget);
       expect(find.text('الشيخ إسلام صبحي', skipOffstage: false), findsOneWidget);
+      expect(find.text('الشيخ أحمد النفيس', skipOffstage: false), findsOneWidget);
+      expect(find.text('الحرم المكي الشريف (الشيخ علي ملا)', skipOffstage: false), findsOneWidget);
+      expect(find.text('المسجد النبوي (الشيخ عصام بخاري)', skipOffstage: false), findsOneWidget);
+      expect(find.text('الشيخ عبد المجيد السريحي', skipOffstage: false), findsOneWidget);
+      expect(find.text('المسجد الأقصى (الشيخ ناجي قزاز)', skipOffstage: false), findsOneWidget);
+      expect(find.text('الشيخ ياسر الدوسري', skipOffstage: false), findsOneWidget);
       expect(find.text('الشيخ مشاري راشد العفاسي', skipOffstage: false), findsOneWidget);
       expect(find.text('الشيخ منصور الزهراني', skipOffstage: false), findsOneWidget);
+      expect(find.text('الشيخ عبد الباسط عبد الصمد', skipOffstage: false), findsOneWidget);
 
-      // Verify Quran ayah and alternative voices are present
+      // Verify Quran ayah, soft fade-in, and alternative voices including custom soft tone
       expect(find.text('آية الصلاة (سورة مريم: 59)', skipOffstage: false), findsOneWidget);
       expect(find.text('تكبيرات الأذان فقط', skipOffstage: false), findsOneWidget);
       expect(find.text('نداء وقت الصلاة', skipOffstage: false), findsOneWidget);
+      expect(find.text('نغمة تنبيه هادئة (مخصصة)', skipOffstage: false), findsOneWidget);
+      expect(find.text('بدء تدريجي ناعم للأذان', skipOffstage: false), findsOneWidget);
 
       // Verify volume controls are present
       expect(find.text('مستوى صوت الأذان والتنبيه', skipOffstage: false), findsOneWidget);
