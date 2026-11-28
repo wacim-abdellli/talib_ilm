@@ -1,0 +1,233 @@
+import 'package:flutter/material.dart';
+
+import '../../../shared/navigation/fade_page_route.dart';
+import '../data/adhkar_models.dart';
+import 'adhkar_session_page.dart';
+import 'after_prayer_athkar_page.dart';
+import 'duas_misc_page.dart';
+import 'evening_athkar_page.dart';
+import 'morning_athkar_page.dart';
+import 'sleeping_athkar_page.dart';
+import 'tasbeeh_istighfar_page.dart';
+
+/// Stateless metadata, icon resolution, and route launcher for Adhkar categories.
+class AdhkarCategoryRegistry {
+  AdhkarCategoryRegistry._();
+
+  static String normalizeId(String id) {
+    final normalized = id.trim().toLowerCase();
+    switch (normalized) {
+      case 'afterprayer':
+      case 'after prayer':
+        return 'after_prayer';
+      case 'beforeprayer':
+        return 'before_prayer';
+      case 'tasbih':
+        return 'tasbeeh';
+      case 'misc':
+        return 'duas';
+    }
+    return normalized;
+  }
+
+  static void openCategory(BuildContext context, AthkarCategoryData? category) {
+    if (category == null) return;
+    final id = normalizeId(category.id);
+    switch (id) {
+      case 'morning':
+        Navigator.push(
+          context,
+          buildFadeRoute(page: const MorningAthkarPage()),
+        );
+        return;
+      case 'evening':
+        Navigator.push(
+          context,
+          buildFadeRoute(page: const EveningAthkarPage()),
+        );
+        return;
+      case 'after_prayer':
+        Navigator.push(
+          context,
+          buildFadeRoute(page: const AfterPrayerAthkarPage()),
+        );
+        return;
+      case 'tasbeeh':
+        Navigator.push(
+          context,
+          buildFadeRoute(page: const TasbeehIstighfarPage(initialTabIndex: 0)),
+        );
+        return;
+      case 'istighfar':
+        Navigator.push(
+          context,
+          buildFadeRoute(page: const TasbeehIstighfarPage(initialTabIndex: 1)),
+        );
+        return;
+      case 'duas':
+        Navigator.push(context, buildFadeRoute(page: const DuasMiscPage()));
+        return;
+      case 'sleeping':
+        Navigator.push(context, buildFadeRoute(page: const SleepingAthkarPage()));
+        return;
+    }
+    final parsed = adhkarCategoryFromId(category.id) ?? AdhkarCategory.general;
+    Navigator.push(
+      context,
+      buildFadeRoute(
+        page: AdhkarSessionPage(
+          category: parsed,
+          categoryId: category.id,
+          titleOverride: category.title,
+          categoryData: category,
+        ),
+      ),
+    );
+  }
+
+  static String fallbackSubtitle(String id) {
+    switch (id) {
+      case 'morning':
+        return 'حصن اليوم وأوراد البركة';
+      case 'evening':
+        return 'حفظ النفس والسكينة والأمان';
+      case 'after_prayer':
+        return 'تسبيحات دبر الصلوات المكتوبة';
+      case 'prayer_sunan':
+        return 'أدعية الاستفتاح والركوع والوتر';
+      case 'prayer_opening':
+        return 'استفتاح الفريضة وقيام الليل';
+      case 'prayer_rukuh_sujud':
+        return 'تسبيحات الركوع وسجود التلاوة';
+      case 'tashahhud_salat':
+        return 'التحيات والصلاة الإبراهيمية';
+      case 'prayer_before_salam':
+        return 'الاستعاذة من الأربع والمأثور';
+      case 'witr_istikharah':
+        return 'دعاء الاستخارة وقنوت الوتر';
+      case 'waking':
+        return 'حمد الله والثناء بعد الانتباه';
+      case 'sleeping':
+        return 'آية الكرسي وأدعية الفطرة';
+      case 'mosque_adhan':
+        return 'إجابة المؤذن وآداب المسجد';
+      case 'adhan_iqamah':
+        return 'إجابة المؤذن ودعاء الوسيلة';
+      case 'mosque_etiquette':
+        return 'آداب المسجد والدخول باليمين';
+      case 'home':
+        return 'أذكار الدخول ولبس الثوب';
+      case 'wudu_taharah':
+        return 'سنن الوضوء وأذكار الخلاء';
+      case 'wudu_food':
+        return 'سنن الوضوء وطهارة البدن';
+      case 'food_drink':
+        return 'آداب الطعام والشراب والحمد';
+      case 'travel':
+        return 'دعاء الركوب وتوديع المسافر';
+      case 'distress':
+      case 'distress_relief':
+        return 'دعاء ذي النون وتفريج الكرب';
+      case 'protection_ruqyah':
+        return 'التحصين ودفع العين والحسد';
+      case 'sickness_funerals':
+        return 'عيادة المريض وصلاة الجنازة';
+      case 'sickness_ruqyah':
+        return 'عيادة المريض والرقية النبوية';
+      case 'funerals_graves':
+        return 'صلاة الجنازة وزيارة المقابر';
+      case 'nature_weather':
+        return 'دعاء الغيث والرياح والكسوف';
+      case 'social_manners':
+        return 'كفارة المجلس وإفشاء السلام';
+      case 'fasting_hajj':
+        return 'أدعية الصيام ومناسك الحج';
+      case 'fasting_adhkar':
+        return 'دعاء الإفطار وليلة القدر';
+      case 'hajj_umrah':
+        return 'التلبية ومناسك الحج والعمرة';
+      case 'tasbeeh':
+        return 'الباقيات الصالحات والأجور';
+      case 'istighfar':
+        return 'سيد الاستغفار ومحو الذنوب';
+      case 'quranic_duas':
+        return 'دعوات الأنبياء في التنزيل';
+      case 'prophetic_duas':
+        return 'جوامع الأدعية النبوية الشريفة';
+      case 'duas':
+      default:
+        return 'جوامع الدعاء من السنة والقرآن';
+    }
+  }
+
+  static IconData iconForCategory(String id) {
+    switch (id) {
+      case 'morning':
+        return Icons.wb_sunny_rounded;
+      case 'evening':
+        return Icons.nights_stay_rounded;
+      case 'after_prayer':
+        return Icons.mosque_rounded;
+      case 'prayer_sunan':
+        return Icons.access_time_filled_rounded;
+      case 'prayer_opening':
+        return Icons.auto_awesome_rounded;
+      case 'prayer_rukuh_sujud':
+        return Icons.accessibility_new_rounded;
+      case 'tashahhud_salat':
+        return Icons.favorite_border_rounded;
+      case 'prayer_before_salam':
+        return Icons.mark_chat_read_rounded;
+      case 'witr_istikharah':
+        return Icons.nights_stay_outlined;
+      case 'waking':
+        return Icons.wb_twilight_rounded;
+      case 'sleeping':
+        return Icons.bedtime_rounded;
+      case 'mosque_adhan':
+      case 'adhan_iqamah':
+        return Icons.notifications_active_rounded;
+      case 'mosque_etiquette':
+        return Icons.mosque_rounded;
+      case 'home':
+        return Icons.cottage_rounded;
+      case 'wudu_taharah':
+      case 'wudu_food':
+        return Icons.clean_hands_rounded;
+      case 'food_drink':
+        return Icons.restaurant_rounded;
+      case 'travel':
+        return Icons.explore_rounded;
+      case 'distress':
+      case 'distress_relief':
+        return Icons.shield_rounded;
+      case 'protection_ruqyah':
+        return Icons.verified_user_rounded;
+      case 'sickness_funerals':
+      case 'sickness_ruqyah':
+        return Icons.healing_rounded;
+      case 'funerals_graves':
+        return Icons.hourglass_bottom_rounded;
+      case 'nature_weather':
+        return Icons.cloud_queue_rounded;
+      case 'social_manners':
+        return Icons.diversity_3_rounded;
+      case 'fasting_hajj':
+      case 'fasting_adhkar':
+        return Icons.brightness_medium_rounded;
+      case 'hajj_umrah':
+        return Icons.explore_rounded;
+      case 'tasbeeh':
+        return Icons.fingerprint_rounded;
+      case 'istighfar':
+        return Icons.restart_alt_rounded;
+      case 'quranic_duas':
+        return Icons.menu_book_rounded;
+      case 'prophetic_duas':
+        return Icons.format_quote_rounded;
+      case 'duas':
+      default:
+        return Icons.menu_book_rounded;
+    }
+  }
+}
