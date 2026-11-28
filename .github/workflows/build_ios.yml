@@ -168,7 +168,7 @@ jobs:
           mkdir -p build/ios/ipa_payload/Payload
           cp -R build/ios/iphoneos/Runner.app build/ios/ipa_payload/Payload/
           cd build/ios/ipa_payload
-          zip -yr ../talib_ilm_ios.ipa Payload
+          zip -yr -9 ../talib_ilm_ios.ipa Payload
           cd ../../..
 
       - name: Upload Unsigned IPA Artifact
@@ -193,7 +193,7 @@ jobs:
         if: env.SIGNED_BUILD_CONFIGURED != 'true'
         run: |
           cd build/ios/iphoneos
-          zip -yr ../Runner.app.zip Runner.app
+          zip -yr -9 ../Runner.app.zip Runner.app
           cd ../../..
 
       - name: Upload Runner.app.zip Artifact

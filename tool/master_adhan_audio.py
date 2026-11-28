@@ -33,28 +33,28 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 # Output name -> (source path generator, fade_in_sec, fade_out_sec, bitrate, ios_max_sec)
 # Prefer clean high-bitrate sources in CACHE_HQ_DIR where available; otherwise remaster bundled MP3.
 TRACK_SPECS = [
-    ("adhan_qatami", os.path.join(CACHE_HQ_DIR, "Nasser_Al_Qatami_1_-_Saudi_Arabia.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_dosari", os.path.join(CACHE_HQ_DIR, "Yasser_Al-Dosari_-_Saudi_Arabia.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_islam_sobhi", os.path.join(ASSETS_DIR, "adhan_islam_sobhi.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_alafasy", os.path.join(CACHE_HQ_DIR, "Mishary_Rashid_Alafasy_1_-_Kuwait.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_zahrani", os.path.join(CACHE_HQ_DIR, "Mansur_Al_Zahrane.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_makkah", os.path.join(CACHE_HQ_DIR, "Ali_Ibn_Ahmad_Mala_HQ.mp3.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_madinah", os.path.join(ASSETS_DIR, "adhan_madinah.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_abdulbasit", os.path.join(CACHE_HQ_DIR, "Abdulbasit_Abdusamad_3_-_Egypt.mp3"), 1.8, 2.5, "48k", 27.5),
-    ("adhan_aqsa", os.path.join(CACHE_HQ_DIR, "Najee_Qazaz_-_Al_Aqsa_Jerusalem.mp3"), 1.8, 2.5, "48k", 27.5),
+    ("adhan_qatami", os.path.join(CACHE_HQ_DIR, "Nasser_Al_Qatami_1_-_Saudi_Arabia.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_dosari", os.path.join(CACHE_HQ_DIR, "Yasser_Al-Dosari_-_Saudi_Arabia.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_islam_sobhi", os.path.join(ASSETS_DIR, "adhan_islam_sobhi.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_alafasy", os.path.join(CACHE_HQ_DIR, "Mishary_Rashid_Alafasy_1_-_Kuwait.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_zahrani", os.path.join(CACHE_HQ_DIR, "Mansur_Al_Zahrane.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_makkah", os.path.join(CACHE_HQ_DIR, "Ali_Ibn_Ahmad_Mala_HQ.mp3.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_madinah", os.path.join(ASSETS_DIR, "adhan_madinah.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_abdulbasit", os.path.join(CACHE_HQ_DIR, "Abdulbasit_Abdusamad_3_-_Egypt.mp3"), 1.8, 2.5, "24k", 22.0),
+    ("adhan_aqsa", os.path.join(CACHE_HQ_DIR, "Najee_Qazaz_-_Al_Aqsa_Jerusalem.mp3"), 1.8, 2.5, "24k", 22.0),
     # New softer & serene additions (appended safely to AdhanSound enum indices 11..13)
-    ("adhan_alafasy_fajr", os.path.join(CACHE_HQ_DIR, "Mishary_Rashid_Alafasy_4_-_Fajr_Kuwait.mp3"), 2.0, 2.5, "48k", 27.5),
-    ("adhan_nafees", os.path.join(CACHE_HQ_DIR, "Ahmad_Al_Nafees.mp3"), 2.0, 2.5, "48k", 27.5),
-    ("adhan_surehi", os.path.join(CACHE_HQ_DIR, "Abdul_Majid_Al_Surehi_3.mp3"), 2.0, 2.5, "48k", 27.5),
+    ("adhan_alafasy_fajr", os.path.join(CACHE_HQ_DIR, "Mishary_Rashid_Alafasy_4_-_Fajr_Kuwait.mp3"), 2.0, 2.5, "24k", 22.0),
+    ("adhan_nafees", os.path.join(CACHE_HQ_DIR, "Ahmad_Al_Nafees.mp3"), 2.0, 2.5, "24k", 22.0),
+    ("adhan_surehi", os.path.join(CACHE_HQ_DIR, "Abdul_Majid_Al_Surehi_3.mp3"), 2.0, 2.5, "24k", 22.0),
     # Short Quranic, Takbeer & Announcements
-    ("adhan_maryam_ayah", os.path.join(ASSETS_DIR, "adhan_maryam_ayah.mp3"), 0.8, 1.2, "64k", 27.5),
-    ("adhan_takbeer", os.path.join(ASSETS_DIR, "adhan_takbeer.mp3"), 1.2, 2.0, "56k", 26.5),
-    ("adhan_announcement_fajr", os.path.join(ASSETS_DIR, "adhan_announcement_fajr.mp3"), 0.8, 1.5, "48k", 27.5),
-    ("adhan_announcement_dhuhr", os.path.join(ASSETS_DIR, "adhan_announcement_dhuhr.mp3"), 0.8, 1.5, "48k", 27.5),
-    ("adhan_announcement_asr", os.path.join(ASSETS_DIR, "adhan_announcement_asr.mp3"), 0.8, 1.5, "48k", 27.5),
-    ("adhan_announcement_maghrib", os.path.join(ASSETS_DIR, "adhan_announcement_maghrib.mp3"), 0.8, 1.5, "48k", 27.5),
-    ("adhan_announcement_isha", os.path.join(ASSETS_DIR, "adhan_announcement_isha.mp3"), 0.8, 1.5, "48k", 27.5),
-    ("adhan_announcement_general", os.path.join(ASSETS_DIR, "adhan_announcement_general.mp3"), 0.8, 1.5, "48k", 27.5),
+    ("adhan_maryam_ayah", os.path.join(ASSETS_DIR, "adhan_maryam_ayah.mp3"), 0.8, 1.2, "32k", 22.0),
+    ("adhan_takbeer", os.path.join(ASSETS_DIR, "adhan_takbeer.mp3"), 1.2, 2.0, "32k", 22.0),
+    ("adhan_announcement_fajr", os.path.join(ASSETS_DIR, "adhan_announcement_fajr.mp3"), 0.8, 1.5, "28k", 22.0),
+    ("adhan_announcement_dhuhr", os.path.join(ASSETS_DIR, "adhan_announcement_dhuhr.mp3"), 0.8, 1.5, "28k", 22.0),
+    ("adhan_announcement_asr", os.path.join(ASSETS_DIR, "adhan_announcement_asr.mp3"), 0.8, 1.5, "28k", 22.0),
+    ("adhan_announcement_maghrib", os.path.join(ASSETS_DIR, "adhan_announcement_maghrib.mp3"), 0.8, 1.5, "28k", 22.0),
+    ("adhan_announcement_isha", os.path.join(ASSETS_DIR, "adhan_announcement_isha.mp3"), 0.8, 1.5, "28k", 22.0),
+    ("adhan_announcement_general", os.path.join(ASSETS_DIR, "adhan_announcement_general.mp3"), 0.8, 1.5, "28k", 22.0),
 ]
 
 
@@ -201,8 +201,8 @@ def master_track(
 
     run_ffmpeg([
         "-i", master_wav,
-        "-ac", "1", "-ar", "32000",
-        "-c:a", "libmp3lame", "-b:a", bitrate,
+        "-ac", "1", "-ar", "24000",
+        "-c:a", "libmp3lame", "-compression_level", "0", "-b:a", bitrate,
         "-map_metadata", "-1",
         out_mp3,
     ])
@@ -244,7 +244,7 @@ def main() -> None:
         run_ffmpeg([
             "-i", soft_wav,
             "-af", "loudnorm=I=-20.0:TP=-3.5:LRA=7,lowpass=f=2400",
-            "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", "48k",
+            "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-compression_level", "0", "-b:a", "32k",
             soft_mp3,
         ])
         shutil.copy2(soft_mp3, soft_raw)

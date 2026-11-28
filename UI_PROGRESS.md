@@ -1,3 +1,21 @@
+## Stage R78 — Compact Audio Optimization, Split Release APKs & iOS IPA Release — v1.3.14 (28 November 2026)
+- **Branch**: `ui/r78-compact-release` (merged fast-forward to `main`) · **Tags**: `ui-r78-done`, `v1.3.14` · **Version**: `1.0.4+2008`
+- **Optimizations & Release Packaging**:
+  1. **Audio Footprint & iOS Archive Compression (`-7.53 MB` MP3s, `-8.7+ MB` iOS bundle savings vs R77)**:
+     - Re-mastered all 21 audio files from clean untouched single-pass sources via [master_adhan_audio.py](file:///d:/Projects/talib_ilm-main/tool/master_adhan_audio.py) at compact **`24 kbps / 24 kHz`** (`libmp3lame -compression_level 0`, short clips at `28–32k`) with zero clipping (`-2.0 dB` to `-9.9 dB` peaks), bringing `assets/audio/` + `android/app/src/main/res/raw/` down from **`15.10 MB` -> `7.57 MB`**.
+     - Capped iOS `.caf` notification clips cleanly at `22.0s` with `2.5s` cosine fade-out (`~257 KB` max per full adhan clip, below the `350,000` byte CI skip gate) and added maximum `-9` ZIP deflate (`zip -yr -9`) in [build_ios.yml](file:///d:/Projects/talib_ilm-main/.github/workflows/build_ios.yml) for `talib_ilm_ios.ipa` and `Runner.app.zip`.
+     - Rebuilt with R8 shrinking + obfuscation (`--obfuscate --split-debug-info`) + `97.2%` MaterialIcons tree-shaking (`1,645,184 -> 45,888 bytes`) and `--split-per-abi` (`arm64-v8a` & `armeabi-v7a`). *(Note: `packages/qcf_quran_plus` remains `49.10 MB` `.xz` offline Medina Mushaf glyph chunks required by the Quran reader).*
+  2. **Signed Split Release Artifacts (`v1.3.14`)**:
+     - `talib_ilm_modern_phones_release.apk` (`arm64-v8a` modern phones): **`88.39 MiB` (`92,679,956` bytes)**, `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+     - `talib_ilm_old_phones_release.apk` (`armeabi-v7a` old phones): **`89.29 MiB` (`93,629,634` bytes)**, `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+     - Pushed `v1.3.14` tag to `origin` to trigger `.github/workflows/build_ios.yml` for updated `talib_ilm_ios.ipa` and `Runner.app.zip`.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (64.9s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - Targeted Adhan, Adhkar Priority & iOS suite (`adhan_asset_test.dart`, `adhkar_page_priority_test.dart`, `prayer_settings_sheet_test.dart`, `ios_fixes_test.dart`, `adhan_full_audio_playback_test.dart`, `adhan_notification_settings_test.dart`): **`29 / 29 passed`**.
+  - `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/app/outputs/symbols --tree-shake-icons --no-pub`: Succeeded (`473.7s`).
+  - `apksigner.bat verify --print-certs` on both split APKs: PASSED.
+
 ## Stage R77 — Adhan Audio Soft Mastering & Expanded Options (28 November 2026)
 - **Branch**: `ui/r77-adhan-audio` (merged fast-forward to `main`) · **Tag**: `ui-r77-done`
 - **Changes Implemented**:
