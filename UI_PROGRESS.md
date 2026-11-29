@@ -1,3 +1,22 @@
+## Stage R80 — Adhkar Hub Filter Bar & Search Cleanup (29 November 2026)
+- **Branch**: `ui/r80-adhkar-filters-cleanup` (merged fast-forward to `main`) · **Tag**: `ui-r80-done`
+- **Root Cause & UX Fixes Implemented**:
+  1. **Eliminated Top-of-Screen Search & Chip Repetition ([adhkar_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_header.dart), [adhkar_quick_discovery_bar.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_quick_discovery_bar.dart), [adhkar_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_page.dart))**:
+     - Hid the redundant header magnifying-glass `IconButton` via `showSearchButton: false` on `AdhkarPage` while keeping `AdhkarHeader`'s golden default (`showSearchButton: true`, `filterTabs: null`) 100% pixel-identical for `adhkar_golden_test.dart`.
+     - Removed the duplicate `_SituationChip` horizontal quick-situations bar from `AdhkarQuickDiscoveryBar`, leaving one clean, full-width inline search field (`adhkar_inline_search_field`).
+  2. **Aligned 6 Section Filters With the 5 Catalog Tiers ([adhkar_category_registry.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_category_registry.dart))**:
+     - Replaced the 9 fragmented header filters (`الصباح`, `المساء`, `سنن الصلاة`, ...) with 6 clean, non-overlapping `AdhkarFilterTab` pills mapped directly to the catalog sections (`الكل`, `الأوراد اليومية`, `الصلاة والمسجد`, `الكرب والرقية`, `أحوال اليوم`, `أدعية ومناسبات`).
+     - Added tap-active-tab toggle back to `الكل`, `SectionHeader` context on filtered views, 2-column progress grid for `الأوراد اليومية`, and accessible full-width `AdhkarCompactCategoryTile` rows (instead of cramped square cards) for topic filters.
+  3. **Smart `الأخيرة` Deduplication ([adhkar_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_page.dart))**:
+     - Filtered Tier 1 daily core IDs out of `_recentCategoryIds` via `AdhkarCategoryRegistry.isDailyCore(id)` so the `الأخيرة` strip never repeats Morning/Evening/After-Prayer/Sleeping/Tasbeeh/Istighfar cards directly above Tier 1.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (5.6s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - Adhkar + golden suite (`adhkar_page_priority_test.dart`, `adhkar_catalog_test.dart`, `adhkar_session_page_test.dart`, `adhkar_fahras_test.dart`, `adhkar_font_resize_test.dart`, `adhkar_notification_and_solar_test.dart`, `golden/adhkar_golden_test.dart`): **`32 / 32 passed`**.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues**:
+  - Full `137`-file test suite was not re-run (all `7` Adhkar unit/widget/golden suites passed `32/32`). Release split APKs were not rebuilt in R80 (`v1.3.15` still points to R79 unless rebuilt).
+
 ## Stage R79 — Fix Android 4×1 Ribbon Widget Bottom Clipping & Update Split Release APKs — v1.3.15 (28 November 2026)
 - **Branch**: `ui/r79-ribbon-widget-fix` (merged fast-forward to `main`) · **Tags**: `ui-r79-done`, `v1.3.15` · **Version**: `1.0.5+2009`
 - **Root Cause & Changes Implemented**:

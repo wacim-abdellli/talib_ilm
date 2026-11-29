@@ -44,14 +44,14 @@ class AdhkarGroupedSection {
   });
 }
 
-class AdhkarQuickSituation {
+class AdhkarFilterTab {
+  final String id;
   final String label;
-  final String categoryId;
   final IconData icon;
 
-  const AdhkarQuickSituation({
+  const AdhkarFilterTab({
+    required this.id,
     required this.label,
-    required this.categoryId,
     required this.icon,
   });
 }
@@ -127,46 +127,36 @@ class AdhkarCategoryRegistry {
     ),
   ];
 
-  static const List<AdhkarQuickSituation> quickSituations = [
-    AdhkarQuickSituation(
-      label: 'بعد الصلاة',
-      categoryId: 'after_prayer',
+  static const List<AdhkarFilterTab> filterTabs = [
+    AdhkarFilterTab(
+      id: 'all',
+      label: 'الكل',
+      icon: Icons.grid_view_rounded,
+    ),
+    AdhkarFilterTab(
+      id: 'daily_core',
+      label: 'الأوراد اليومية',
+      icon: Icons.wb_sunny_rounded,
+    ),
+    AdhkarFilterTab(
+      id: 'prayer_masjid',
+      label: 'الصلاة والمسجد',
       icon: Icons.mosque_rounded,
     ),
-    AdhkarQuickSituation(
-      label: 'تسبيح',
-      categoryId: 'tasbeeh',
-      icon: Icons.fingerprint_rounded,
-    ),
-    AdhkarQuickSituation(
-      label: 'النوم',
-      categoryId: 'sleeping',
-      icon: Icons.bedtime_rounded,
-    ),
-    AdhkarQuickSituation(
-      label: 'الكرب والهم',
-      categoryId: 'distress_relief',
+    AdhkarFilterTab(
+      id: 'relief_protection',
+      label: 'الكرب والرقية',
       icon: Icons.shield_rounded,
     ),
-    AdhkarQuickSituation(
-      label: 'الرقية والحفظ',
-      categoryId: 'protection_ruqyah',
-      icon: Icons.verified_user_rounded,
-    ),
-    AdhkarQuickSituation(
-      label: 'السفر',
-      categoryId: 'travel',
-      icon: Icons.explore_rounded,
-    ),
-    AdhkarQuickSituation(
-      label: 'الاستيقاظ',
-      categoryId: 'waking',
+    AdhkarFilterTab(
+      id: 'daily_moments',
+      label: 'أحوال اليوم',
       icon: Icons.wb_twilight_rounded,
     ),
-    AdhkarQuickSituation(
-      label: 'المطر والرياح',
-      categoryId: 'nature_weather',
-      icon: Icons.cloud_queue_rounded,
+    AdhkarFilterTab(
+      id: 'duas_occasions',
+      label: 'أدعية ومناسبات',
+      icon: Icons.menu_book_rounded,
     ),
   ];
 
@@ -181,6 +171,115 @@ class AdhkarCategoryRegistry {
       }
     }
     return map;
+  }
+
+  /// True when [id] is already featured in the Tier 1 daily core grid.
+  static bool isDailyCore(String id) =>
+      tierSpecs.first.categoryIds.contains(normalizeId(id));
+
+  /// Maps a header filter tab id to its canonical tier specification.
+  static AdhkarTierSpec? tierForFilter(String filterId) {
+    switch (filterId) {
+      case 'daily_core':
+        return tierSpecs[0];
+      case 'prayer_masjid':
+        return tierSpecs[1];
+      case 'relief_protection':
+        return tierSpecs[2];
+      case 'daily_moments':
+        return tierSpecs[3];
+      case 'duas_occasions':
+        return tierSpecs[4];
+      default:
+        return null;
+    }
+  }
+
+  /// Returns catalog categories matching [filterId], sorted by priority.
+  static List<AthkarCategoryData> categoriesForFilter(
+    AthkarCatalog catalog,
+    String filterId,
+  ) {
+    final List<AthkarCategoryData> matched;
+    switch (filterId) {
+      case 'all':
+        matched = [...catalog.categories];
+        break;
+      case 'daily_core':
+        matched = catalog.categories
+            .where((c) => tierSpecs[0].categoryIds.contains(normalizeId(c.id)))
+            .toList();
+        break;
+      case 'prayer_masjid':
+        const ids = {
+          'after_prayer',
+          'adhan_iqamah',
+          'mosque_etiquette',
+          'prayer_opening',
+          'prayer_rukuh_sujud',
+          'tashahhud_salat',
+          'prayer_before_salam',
+          'witr_istikharah',
+          'prayer_sunan',
+          'mosque_adhan',
+        };
+        matched = catalog.categories
+            .where((c) => ids.contains(normalizeId(c.id)))
+            .toList();
+        break;
+      case 'relief_protection':
+        const ids = {
+          'distress_relief',
+          'protection_ruqyah',
+          'sickness_ruqyah',
+          'distress',
+          'sickness_funerals',
+        };
+        matched = catalog.categories
+            .where((c) => ids.contains(normalizeId(c.id)))
+            .toList();
+        break;
+      case 'daily_moments':
+        const ids = {
+          'waking',
+          'wudu_taharah',
+          'home',
+          'food_drink',
+          'travel',
+          'social_manners',
+          'nature_weather',
+          'wudu_food',
+        };
+        matched = catalog.categories
+            .where((c) => ids.contains(normalizeId(c.id)))
+            .toList();
+        break;
+      case 'duas_occasions':
+        const ids = {
+          'prophetic_duas',
+          'quranic_duas',
+          'fasting_adhkar',
+          'hajj_umrah',
+          'funerals_graves',
+          'duas',
+          'fasting_hajj',
+        };
+        matched = catalog.categories
+            .where((c) => ids.contains(normalizeId(c.id)))
+            .toList();
+        break;
+      default:
+        final target = normalizeId(filterId);
+        matched = catalog.categories
+            .where((c) => normalizeId(c.id) == target)
+            .toList();
+        break;
+    }
+
+    matched.sort(
+      (a, b) => priorityRank(a.id).compareTo(priorityRank(b.id)),
+    );
+    return matched;
   }
 
   /// Lower number means higher daily frequency / priority.

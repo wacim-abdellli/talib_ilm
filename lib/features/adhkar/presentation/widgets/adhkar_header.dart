@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/icon_badge.dart';
+import '../adhkar_category_registry.dart';
 
 class AdhkarHeader extends StatefulWidget {
   final int streak;
@@ -11,6 +12,8 @@ class AdhkarHeader extends StatefulWidget {
   final VoidCallback? onNotifications;
   final bool showBack;
   final VoidCallback? onBack;
+  final bool showSearchButton;
+  final List<AdhkarFilterTab>? filterTabs;
 
   const AdhkarHeader({
     super.key,
@@ -21,6 +24,8 @@ class AdhkarHeader extends StatefulWidget {
     this.onNotifications,
     this.showBack = false,
     this.onBack,
+    this.showSearchButton = true,
+    this.filterTabs,
   });
 
   @override
@@ -268,15 +273,16 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                       onPressed: widget.onNotifications,
                     ),
                   // Search Dhikr Icon Button
-                  IconButton(
-                    icon: Icon(
-                      Icons.search_rounded,
-                      size: AppIcon.md,
-                      color: palette.textMuted,
+                  if (widget.showSearchButton)
+                    IconButton(
+                      icon: Icon(
+                        Icons.search_rounded,
+                        size: AppIcon.md,
+                        color: palette.textMuted,
+                      ),
+                      tooltip: 'بحث في الأذكار',
+                      onPressed: () => setState(() => _isSearching = true),
                     ),
-                    tooltip: 'بحث في الأذكار',
-                    onPressed: () => setState(() => _isSearching = true),
-                  ),
                   const SizedBox(width: AppSpace.xs),
                   // Streak Badge
                   Semantics(
@@ -335,79 +341,94 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
               child: Row(
-                children: [
-                  _buildCategoryTab(
-                    context,
-                    'الكل',
-                    Icons.grid_view_rounded,
-                    widget.selectedCategory == 'all',
-                    () => widget.onSelectCategory('all'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'الصباح',
-                    Icons.wb_sunny_rounded,
-                    widget.selectedCategory == 'morning',
-                    () => widget.onSelectCategory('morning'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'المساء',
-                    Icons.nights_stay_rounded,
-                    widget.selectedCategory == 'evening',
-                    () => widget.onSelectCategory('evening'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'بعد الصلاة',
-                    Icons.mosque_outlined,
-                    widget.selectedCategory == 'after_prayer',
-                    () => widget.onSelectCategory('after_prayer'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'سنن الصلاة',
-                    Icons.access_time_filled_rounded,
-                    widget.selectedCategory == 'prayer_sunan',
-                    () => widget.onSelectCategory('prayer_sunan'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'أحوال اليوم',
-                    Icons.wb_twilight_rounded,
-                    widget.selectedCategory == 'daily',
-                    () => widget.onSelectCategory('daily'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'الكرب والهم',
-                    Icons.shield_outlined,
-                    widget.selectedCategory == 'distress',
-                    () => widget.onSelectCategory('distress'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'تسبيح واستغفار',
-                    Icons.circle_outlined,
-                    widget.selectedCategory == 'tasbeeh',
-                    () => widget.onSelectCategory('tasbeeh'),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  _buildCategoryTab(
-                    context,
-                    'أدعية جامعة',
-                    Icons.menu_book_rounded,
-                    widget.selectedCategory == 'duas',
-                    () => widget.onSelectCategory('duas'),
-                  ),
-                ],
+                children: widget.filterTabs != null
+                    ? [
+                        for (var i = 0; i < widget.filterTabs!.length; i++) ...[
+                          if (i > 0) const SizedBox(width: AppSpace.sm),
+                          _buildCategoryTab(
+                            context,
+                            widget.filterTabs![i].label,
+                            widget.filterTabs![i].icon,
+                            widget.selectedCategory == widget.filterTabs![i].id,
+                            () => widget.onSelectCategory(
+                              widget.filterTabs![i].id,
+                            ),
+                          ),
+                        ],
+                      ]
+                    : [
+                        _buildCategoryTab(
+                          context,
+                          'الكل',
+                          Icons.grid_view_rounded,
+                          widget.selectedCategory == 'all',
+                          () => widget.onSelectCategory('all'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'الصباح',
+                          Icons.wb_sunny_rounded,
+                          widget.selectedCategory == 'morning',
+                          () => widget.onSelectCategory('morning'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'المساء',
+                          Icons.nights_stay_rounded,
+                          widget.selectedCategory == 'evening',
+                          () => widget.onSelectCategory('evening'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'بعد الصلاة',
+                          Icons.mosque_outlined,
+                          widget.selectedCategory == 'after_prayer',
+                          () => widget.onSelectCategory('after_prayer'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'سنن الصلاة',
+                          Icons.access_time_filled_rounded,
+                          widget.selectedCategory == 'prayer_sunan',
+                          () => widget.onSelectCategory('prayer_sunan'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'أحوال اليوم',
+                          Icons.wb_twilight_rounded,
+                          widget.selectedCategory == 'daily',
+                          () => widget.onSelectCategory('daily'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'الكرب والهم',
+                          Icons.shield_outlined,
+                          widget.selectedCategory == 'distress',
+                          () => widget.onSelectCategory('distress'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'تسبيح واستغفار',
+                          Icons.circle_outlined,
+                          widget.selectedCategory == 'tasbeeh',
+                          () => widget.onSelectCategory('tasbeeh'),
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        _buildCategoryTab(
+                          context,
+                          'أدعية جامعة',
+                          Icons.menu_book_rounded,
+                          widget.selectedCategory == 'duas',
+                          () => widget.onSelectCategory('duas'),
+                        ),
+                      ],
               ),
             ),
           ],

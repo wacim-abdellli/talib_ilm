@@ -6,6 +6,7 @@ import 'package:talib_ilm/features/adhkar/data/adhkar_models.dart';
 import 'package:talib_ilm/features/adhkar/data/adhkar_service.dart';
 import 'package:talib_ilm/features/adhkar/presentation/adhkar_category_registry.dart';
 import 'package:talib_ilm/features/adhkar/presentation/adhkar_page.dart';
+import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_quick_discovery_bar.dart';
 import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_search_results_list.dart';
 
 void main() {
@@ -162,8 +163,18 @@ void main() {
               find.byKey(const ValueKey('adhkar_inline_search_field')),
               findsOneWidget,
             );
-            expect(find.text('بعد الصلاة'), findsAtLeastNWidgets(1));
-            expect(find.text('الكرب والهم'), findsAtLeastNWidgets(1));
+            expect(find.byTooltip('بحث في الأذكار'), findsNothing);
+            for (final tab in AdhkarCategoryRegistry.filterTabs) {
+              expect(find.text(tab.label), findsOneWidget);
+            }
+            expect(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is Semantics &&
+                    (w.properties.label?.startsWith('انتقال سريع:') ?? false),
+              ),
+              findsNothing,
+            );
 
             final scrollable = find.byType(Scrollable).last;
             await tester.scrollUntilVisible(
@@ -226,7 +237,50 @@ void main() {
     );
 
     testWidgets(
-      'Pre-populated recent category IDs display Recent strip above Tier 1',
+      'Header filter tabs filter cleanly to matching sections and toggle back to all',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await pumpAdhkarPage(tester);
+
+        Future<void> tapFilter(String label) async {
+          final finder = find.text(label);
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        await tapFilter('الصلاة والمسجد');
+        expect(find.text('أذكار الصلاة والمسجد'), findsOneWidget);
+        expect(find.text('أذكار الأذان والإقامة'), findsOneWidget);
+
+        await tapFilter('الكرب والرقية');
+        expect(find.text('الحفظ والكرب والرقية'), findsOneWidget);
+        expect(find.text('أدعية الكرب وتفريج الهم وقضاء الدين'), findsOneWidget);
+
+        await tapFilter('أحوال اليوم');
+        expect(find.text('أحوال اليوم والآداب'), findsOneWidget);
+        expect(find.text('أذكار الاستيقاظ من النوم'), findsOneWidget);
+
+        await tapFilter('أدعية ومناسبات');
+        expect(find.text('جوامع الدعاء والمناسبات'), findsOneWidget);
+        expect(find.text('جوامع الدعاء النبوي الشريف'), findsOneWidget);
+
+        await tapFilter('الأوراد اليومية');
+        expect(find.text('الأوراد اليومية الأكثر استخداماً'), findsOneWidget);
+        expect(find.text('أذكار الصباح'), findsOneWidget);
+
+        // Tapping the active tab again toggles cleanly back to all.
+        await tapFilter('الأوراد اليومية');
+        expect(find.text('أذكار الوقت الحالي'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Pre-populated recent category IDs show non-core recents without duplicating Tier 1',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'adhkar_recent_category_ids': ['travel', 'tasbeeh'],
@@ -235,11 +289,8 @@ void main() {
         await pumpAdhkarPage(tester);
 
         expect(find.text('الأخيرة'), findsOneWidget);
+        expect(find.byType(AdhkarRecentCategoryChip), findsOneWidget);
         expect(find.text('أذكار السفر والتنقل'), findsAtLeastNWidgets(1));
-        expect(
-          find.text('التسبيح والتحميد وفضائل الذكر'),
-          findsAtLeastNWidgets(1),
-        );
       },
     );
   });
