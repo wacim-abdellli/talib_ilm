@@ -1,3 +1,18 @@
+## Stage R81 — Signed Split Release APKs (Modern arm64 & Old arm32) — v1.3.16 (29 November 2026)
+- **Branch**: `ui/r81-release-apks` (merged fast-forward to `main`) · **Tags**: `ui-r81-done`, `v1.3.16` · **Version**: `1.0.6+2010`
+- **Artifacts Built & Signed (includes R79 4×1 Ribbon Widget Fix & R80 Adhkar Hub Cleanup)**:
+  - **Modern Phones (`arm64-v8a`, 64-bit)**: [`talib_ilm_modern_phones_release.apk`](file:///d:/Projects/talib_ilm-main/build/app/outputs/flutter-apk/talib_ilm_modern_phones_release.apk) — **`88.39 MiB` (`92,680,490` bytes)**, R8 + obfuscated + split-per-abi + MaterialIcons tree-shaken (`97.2%` reduction), `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+  - **Old Phones (`armeabi-v7a`, 32-bit)**: [`talib_ilm_old_phones_release.apk`](file:///d:/Projects/talib_ilm-main/build/app/outputs/flutter-apk/talib_ilm_old_phones_release.apk) — **`89.29 MiB` (`93,625,920` bytes)**, R8 + obfuscated + split-per-abi + MaterialIcons tree-shaken (`97.2%` reduction), `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+  - **iOS CI Sync**: Tagged `v1.3.16` on `origin` to trigger `.github/workflows/build_ios.yml` for matching `1.0.6+2010` IPA/Runner bundle.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found! (111.0s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `python tool/verify_android_signing_fail_closed.py` (`ALL PASSED`) & `python tool/test_release_readiness_checks.py` (`27/27 OK`).
+  - `flutter build apk --debug --no-pub` (`82.5s`) & `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/app/outputs/symbols --tree-shake-icons --no-pub` (`344.2s`): Succeeded.
+  - `apksigner.bat verify --print-certs` on both split APKs: PASSED.
+- **Open issues**:
+  - No Dart tests were re-run during R81 because only `pubspec.yaml` version (`1.0.5+2009 -> 1.0.6+2010`) changed since R80 (`32/32` Adhkar + golden tests) and R79 (`24/24` widget/smoke tests).
+
 ## Stage R80 — Adhkar Hub Filter Bar & Search Cleanup (29 November 2026)
 - **Branch**: `ui/r80-adhkar-filters-cleanup` (merged fast-forward to `main`) · **Tag**: `ui-r80-done`
 - **Root Cause & UX Fixes Implemented**:
