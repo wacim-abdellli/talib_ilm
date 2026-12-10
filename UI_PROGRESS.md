@@ -1,3 +1,27 @@
+## Stage R82 — Full Books & Shamela Audit: Clean Minhaj al-Muslim + All 257 Catalog Books Verified Live (10 December 2026)
+- **Branch**: `ui/r82-books-full-audit-fix` (merged fast-forward to `main`) · **Tag**: `ui-r82-done`
+- **Root Causes Audited & Fixed Across the Entire Library**:
+  1. **Replaced Corrupted ABBYY OCR `منهاج المسلم` (`50001`) ([minhaj_al_muslim.json](file:///d:/Projects/talib_ilm-main/assets/data/minhaj_al_muslim.json), [build_minhaj_from_ketabonline.py](file:///d:/Projects/talib_ilm-main/tool/build_minhaj_from_ketabonline.py))**:
+     - The previous bundled JSON contained **`202` empty pages out of `455`**, ABBYY `"34.61% accurate"` error banners on page 1, and garbled Quranic verses on page 6 and throughout.
+     - Rebuilt [minhaj_al_muslim.json](file:///d:/Projects/talib_ilm-main/assets/data/minhaj_al_muslim.json) from the verified digital vocalized Dar Al-Salam edition (KetabOnline `67718`): **`439 / 439` non-empty pages**, **`71` structured chapters**, separated clean footnotes (`hamesh`), and **`0` OCR warnings**.
+  2. **Audited & Repaired All 9 Classical Catalog Files (`266 -> 257` Verified Books) ([turath_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/turath_catalog.dart), [turath_books_audio_entries.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/audio/turath_books_audio_entries.dart))**:
+     - Removed **`9`** broken duplicate entries whose real books already existed cleanly (`2623`, `26014`, `26019`, `26025`, `26032`, `26039`, `26006`, `23627`, `23630`).
+     - Remapped **`53`** dead HTTP 404 or wrong-book (`TITLE_MISMATCH`) IDs (`1724->84`, `1725->9944`, `1728->9771`, `618->13179`, `6432->13011`, `23603->12884`, `23606->12524`, `26001..26040`, etc.) to their exact live `shamela.ws` IDs (and synced `'shamela_23606' -> 'shamela_12524'` in audio entries).
+     - Replaced **`6`** unavailable IDs (`7369->21509`, `26008->12100`, `26012->21611`, `26017->1141`, `26028->7380`, `26033->23695`) with live verified `shamela.ws` works in the exact same discipline.
+     - Synced `totalPages` on **`228`** entries to real Shamela page counts, fixed **`3`** mismatched `categoryId` tags (`21791`, `6870`, `482`), and confirmed all `19/19` `MutunDigitalCatalog` and all `49/49` `mutun_program.json` IDs live.
+  3. **Hardened Shamela HTML Parser & Automatic Cache Purge ([shamela_html_parser.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_html_parser.dart), [shamela_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_service.dart))**:
+     - Replaced non-greedy `nass` regex with balanced nested-`<div>` depth scanning, added missing-`nass` HTML rejection on full documents, decoded named & numeric HTML entities (`&#160;`, `&times;`, `&laquo;`, `&raquo;`, `&#8207;`), and added `isCorruptedOcrText` detection.
+     - Bumped `shamela_library_v2.db` schema **`v2 -> v3`** to purge stale cached pages/fihris for `50001` and all remapped/removed legacy IDs, cleared stale `shamela_total_pages_*` preferences via `_ensureCatalogCacheMigratedV3()`, and bypassed corrupted cached `50001` rows in `fetchPage()`.
+  4. **Created Live Verification Tool & Updated Regression Tests ([audit_all_books.py](file:///d:/Projects/talib_ilm-main/tool/audit_all_books.py), [maktaba_new_books_test.dart](file:///d:/Projects/talib_ilm-main/test/maktaba_new_books_test.dart), [full_content_truth_audit_test.dart](file:///d:/Projects/talib_ilm-main/test/full_content_truth_audit_test.dart), [shamela_service_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_service_test.dart))**.
+- **Verification**:
+  - `python tool/audit_all_books.py --live`: **`ALL BOOKS AUDIT PASSED: 0 errors!`** (`257` Turath books + `19` Mutun live on `shamela.ws` + `439/439` Minhaj pages + local JSON/mutun assets).
+  - `flutter analyze --no-pub`: `No issues found! (106.8s)`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - Book & Shamela suites (`maktaba_new_books_test.dart`, `full_content_truth_audit_test.dart`, `shamela_service_test.dart`, `shamela_download_test.dart`, `shamela_remote_hardening_test.dart`, `catalog_integrity_test.dart`, `mutun_curriculum_reader_test.dart`): **`63 / 63 passed`**.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk` (`391.0s`).
+- **Open issues**:
+  - Full `137`-file test suite was not re-run (all `7` book/Shamela/catalog test suites passed `63/63`); split release APKs (`arm64-v8a` / `armeabi-v7a`) and iOS CI tag need a follow-up release build when ready to distribute R82 fixes.
+
 ## Stage R81 — Signed Split Release APKs (Modern arm64 & Old arm32) — v1.3.16 (29 November 2026)
 - **Branch**: `ui/r81-release-apks` (merged fast-forward to `main`) · **Tags**: `ui-r81-done`, `v1.3.16` · **Version**: `1.0.6+2010`
 - **Artifacts Built & Signed (includes R79 4×1 Ribbon Widget Fix & R80 Adhkar Hub Cleanup)**:

@@ -553,8 +553,8 @@ class TurathBooksAudioEntries {
         ),
       ],
     ),
-    'shamela_23606': MutunAudioEntry(
-      bookId: 'shamela_23606',
+    'shamela_12524': MutunAudioEntry(
+      bookId: 'shamela_12524',
       title: 'فضائل القرآن ومعالمه وآدابه',
       sources: [
         HalibaAudiobooksCatalog.playlistSource(

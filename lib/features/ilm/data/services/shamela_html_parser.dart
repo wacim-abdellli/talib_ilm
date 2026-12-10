@@ -4,15 +4,13 @@ import '../models/shamela_models.dart';
 class ShamelaHtmlParser {
   const ShamelaHtmlParser._();
 
-  /// Parse raw Shamela HTML into clean structured Arabic text
+  /// Parse raw Shamela HTML into clean structured Arabic text.
   static ShamelaPage parsePageHtml(int bookId, int pageNumber, String html) {
-    // Extract nass container
-    final nassRegex = RegExp(
-      r"""<div[^>]*class=["'][^"']*nass[^"']*["'][^>]*>(.*?)</div>""",
-      dotAll: true,
-    );
-    final match = nassRegex.firstMatch(html);
-    String rawBody = match != null ? match.group(1)! : html;
+    final extracted = _extractNassContainer(html);
+    if (extracted == null && _looksLikeFullHtmlDocument(html)) {
+      throw const FormatException('تعذر استخراج نص الصفحة من المكتبة الشاملة');
+    }
+    String rawBody = extracted ?? html;
 
     // Check for printed page and volume
     int? partNum;
@@ -59,6 +57,43 @@ class ShamelaHtmlParser {
       hamesh: hamesh,
       detectedTotalPages: detectedTotal,
     );
+  }
+
+  /// Extracts the `<div class="...nass...">...</div>` block tracking nested `<div>` tags.
+  static String? _extractNassContainer(String html) {
+    final openMatch = RegExp(
+      r"""<div[^>]*class=["'][^"']*\bnass\b[^"']*["'][^>]*>""",
+      caseSensitive: false,
+      dotAll: true,
+    ).firstMatch(html);
+    if (openMatch == null) return null;
+
+    final contentStart = openMatch.end;
+    final tagRegex = RegExp(r'<(/?)div\b[^>]*>', caseSensitive: false);
+    int depth = 1;
+    for (final m in tagRegex.allMatches(html, contentStart)) {
+      if (m.group(1) == '/') {
+        depth--;
+        if (depth == 0) {
+          return html.substring(contentStart, m.start);
+        }
+      } else {
+        depth++;
+      }
+    }
+    return html.substring(contentStart);
+  }
+
+  static bool _looksLikeFullHtmlDocument(String html) {
+    final lower = html.toLowerCase();
+    return lower.contains('<html') || lower.contains('<body');
+  }
+
+  /// True if text contains ABBYY / Internet Archive OCR failure banners.
+  static bool isCorruptedOcrText(String text) {
+    final lower = text.toLowerCase();
+    return lower.contains('the text on this page is estimated to be only') ||
+        lower.contains('abbyy finereader');
   }
 
   /// Extract total pages dynamically from Maktaba Shamela page navigation HTML
@@ -114,22 +149,52 @@ class ShamelaHtmlParser {
     return candidate;
   }
 
-  /// Clean HTML tags, brackets, and extra spaces
+  /// Clean HTML tags, entities, brackets, and extra spaces
   static String cleanHtml(String html) {
     var text = sanitizeBookText(html)
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n')
-        .replaceAll(RegExp(r'<[^>]*>'), '')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
+        .replaceAll(RegExp(r'<[^>]*>'), '');
+    text = _decodeHtmlEntities(text);
+    text = text
         .replaceAll(RegExp(r'[ \t]+'), ' ')
         .replaceAll(RegExp(r'\n{3,}'), '\n\n')
         .trim();
 
     return sanitizeBookText(text);
+  }
+
+  static String _decodeHtmlEntities(String text) {
+    var out = text
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'")
+        .replaceAll('&#39;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&times;', '×')
+        .replaceAll('&laquo;', '«')
+        .replaceAll('&raquo;', '»')
+        .replaceAll('&ndash;', '–')
+        .replaceAll('&mdash;', '—')
+        .replaceAll('&rlm;', '')
+        .replaceAll('&lrm;', '')
+        .replaceAll('&amp;', '&');
+    out = out.replaceAllMapped(RegExp(r'&#(\d+);'), (m) {
+      final code = int.tryParse(m.group(1)!);
+      if (code == null || code <= 0 || code > 0x10FFFF) return '';
+      if (code == 160) return ' ';
+      if (code == 8206 || code == 8207) return '';
+      return String.fromCharCode(code);
+    });
+    out = out.replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) {
+      final code = int.tryParse(m.group(1)!, radix: 16);
+      if (code == null || code <= 0 || code > 0x10FFFF) return '';
+      if (code == 0xA0) return ' ';
+      if (code == 0x200E || code == 0x200F) return '';
+      return String.fromCharCode(code);
+    });
+    return out;
   }
 
   /// Sanitize book content and footnotes by stripping email protection artifacts

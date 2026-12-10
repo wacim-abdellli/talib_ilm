@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talib_ilm/features/ilm/data/models/shamela_models.dart';
+import 'package:talib_ilm/features/ilm/data/services/shamela_html_parser.dart';
 import 'package:talib_ilm/features/ilm/data/services/shamela_service.dart';
 
 void main() {
@@ -211,6 +212,38 @@ void main() {
       final rootAqeedah = ShamelaService.searchCatalog(categoryId: 1, rootOnly: true);
       expect(rootAqeedah.length, lessThan(allAqeedah.length));
       expect(rootAqeedah.every((b) => b.parentBookId == null), isTrue);
+    });
+
+    test('ShamelaHtmlParser handles nested divs, numeric HTML entities, and missing nass errors', () {
+      const nestedHtml = '''
+<html><body>
+<div class="nass margin-top-10">
+  <div class="inner-box"><p>باب في الإيمان &laquo;بالله&raquo; &times; &#1634;</p></div>
+  <p>نص بعد الديف الداخلي&#8207;، وشرط&#160;واضح.</p>
+</div>
+</body></html>
+''';
+      final page = ShamelaHtmlParser.parsePageHtml(158, 1, nestedHtml);
+      expect(page.content, contains('«بالله»'));
+      expect(page.content, contains('× ٢'));
+      expect(page.content, contains('نص بعد الديف الداخلي'));
+
+      expect(
+        () => ShamelaHtmlParser.parsePageHtml(
+          158,
+          1,
+          '<html><body><div>Page not found</div></body></html>',
+        ),
+        throwsFormatException,
+      );
+
+      expect(
+        ShamelaHtmlParser.isCorruptedOcrText(
+          'The text on this page is estimated to be only 34.61% accurate',
+        ),
+        isTrue,
+      );
+      expect(ShamelaHtmlParser.isCorruptedOcrText('الحمد لله رب العالمين'), isFalse);
     });
   });
 }

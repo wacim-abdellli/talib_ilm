@@ -107,6 +107,35 @@ class ShamelaService {
     } catch (_) {}
   }
 
+  static const List<int> _staleBookIdsToPurgeV3 = [
+    50001,
+    618, 620, 622, 625, 1724, 1725, 1728, 1732, 1733, 1734, 1735, 1736,
+    2270, 2273, 2623, 6419, 6428, 6432, 6441, 7035, 7369, 11130,
+    23603, 23606, 23625, 23626, 23627, 23628, 23630,
+    26001, 26002, 26003, 26004, 26005, 26006, 26007, 26008, 26009, 26010,
+    26011, 26012, 26013, 26014, 26015, 26016, 26017, 26018, 26019, 26020,
+    26021, 26022, 26023, 26024, 26025, 26026, 26027, 26028, 26029, 26030,
+    26031, 26032, 26033, 26034, 26035, 26036, 26037, 26038, 26039, 26040,
+  ];
+  static bool _cacheMigratedV3 = false;
+
+  static Future<void> _ensureCatalogCacheMigratedV3() async {
+    if (_cacheMigratedV3) return;
+    _cacheMigratedV3 = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('shamela_catalog_repaired_v3') == true) return;
+      for (final id in _staleBookIdsToPurgeV3) {
+        await prefs.remove('$_totalPagesPrefix$id');
+        await prefs.remove('shamela_downloaded_$id');
+      }
+      for (final b in curatedClassics) {
+        await prefs.remove('$_totalPagesPrefix${b.id}');
+      }
+      await prefs.setBool('shamela_catalog_repaired_v3', true);
+    } catch (_) {}
+  }
+
   /// Initialize local database for caching pages and table of contents
   static Future<Database> _getDatabase() async {
     if (_db != null) return _db!;
@@ -116,7 +145,7 @@ class ShamelaService {
 
     _db = await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE $_tableNamePages (
@@ -146,6 +175,22 @@ class ShamelaService {
           try {
             await db.execute(
               'ALTER TABLE $_tableNamePages ADD COLUMN detected_total_pages INTEGER',
+            );
+          } catch (_) {}
+        }
+        if (oldVersion < 3) {
+          final placeholders =
+              List.filled(_staleBookIdsToPurgeV3.length, '?').join(',');
+          try {
+            await db.delete(
+              _tableNamePages,
+              where: 'book_id IN ($placeholders)',
+              whereArgs: _staleBookIdsToPurgeV3,
+            );
+            await db.delete(
+              _tableNameFihris,
+              where: 'book_id IN ($placeholders)',
+              whereArgs: _staleBookIdsToPurgeV3,
             );
           } catch (_) {}
         }
@@ -182,9 +227,10 @@ class ShamelaService {
     required int bookId,
     required int pageNumber,
   }) async {
+    await _ensureCatalogCacheMigratedV3();
     final db = await _getDatabase();
 
-    // 1. Check local cache
+    // 1. Check local cache (bypass stale empty or corrupted OCR bundled rows)
     final localRows = await db.query(
       _tableNamePages,
       where: 'book_id = ? AND page_num = ?',
@@ -195,20 +241,25 @@ class ShamelaService {
     if (localRows.isNotEmpty) {
       final row = localRows.first;
       final rawContent = row['content'] as String;
-      final rawHamesh = row['hamesh'] as String?;
-      final detected = row['detected_total_pages'] as int?;
-      if (detected != null && detected > 0) {
-        _knownTotalPages[bookId] = detected;
+      final isStaleBundled = _bundledBookAssets.containsKey(bookId) &&
+          (rawContent.trim().isEmpty ||
+              ShamelaHtmlParser.isCorruptedOcrText(rawContent));
+      if (!isStaleBundled) {
+        final rawHamesh = row['hamesh'] as String?;
+        final detected = row['detected_total_pages'] as int?;
+        if (detected != null && detected > 0) {
+          _knownTotalPages[bookId] = detected;
+        }
+        return ShamelaPage(
+          bookId: bookId,
+          pageNumber: pageNumber,
+          partNumber: row['part_num'] as int?,
+          chapterTitle: row['chapter_title'] as String?,
+          content: sanitizeBookText(rawContent),
+          hamesh: rawHamesh != null ? sanitizeBookText(rawHamesh) : null,
+          detectedTotalPages: detected ?? _knownTotalPages[bookId],
+        );
       }
-      return ShamelaPage(
-        bookId: bookId,
-        pageNumber: pageNumber,
-        partNumber: row['part_num'] as int?,
-        chapterTitle: row['chapter_title'] as String?,
-        content: sanitizeBookText(rawContent),
-        hamesh: rawHamesh != null ? sanitizeBookText(rawHamesh) : null,
-        detectedTotalPages: detected ?? _knownTotalPages[bookId],
-      );
     }
 
     // 2. Check bundled assets for offline/local books

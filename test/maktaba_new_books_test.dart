@@ -59,7 +59,7 @@ void main() {
       expect(book.title, contains('منهاج المسلم'));
       expect(book.author, contains('أبو بكر جابر الجزائري'));
       expect(book.categoryId, 23);
-      expect(book.totalPages, 455);
+      expect(book.totalPages, 439);
       expect(RaqaeqAdabCatalog.books.any((b) => b.id == 50001), isTrue);
     });
 
@@ -88,18 +88,30 @@ void main() {
       expect(res5.any((b) => b.id == 50001), isTrue);
     });
 
-    test('Bundled assets/data/minhaj_al_muslim.json is valid and structured', () {
+    test('Bundled assets/data/minhaj_al_muslim.json is valid and 100% clean across all pages', () {
       final file = File('assets/data/minhaj_al_muslim.json');
       expect(file.existsSync(), isTrue);
 
-      final jsonMap = json.decode(file.readAsStringSync()) as Map<String, dynamic>;
+      final raw = file.readAsStringSync();
+      expect(raw.toLowerCase().contains('the text on this page is estimated'), isFalse);
+
+      final jsonMap = json.decode(raw) as Map<String, dynamic>;
       expect(jsonMap['bookId'], 50001);
       expect(jsonMap['title'], contains('منهاج المسلم'));
       expect(jsonMap['author'], contains('أبو بكر جابر الجزائري'));
+      expect(jsonMap['totalPages'], 439);
 
       final pages = jsonMap['pages'] as List<dynamic>;
-      expect(pages.length, greaterThanOrEqualTo(450));
-      expect(pages.first['content'], isNotEmpty);
+      expect(pages.length, 439);
+      for (final p in pages) {
+        final content = (p['content'] as String?) ?? '';
+        expect(content.trim().isNotEmpty, isTrue, reason: 'Page ${p['pageNumber']} must not be empty');
+      }
+
+      // Page 7 starts Iman bil-Lah (replaces corrupted OCR page 6)
+      final page7Content = (pages[6]['content'] as String).replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '');
+      expect(page7Content, contains('الإيمان بالله تعالى'));
+      expect(page7Content, contains('السماوات والأرض'));
 
       final chapters = jsonMap['chapters'] as List<dynamic>;
       expect(chapters.length, greaterThanOrEqualTo(20));

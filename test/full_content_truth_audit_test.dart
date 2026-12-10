@@ -8,10 +8,10 @@ import 'package:talib_ilm/features/ilm/data/catalogs/turath_catalog.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('DEEP TRUTH AUDIT — Pillar 1: Books (Turath 198 & Mutun Syllabus 18)', () {
-    test('TurathCatalog: All 266 books have valid unique IDs, positive pages, and valid categories', () {
+  group('DEEP TRUTH AUDIT — Pillar 1: Books (Turath 257 & Mutun Syllabus 18)', () {
+    test('TurathCatalog: All 257 books have valid unique IDs, positive pages, and valid categories', () {
       final books = TurathCatalog.books;
-      expect(books.length, equals(266), reason: 'TurathCatalog contains exactly 198 verified Shamela books');
+      expect(books.length, equals(257), reason: 'TurathCatalog contains 257 verified Shamela & bundled books');
 
       final ids = books.map((b) => b.id).toList();
       final uniqueIds = ids.toSet();
