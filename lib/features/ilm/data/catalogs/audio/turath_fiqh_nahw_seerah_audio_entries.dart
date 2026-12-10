@@ -132,8 +132,8 @@ class TurathFiqhNahwSeerahAudioEntries {
     ),
 
     /// الرسالة التدمرية لابن تيمية
-    'shamela_11100': MutunAudioEntry(
-      bookId: 'shamela_11100',
+    'shamela_22666': MutunAudioEntry(
+      bookId: 'shamela_22666',
       title: 'الرسالة التدمرية لابن تيمية',
       sources: [
         const MatnAudioSource(

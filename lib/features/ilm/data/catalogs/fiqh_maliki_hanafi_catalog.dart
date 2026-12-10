@@ -315,7 +315,7 @@ ShamelaBook(
       category: 'الفقه الحنفي',
       categoryId: 14,
       volumes: 4,
-      totalPages: 1237,
+      totalPages: 1246,
       description: 'كتاب المذهب الحنفي الأكبر الذي طار ذكره شرقاً وغرباً، يجمع بين الفروع ونكت الخلاف والاستدلال.',
       level: 2,
     ),

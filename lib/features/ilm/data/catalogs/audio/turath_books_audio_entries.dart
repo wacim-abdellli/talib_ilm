@@ -15,7 +15,7 @@ class TurathBooksAudioEntries {
     11126: 'bk_usul_thalatha',
     8524: 'bk_qawaid_arba',
     11318: 'bk_kitab_tawheed',
-    11381: 'bk_kashf_shubuhat',
+    30850: 'bk_kashf_shubuhat',
     9568: 'bk_aqidah_tahawiyyah',
     22665: 'bk_wasitiyyah',
     11371: 'bk_ajrumiyyah',
@@ -60,8 +60,8 @@ class TurathBooksAudioEntries {
 
   static final Map<String, MutunAudioEntry> entries = {
     // ── العقيدة ───────────────────────────────────────────────
-    'shamela_11366': MutunAudioEntry(
-      bookId: 'shamela_11366',
+    'shamela_30855': MutunAudioEntry(
+      bookId: 'shamela_30855',
       title: 'لمعة الاعتقاد الهادي إلى سبيل الرشاد',
       sources: [
         const MatnAudioSource(
@@ -275,8 +275,8 @@ class TurathBooksAudioEntries {
         HalibaAudiobooksCatalog.sahihTargheebSelectionsSource,
       ],
     ),
-    'shamela_1768': const MutunAudioEntry(
-      bookId: 'shamela_1768',
+    'shamela_1089': const MutunAudioEntry(
+      bookId: 'shamela_1089',
       title: 'ألفية السيوطي في علم الحديث',
       sources: [
         MatnAudioSource(

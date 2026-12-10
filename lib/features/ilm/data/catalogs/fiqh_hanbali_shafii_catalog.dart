@@ -115,8 +115,8 @@ class FiqhHanbaliShafiiCatalog {
     ShamelaBook(
       id: 30147,
       title: 'مسلك الراغب لشرح دليل الطالب',
-      author: 'صالح بن حسن البهوتي',
-      authorDeath: 'ت 1121 هـ',
+      author: 'إبراهيم بن أبي بكر العوفي الصالحي',
+      authorDeath: 'ت 1094 هـ',
       category: 'الفقه الحنبلي',
       categoryId: 17,
       volumes: 2,

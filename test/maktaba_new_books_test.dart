@@ -106,12 +106,26 @@ void main() {
       for (final p in pages) {
         final content = (p['content'] as String?) ?? '';
         expect(content.trim().isNotEmpty, isTrue, reason: 'Page ${p['pageNumber']} must not be empty');
+        expect(content.length, greaterThanOrEqualTo(100), reason: 'Page ${p['pageNumber']} must not be truncated');
+        expect(content.contains('ممم'), isFalse);
+        expect(content.contains('سسس'), isFalse);
+        expect(content.contains('قارئ آلي'), isFalse);
+        expect(content.contains('لم أحول'), isFalse);
       }
 
       // Page 7 starts Iman bil-Lah (replaces corrupted OCR page 6)
       final page7Content = (pages[6]['content'] as String).replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '');
       expect(page7Content, contains('الإيمان بالله تعالى'));
       expect(page7Content, contains('السماوات والأرض'));
+
+      // Pages 19 & 20 contain restored verbatim Dar Al-Salam text
+      final page19Content = (pages[18]['content'] as String).replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '');
+      expect(page19Content, contains('الأدلة العقلية'));
+      expect(page19Content, contains('أثر الشيء يدل على وجوده'));
+
+      final page20Content = (pages[19]['content'] as String).replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '');
+      expect(page20Content, contains('الإيمان بكتب الله تعالى'));
+      expect(page20Content, contains('الأدلة النقلية'));
 
       final chapters = jsonMap['chapters'] as List<dynamic>;
       expect(chapters.length, greaterThanOrEqualTo(20));

@@ -117,22 +117,33 @@ class ShamelaService {
     26021, 26022, 26023, 26024, 26025, 26026, 26027, 26028, 26029, 26030,
     26031, 26032, 26033, 26034, 26035, 26036, 26037, 26038, 26039, 26040,
   ];
-  static bool _cacheMigratedV3 = false;
+  static const List<int> _staleBookIdsToPurgeV4 = [
+    50001,
+    735, 1089, 1394, 1726, 1768, 9568, 10495, 11100, 11230, 11318, 11366,
+    11381, 11820, 17757, 22666, 22835, 23629, 23631, 30850, 30855, 147927,
+  ];
+  static bool _cacheMigratedV4 = false;
 
-  static Future<void> _ensureCatalogCacheMigratedV3() async {
-    if (_cacheMigratedV3) return;
-    _cacheMigratedV3 = true;
+  static Future<void> _ensureCatalogCacheMigratedV4() async {
+    if (_cacheMigratedV4) return;
+    _cacheMigratedV4 = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool('shamela_catalog_repaired_v3') == true) return;
+      if (prefs.getBool('shamela_catalog_repaired_v4') == true) return;
       for (final id in _staleBookIdsToPurgeV3) {
         await prefs.remove('$_totalPagesPrefix$id');
         await prefs.remove('shamela_downloaded_$id');
       }
+      for (final id in _staleBookIdsToPurgeV4) {
+        _knownTotalPages.remove(id);
+        await prefs.remove('$_totalPagesPrefix$id');
+        await prefs.remove('shamela_downloaded_$id');
+      }
       for (final b in curatedClassics) {
+        _knownTotalPages.remove(b.id);
         await prefs.remove('$_totalPagesPrefix${b.id}');
       }
-      await prefs.setBool('shamela_catalog_repaired_v3', true);
+      await prefs.setBool('shamela_catalog_repaired_v4', true);
     } catch (_) {}
   }
 
@@ -145,7 +156,7 @@ class ShamelaService {
 
     _db = await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE $_tableNamePages (
@@ -194,6 +205,22 @@ class ShamelaService {
             );
           } catch (_) {}
         }
+        if (oldVersion < 4) {
+          final placeholders =
+              List.filled(_staleBookIdsToPurgeV4.length, '?').join(',');
+          try {
+            await db.delete(
+              _tableNamePages,
+              where: 'book_id IN ($placeholders)',
+              whereArgs: _staleBookIdsToPurgeV4,
+            );
+            await db.delete(
+              _tableNameFihris,
+              where: 'book_id IN ($placeholders)',
+              whereArgs: _staleBookIdsToPurgeV4,
+            );
+          } catch (_) {}
+        }
       },
     );
 
@@ -227,7 +254,7 @@ class ShamelaService {
     required int bookId,
     required int pageNumber,
   }) async {
-    await _ensureCatalogCacheMigratedV3();
+    await _ensureCatalogCacheMigratedV4();
     final db = await _getDatabase();
 
     // 1. Check local cache (bypass stale empty or corrupted OCR bundled rows)
@@ -243,7 +270,9 @@ class ShamelaService {
       final rawContent = row['content'] as String;
       final isStaleBundled = _bundledBookAssets.containsKey(bookId) &&
           (rawContent.trim().isEmpty ||
-              ShamelaHtmlParser.isCorruptedOcrText(rawContent));
+              ShamelaHtmlParser.isCorruptedOcrText(rawContent) ||
+              rawContent.contains('ممم') ||
+              rawContent.contains('لم أحول هذه الصفحة'));
       if (!isStaleBundled) {
         final rawHamesh = row['hamesh'] as String?;
         final detected = row['detected_total_pages'] as int?;
@@ -355,18 +384,12 @@ class ShamelaService {
     int bookId, {
     bool forceRefresh = false,
   }) async {
+    await _ensureCatalogCacheMigratedV4();
+
     // 0. Curated catalog check (highest authority for verified syllabus mutun)
     if (ShamelaCuratedFihrisCatalog.hasCuratedFihris(bookId)) {
       final curated = ShamelaCuratedFihrisCatalog.getCuratedFihris(bookId);
       if (curated.isNotEmpty) {
-        final totalP = curated.fold<int>(
-          0,
-          (m, c) => c.pageNumber > m ? c.pageNumber : m,
-        );
-        if (totalP > 0) {
-          _knownTotalPages[bookId] = totalP;
-          unawaited(saveDiscoveredTotalPages(bookId, totalP));
-        }
         return curated;
       }
     }

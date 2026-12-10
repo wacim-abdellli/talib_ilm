@@ -36,6 +36,7 @@ class ArabicCatalog {
       categoryId: 31,
       totalPages: 116,
       description: 'حاشية نفيسة توضح الإعراب وتبين دقائق القواعد وتعين الطالب على ضبط اللسان والقرآن.',
+      level: 2,
     ),
     ShamelaBook(
       id: 11376,

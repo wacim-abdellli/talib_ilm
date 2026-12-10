@@ -191,7 +191,7 @@ class RaqaeqAdabCatalog {
       category: 'الرقائق والآداب والأذكار',
       categoryId: 23,
       volumes: 10,
-      totalPages: 3895,
+      totalPages: 3891,
       description: 'الموسوعة التاريخية الكبرى في تراجم أهل الصفة والزهاد والعلماء العباد بالرواية والإسناد.',
       level: 3,
     ),

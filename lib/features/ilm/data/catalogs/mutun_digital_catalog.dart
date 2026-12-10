@@ -78,14 +78,14 @@ class MutunDigitalCatalog {
       shamelaId: 11318,
       title: 'كتاب التوحيد الذي هو حق الله على العبيد',
       author: 'محمد بن عبد الوهاب',
-      totalPages: 147,
+      totalPages: 145,
     ),
     'bk_kashf_shubuhat': MutunDigitalEntry(
       id: 'bk_kashf_shubuhat',
-      shamelaId: 11381,
+      shamelaId: 30850,
       title: 'كشف الشبهات في التوحيد',
       author: 'محمد بن عبد الوهاب',
-      totalPages: 67,
+      totalPages: 54,
     ),
     'bk_manzumah_baiquoni': MutunDigitalEntry(
       id: 'bk_manzumah_baiquoni',
@@ -152,14 +152,14 @@ class MutunDigitalCatalog {
       shamelaId: 17757,
       title: 'بلوغ المرام من أدلة الأحكام',
       author: 'أحمد بن علي بن حجر العسقلاني',
-      totalPages: 1805,
+      totalPages: 1833,
     ),
     'bk_zad_mustaqni': MutunDigitalEntry(
       id: 'bk_zad_mustaqni',
       shamelaId: 11230,
       title: 'زاد المستقنع في اختصار المقنع',
       author: 'موسى بن أحمد الحجاوي',
-      totalPages: 323,
+      totalPages: 326,
     ),
   };
 

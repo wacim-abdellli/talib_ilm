@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talib_ilm/features/ilm/data/catalogs/shamela_curated_fihris_catalog.dart';
+import 'package:talib_ilm/features/ilm/data/catalogs/turath_catalog.dart';
 import 'package:talib_ilm/features/ilm/data/models/shamela_models.dart';
 import 'package:talib_ilm/features/ilm/data/services/shamela_html_parser.dart';
 import 'package:talib_ilm/features/ilm/data/services/shamela_service.dart';
@@ -244,6 +247,24 @@ void main() {
         isTrue,
       );
       expect(ShamelaHtmlParser.isCorruptedOcrText('الحمد لله رب العالمين'), isFalse);
+    });
+
+    test('All TurathCatalog books have valid Sullam levels (1..3) and curated fihris do not shrink totalPages', () async {
+      for (final book in TurathCatalog.books) {
+        expect(book.level, inInclusiveRange(1, 3), reason: 'Book ${book.id} (${book.title}) must have level 1..3');
+        expect(book.totalPages, greaterThan(0), reason: 'Book ${book.id} must have positive totalPages');
+      }
+
+      final f9568 = ShamelaCuratedFihrisCatalog.getCuratedFihris(9568);
+      expect(f9568.any((c) => c.pageNumber == 120), isTrue);
+
+      final f147927 = ShamelaCuratedFihrisCatalog.getCuratedFihris(147927);
+      expect(f147927.any((c) => c.pageNumber == 67), isTrue);
+
+      SharedPreferences.setMockInitialValues({});
+      await ShamelaService.saveDiscoveredTotalPages(9568, 124);
+      await ShamelaService.fetchTableOfContents(9568);
+      expect(ShamelaService.getEffectiveTotalPages(9568, 124), equals(124));
     });
   });
 }
