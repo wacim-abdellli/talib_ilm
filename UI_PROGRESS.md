@@ -1,3 +1,29 @@
+## Stage R88 — Fix Adhan Re-Trigger on App Resume, Adhan-Only Flip-to-Silence & Signed Split Release APKs — v1.3.17 (10 December 2026)
+- **Branch**: `ui/r88-adhan-flip-and-release` (merged fast-forward to `main`) · **Tags**: `ui-r88-done`, `v1.3.17` · **Version**: `1.0.7+2011`
+- **Bugs Audited & Fixed**:
+  1. **Eliminated Adhan Replay & Stale Top Banner on App Entry/Resume ([foreground_prayer_service.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/foreground_prayer_service.dart), [foreground_prayer_adhkar_helper.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/foreground_prayer_adhkar_helper.dart), [notification_service.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/notification_service.dart))**:
+     - Tracked `_foregroundSessionStartedAt` across `start()` / `pausePolling()` and added `ForegroundPrayerService.shouldTriggerForegroundAdhan(...)`: when the user was outside the app at prayer time and opens/resumes the app within 90s after the OS alarm already fired (or was stopped/finished), the prayer is silently marked handled without replaying Adhan audio or showing the top stop banner (only falling back when OS scheduling explicitly failed `false`).
+     - When the app was already open in the foreground at prayer time, cancelled any simultaneous OS Adhan notification before starting in-app playback to prevent overlapping audio, awaited `init()` before checking `_alertedKeys`, and updated `playerStateStream` handling so stopping Adhan externally (lockscreen/media controls/AudioCoordinator transitioning `playing -> idle`) automatically clears the top banner.
+     - Wired `markActivePrayerHandled(...)` into `stop_adhan`, notification tap, cold-start notification launch (`getNotificationAppLaunchDetails`), and `dismissAlert()`; extracted `_checkAdhkarReminders` into `foreground_prayer_adhkar_helper.dart` to keep `foreground_prayer_service.dart` at `<= 600` lines (`584` lines).
+  2. **Separated Flip Phone Face-Down to Silence (Adhan Only vs. Quran) ([flip_to_stop_service.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/flip_to_stop_service.dart), [prayer_adhan_section.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_adhan_section.dart))**:
+     - Split `FlipToStopService` into independent `flipAdhanEnabled` (`flip_to_stop_enabled`, ON by default) and `flipQuranEnabled` (`flip_to_stop_quran_enabled`, OFF by default), stopping the accelerometer subscription cleanly whenever neither is enabled. Placing the phone face-down now silences active Adhan & prayer alerts without pausing Quran recitation or Quran radio.
+     - Updated Prayer/Adhan settings toggle copy to `'قلب الهاتف لكتم الأذان'` / `'عند قلب الهاتف (الشاشة لأسفل) يتم كتم الأذان فقط دون إيقاف تلاوة القرآن'` (kept `prayer_adhan_section.dart` at `594` lines `<= 600`).
+  3. **Added Regression Tests ([adhan_retrigger_and_flip_to_stop_test.dart](file:///d:/Projects/talib_ilm-main/test/adhan_retrigger_and_flip_to_stop_test.dart))**:
+     - Covered all outside-app resume, foreground live trigger, duplicate OS cancellation, external-stop stale banner clearance, `markActivePrayerHandled`, and Adhan-only vs. Quran flip-to-silence cases.
+- **Signed Split Release Artifacts (`1.0.7+2011`, `v1.3.17`) & iOS CI Sync**:
+  - **Modern Phones (`arm64-v8a`, 64-bit)**: [`talib_ilm_modern_phones_release.apk`](file:///d:/Projects/talib_ilm-main/build/app/outputs/flutter-apk/talib_ilm_modern_phones_release.apk) — **`88.60 MiB` (`92,905,136` bytes)**, R8 + obfuscated + split-per-abi + MaterialIcons tree-shaken (`97.2%` reduction), `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+  - **Old Phones (`armeabi-v7a`, 32-bit)**: [`talib_ilm_old_phones_release.apk`](file:///d:/Projects/talib_ilm-main/build/app/outputs/flutter-apk/talib_ilm_old_phones_release.apk) — **`89.51 MiB` (`93,854,487` bytes)**, R8 + obfuscated + split-per-abi + MaterialIcons tree-shaken (`97.2%` reduction), `apksigner verify --print-certs` PASSED (`CN=Talib Ilm App`, SHA-256 `fb4c8d95...`).
+  - **iOS CI Sync**: Pushed `v1.3.17` tag to `origin` to trigger `.github/workflows/build_ios.yml` for matching `1.0.7+2011` iOS `.ipa` / `Runner.app`.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/verify_android_signing_fail_closed.py`: `ALL ANDROID SIGNING FAIL-CLOSED TESTS PASSED!`.
+  - `python tool/test_release_readiness_checks.py`: `Ran 27 tests — OK`.
+  - `flutter test --no-pub` (15 Adhan, Flip-to-Stop, Notification, Prayer Settings, iOS & Books suites): **`127 / 127 passed`**.
+  - `flutter build apk --debug --no-pub` (`71.3s`) & split release build (`268.7s`) + `apksigner.bat verify --print-certs`: PASSED.
+- **Open issues**:
+  - Full `138`-file test suite was not re-run in this release pass (`127/127` across all 15 Adhan/Flip/Notification/Prayer/iOS/Books suites passed, plus `103/103` across all 10 Books/Reader/Golden suites in R87). iOS `.ipa` build runs asynchronously on GitHub Actions upon pushing `v1.3.17`.
+
 ## Stage R87 — Independent Books & Scholarly Reader Verification and Final Polish (10 December 2026)
 - **Branch**: `ui/r87-books-final-polish` (merged fast-forward to `main`) · **Tag**: `ui-r87-done`
 - **Defects Uncovered by Independent Audit & Fixed**:

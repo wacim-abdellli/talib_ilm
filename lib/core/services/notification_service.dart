@@ -115,17 +115,31 @@ class NotificationService {
             AdhanService().stop();
           } catch (_) {}
           try {
-            ForegroundPrayerService().dismissAlert();
+            unawaited(
+              ForegroundPrayerService().markActivePrayerHandled(
+                payload: response.payload,
+              ),
+            );
+            unawaited(ForegroundPrayerService().dismissAlert());
           } catch (_) {}
           return;
         }
         final p = response.payload;
         if (p != null && p.isNotEmpty) {
+          final isPrayerAlert =
+              p.startsWith('prayer_') &&
+              !p.startsWith('prayer_pre_') &&
+              !p.startsWith('prayer_test_');
           try {
             AdhanService().stop();
           } catch (_) {}
           try {
-            ForegroundPrayerService().dismissAlert();
+            if (isPrayerAlert) {
+              unawaited(
+                ForegroundPrayerService().markActivePrayerHandled(payload: p),
+              );
+            }
+            unawaited(ForegroundPrayerService().dismissAlert());
           } catch (_) {}
           NotificationRouter.handlePayload(p);
         }
@@ -135,8 +149,21 @@ class NotificationService {
     try {
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       if (launchDetails?.didNotificationLaunchApp == true) {
-        final p = launchDetails?.notificationResponse?.payload;
-        if (p != null && p.isNotEmpty) {
+        final response = launchDetails?.notificationResponse;
+        final p = response?.payload;
+        final isStopAction = response?.actionId == 'stop_adhan';
+        final isPrayerAlert =
+            p != null &&
+            p.startsWith('prayer_') &&
+            !p.startsWith('prayer_pre_') &&
+            !p.startsWith('prayer_test_');
+        if (isStopAction || isPrayerAlert) {
+          unawaited(
+            ForegroundPrayerService().markActivePrayerHandled(payload: p),
+          );
+          unawaited(ForegroundPrayerService().dismissAlert());
+        }
+        if (!isStopAction && p != null && p.isNotEmpty) {
           NotificationRouter.pendingPayload = p;
         }
       }

@@ -523,7 +523,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                 Divider(color: palette.border, height: 1),
                 const SizedBox(height: AppSpace.md),
 
-                // Flip to stop toggle
+                // Flip to silence Adhan only (does not interrupt Quran playback)
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: AppSize.tap),
                   child: Row(
@@ -533,13 +533,13 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'قلب الهاتف لكتم الصوت والأذان',
+                              'قلب الهاتف لكتم الأذان',
                               style: textTheme.bodyBold.copyWith(
                                 color: palette.text,
                               ),
                             ),
                             Text(
-                              'عند وضع الهاتف مقلوباً (الشاشة لأسفل) يتم إيقاف الأذان فوراً',
+                              'عند قلب الهاتف (الشاشة لأسفل) يتم كتم الأذان فقط دون إيقاف تلاوة القرآن',
                               style: textTheme.caption.copyWith(
                                 color: palette.textMuted,
                               ),
@@ -548,11 +548,11 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                         ),
                       ),
                       Switch(
-                        value: FlipToStopService().isEnabled,
+                        value: FlipToStopService().flipAdhanEnabled,
                         onChanged: (val) {
                           HapticFeedback.selectionClick();
                           setState(() {
-                            FlipToStopService().setEnabled(val);
+                            FlipToStopService().setAdhanEnabled(val);
                           });
                         },
                         activeThumbColor: palette.primary,

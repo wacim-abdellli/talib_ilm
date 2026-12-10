@@ -18,6 +18,8 @@ import 'prayer_notification_details_builder.dart';
 import 'prayer_schedule_service.dart';
 import 'prayer_time_service.dart';
 
+part 'foreground_prayer_adhkar_helper.dart';
+
 class ActivePrayerAlert {
   final String prayerName;
   final DateTime prayerTime;
@@ -48,10 +50,14 @@ class ForegroundPrayerService {
   Timer? _widgetTimer;
   Timer? _activeAlertExpiryTimer;
   StreamSubscription<PlayerState>? _playerSub;
-  final PrayerTimeService _prayerTimeService = PrayerTimeService();
-  final AdhanSettingsService _adhanSettingsService = AdhanSettingsService();
-  final AdhanService _adhanService = AdhanService();
-  final NotificationService _notificationService = NotificationService();
+  PrayerTimeService _prayerTimeService = PrayerTimeService();
+  AdhanSettingsService _adhanSettingsService = AdhanSettingsService();
+  AdhanService _adhanService = AdhanService();
+  NotificationService _notificationService = NotificationService();
+  DateTime Function() _now = DateTime.now;
+  bool _skipWidgetUpdatesForTesting = false;
+  DateTime? _foregroundSessionStartedAt;
+  bool _sawAdhanPlayingForActiveAlert = false;
 
   final ValueNotifier<ActivePrayerAlert?> activeAlert =
       ValueNotifier<ActivePrayerAlert?>(null);
@@ -60,6 +66,32 @@ class ForegroundPrayerService {
   bool _initialized = false;
 
   bool get isPolling => _timer != null && _timer!.isActive;
+
+  /// Determines whether the foreground app should play in-app Adhan audio
+  /// and display the top prayer banner for a prayer inside the [0, 90s] window.
+  ///
+  /// When the user was outside the app at [prayerTime] and opens/resumes the
+  /// app afterward, the OS alarm already handled the Adhan — never replay
+  /// audio or pop up the top banner unless OS scheduling explicitly failed.
+  @visibleForTesting
+  static bool shouldTriggerForegroundAdhan({
+    required DateTime prayerTime,
+    required DateTime now,
+    required DateTime? foregroundSessionStartedAt,
+    required bool? wasOsScheduled,
+  }) {
+    final diffSec = now.difference(prayerTime).inSeconds;
+    if (diffSec < 0 || diffSec > 90) return false;
+
+    final appWasAlreadyForeground =
+        foregroundSessionStartedAt != null &&
+        !foregroundSessionStartedAt.isAfter(prayerTime);
+    if (appWasAlreadyForeground) {
+      return true;
+    }
+
+    return wasOsScheduled == false;
+  }
 
   Future<void> init() async {
     if (!_initialized) {
@@ -73,10 +105,19 @@ class ForegroundPrayerService {
   }
 
   void _attachPlayerSubscription() {
-    // Auto-dismiss alert when audio finishes playing
+    // Auto-dismiss alert when audio finishes or is stopped via external media controls
     _playerSub?.cancel();
     _playerSub = _adhanService.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
+      if (state.playing && activeAlert.value != null) {
+        _sawAdhanPlayingForActiveAlert = true;
+      }
+      final stoppedAfterPlaying =
+          _sawAdhanPlayingForActiveAlert &&
+          !state.playing &&
+          state.processingState == ProcessingState.idle;
+      if (state.processingState == ProcessingState.completed ||
+          stoppedAfterPlaying) {
+        _sawAdhanPlayingForActiveAlert = false;
         _activeAlertExpiryTimer?.cancel();
         _activeAlertExpiryTimer = null;
         if (activeAlert.value != null) {
@@ -89,6 +130,7 @@ class ForegroundPrayerService {
 
   void start() {
     unawaited(init());
+    _foregroundSessionStartedAt ??= _now();
     _attachPlayerSubscription();
     _initialTimer?.cancel();
     _timer?.cancel();
@@ -105,6 +147,7 @@ class ForegroundPrayerService {
   /// Pauses foreground periodic UI polling when app is minimized/paused/hidden.
   /// Preserves active alerts and audio completion subscriptions.
   void pausePolling() {
+    _foregroundSessionStartedAt = null;
     _initialTimer?.cancel();
     _initialTimer = null;
     _timer?.cancel();
@@ -116,6 +159,7 @@ class ForegroundPrayerService {
 
   void stop() {
     pausePolling();
+    _sawAdhanPlayingForActiveAlert = false;
     _activeAlertExpiryTimer?.cancel();
     _activeAlertExpiryTimer = null;
     _playerSub?.cancel();
@@ -124,8 +168,37 @@ class ForegroundPrayerService {
   }
 
   @visibleForTesting
+  void configureForTesting({
+    PrayerTimeService? prayerTimeService,
+    AdhanSettingsService? adhanSettingsService,
+    AdhanService? adhanService,
+    NotificationService? notificationService,
+    DateTime Function()? now,
+    DateTime? foregroundSessionStartedAt,
+    bool skipWidgetUpdates = true,
+  }) {
+    if (prayerTimeService != null) _prayerTimeService = prayerTimeService;
+    if (adhanSettingsService != null) {
+      _adhanSettingsService = adhanSettingsService;
+    }
+    if (adhanService != null) _adhanService = adhanService;
+    if (notificationService != null) _notificationService = notificationService;
+    if (now != null) _now = now;
+    _foregroundSessionStartedAt = foregroundSessionStartedAt;
+    _skipWidgetUpdatesForTesting = skipWidgetUpdates;
+  }
+
+  @visibleForTesting
   void resetForTesting() {
     stop();
+    _prayerTimeService = PrayerTimeService();
+    _adhanSettingsService = AdhanSettingsService();
+    _adhanService = AdhanService();
+    _notificationService = NotificationService();
+    _now = DateTime.now;
+    _skipWidgetUpdatesForTesting = false;
+    _foregroundSessionStartedAt = null;
+    _sawAdhanPlayingForActiveAlert = false;
     _alertedKeys.clear();
     _inFlightAlertKeys.clear();
     _initialized = false;
@@ -157,7 +230,8 @@ class ForegroundPrayerService {
   String? _lastWidgetPhaseKey;
 
   void _checkAndUpdateWidgetsIfNeeded() {
-    final now = DateTime.now();
+    if (_skipWidgetUpdatesForTesting) return;
+    final now = _now();
     _prayerTimeService
         .getPrayerTimesDay()
         .then((day) async {
@@ -183,15 +257,56 @@ class ForegroundPrayerService {
         .catchError((_) {});
   }
 
+  /// Marks any prayer currently in the active notification window (or matching
+  /// [payload]) as already handled so returning to the app never replays Adhan
+  /// or re-opens the top prayer banner.
+  Future<void> markActivePrayerHandled({String? payload}) async {
+    try {
+      await init();
+      final now = _now();
+      final day = await _prayerTimeService.getPrayerTimesDay();
+      final todayStr = _formatDate(day.date);
+      final normalizedPayload = payload?.trim().toLowerCase() ?? '';
+      for (final entry in day.prayers.entries) {
+        final name = entry.key;
+        if (name.contains('الشروق')) continue;
+        final diffSec = now.difference(entry.value).inSeconds;
+        final inActiveWindow = diffSec >= -60 && diffSec <= 360;
+        final matchesPayload =
+            normalizedPayload.isNotEmpty &&
+            (normalizedPayload.contains(name.toLowerCase()) ||
+                (name == 'الظهر' && normalizedPayload.contains('جمعة')));
+        if (inActiveWindow || (matchesPayload && diffSec >= -60 && diffSec <= 900)) {
+          await _markAlerted('${todayStr}_$name');
+        }
+      }
+    } catch (e) {
+      debugPrint('markActivePrayerHandled error: $e');
+    }
+  }
+
   Future<void> dismissAlert() async {
+    final current = activeAlert.value;
+    _sawAdhanPlayingForActiveAlert = false;
     _activeAlertExpiryTimer?.cancel();
     _activeAlertExpiryTimer = null;
     await _adhanService.stop();
     await _notificationService.cancelActivePrayerAlertsOnly();
     activeAlert.value = null;
+    if (current != null) {
+      final dateStr = _formatDate(current.prayerTime);
+      final baseName = current.prayerName.contains('الجمعة')
+          ? 'الظهر'
+          : current.prayerName;
+      await _markAlerted('${dateStr}_$baseName');
+    }
   }
 
+  String _formatDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
   void _showActiveAlert(ActivePrayerAlert alert) {
+    _sawAdhanPlayingForActiveAlert = false;
     _activeAlertExpiryTimer?.cancel();
     activeAlert.value = alert;
     _activeAlertExpiryTimer = Timer(
@@ -210,6 +325,7 @@ class ForegroundPrayerService {
         current.prayerTime != expected.prayerTime) {
       return;
     }
+    _sawAdhanPlayingForActiveAlert = false;
     _activeAlertExpiryTimer = null;
     activeAlert.value = null;
     await _adhanService.stop();
@@ -218,7 +334,8 @@ class ForegroundPrayerService {
 
   Future<void> _check() async {
     try {
-      final now = DateTime.now();
+      await init();
+      final now = _now();
       final settings = await _adhanSettingsService.getSettings();
       if (!settings.enabled) {
         if (activeAlert.value != null || _adhanService.isPlaying) {
@@ -233,8 +350,7 @@ class ForegroundPrayerService {
       }
 
       final day = await _prayerTimeService.getPrayerTimesDay();
-      final todayStr =
-          '${day.date.year}-${day.date.month.toString().padLeft(2, '0')}-${day.date.day.toString().padLeft(2, '0')}';
+      final todayStr = _formatDate(day.date);
 
       // Keep only keys from today
       _alertedKeys.removeWhere((k) => !k.startsWith(todayStr));
@@ -345,6 +461,24 @@ class ForegroundPrayerService {
                 prayerName: name,
                 event: PrayerScheduleEvent.adhan,
               );
+              final shouldTrigger = shouldTriggerForegroundAdhan(
+                prayerTime: time,
+                now: now,
+                foregroundSessionStartedAt: _foregroundSessionStartedAt,
+                wasOsScheduled: scheduled,
+              );
+
+              if (!shouldTrigger) {
+                // Prayer occurred while app was outside foreground and OS alarm
+                // handled it (or state is unknown). Mark handled without
+                // replaying Adhan audio or showing a stale top banner.
+                await _markAlerted(alertKey);
+                if (!_skipWidgetUpdatesForTesting) {
+                  unawaited(HomeWidgetService.updateAllWidgets(prayerDay: day));
+                }
+                continue;
+              }
+
               final effectiveSound = settings.effectiveMuezzinSound;
               final shouldFallback =
                   PrayerScheduleService.shouldUseForegroundFallback(scheduled);
@@ -353,10 +487,19 @@ class ForegroundPrayerService {
               final notifId = 700 + (orderIndex >= 0 ? orderIndex : 0);
               final useNotificationTone = mode == PrayerNotificationMode.tone;
 
-              // When the app is active in foreground, always play the Adhan audio directly
+              // When the app was already open in foreground at prayer time,
+              // silence any simultaneous OS Adhan notification before starting
+              // in-app playback so the user never hears two overlapping Adhans.
               if (mode != PrayerNotificationMode.silent &&
                   !useNotificationTone &&
                   !_adhanService.isPlaying) {
+                if (scheduled == true) {
+                  try {
+                    await _notificationService.cancelActivePrayerAlertsOnly();
+                  } catch (e) {
+                    debugPrint('Failed to silence duplicate OS Adhan: $e');
+                  }
+                }
                 unawaited(
                   _adhanService.play(
                     sound: effectiveSound,
@@ -395,7 +538,9 @@ class ForegroundPrayerService {
               );
               await _markAlerted(alertKey);
 
-              unawaited(HomeWidgetService.updateAllWidgets(prayerDay: day));
+              if (!_skipWidgetUpdatesForTesting) {
+                unawaited(HomeWidgetService.updateAllWidgets(prayerDay: day));
+              }
             } finally {
               _inFlightAlertKeys.remove(alertKey);
             }
@@ -404,9 +549,11 @@ class ForegroundPrayerService {
       }
 
       // Periodically refresh the Home Screen Widget so time and prayer states stay active
-      unawaited(
-        HomeWidgetService.updateAllWidgets(prayerDay: day, referenceTime: now),
-      );
+      if (!_skipWidgetUpdatesForTesting) {
+        unawaited(
+          HomeWidgetService.updateAllWidgets(prayerDay: day, referenceTime: now),
+        );
+      }
     } catch (e) {
       debugPrint('ForegroundPrayerService._check error: $e');
     }
@@ -426,81 +573,6 @@ class ForegroundPrayerService {
     } catch (e) {
       debugPrint('Unable to read prayer schedule state; using fallback: $e');
       return null;
-    }
-  }
-
-  Future<void> _checkAdhkarReminders(DateTime now) async {
-    final service = AdhkarReminderService();
-    final settings = await service.getSettings();
-    final todayStr =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
-        '${now.day.toString().padLeft(2, '0')}';
-    final reminders =
-        <(AdhkarReminderType, bool, int, int, int, String, String)>[
-          (
-            AdhkarReminderType.morning,
-            settings.morningEnabled,
-            AdhkarReminderService.idMorning,
-            settings.morningHour,
-            settings.morningMinute,
-            'أذكار الصباح',
-            'أصبحنا وأصبح الملك لله.. ابدأ يومك بحفظ الله وذكره',
-          ),
-          (
-            AdhkarReminderType.evening,
-            settings.eveningEnabled,
-            AdhkarReminderService.idEvening,
-            settings.eveningHour,
-            settings.eveningMinute,
-            'أذكار المساء',
-            'أمسينا وأمسى الملك لله.. حصّن نفسك بحفظ الله وذكره',
-          ),
-          (
-            AdhkarReminderType.sleep,
-            settings.sleepEnabled,
-            AdhkarReminderService.idSleep,
-            settings.sleepHour,
-            settings.sleepMinute,
-            'أذكار النوم',
-            'باسمك ربي وضعت جنبي وبك أرفعه.. لا تنسَ أذكار النوم وسورة الملك',
-          ),
-        ];
-
-    for (final reminder in reminders) {
-      final (type, enabled, id, hour, minute, title, body) = reminder;
-      if (!enabled) continue;
-      final reminderTime = DateTime(now.year, now.month, now.day, hour, minute);
-      final secondsFromReminder = now.difference(reminderTime).inSeconds;
-      if (secondsFromReminder < -60 || secondsFromReminder > 60) continue;
-
-      final alertKey = '${todayStr}_adhkar_${type.name}';
-      if (_alertedKeys.contains(alertKey) ||
-          !_inFlightAlertKeys.add(alertKey)) {
-        continue;
-      }
-      try {
-        final scheduled = await AdhkarReminderService.wasReminderScheduled(
-          date: now,
-          reminder: type,
-        );
-        if (scheduled == true) {
-          await _markAlerted(alertKey);
-          continue;
-        }
-        await _notificationService.showInstantAdhkarNotification(
-          id: id,
-          title: title,
-          body: body,
-          payload: type.name,
-        );
-        await _markAlerted(alertKey);
-      } catch (e) {
-        debugPrint(
-          'Foreground Adhkar notification failed for ${type.name}: $e',
-        );
-      } finally {
-        _inFlightAlertKeys.remove(alertKey);
-      }
     }
   }
 
