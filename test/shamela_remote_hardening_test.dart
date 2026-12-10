@@ -473,5 +473,38 @@ void main() {
       expect(rawSingle.mergedUntilPage, isNull);
       expect(rawSingle.content, equals('1 - كِتَابُ الطَّهَارَةِ'));
     });
+
+    test('Empty symbol-only or dot-filler Shamela pages auto-advance to real Arabic text', () async {
+      final testClient = TestStreamingHttpClient((request) async {
+        final path = request.url.path;
+        String html;
+        if (path.endsWith('/book/7777/10')) {
+          html = '<html><body>'
+              '<a href="/book/7777/12">&gt;&gt;</a>'
+              '<div class="nass"><p>################</p></div>'
+              '</body></html>';
+        } else if (path.endsWith('/book/7777/11')) {
+          html = '<html><body>'
+              '<a href="/book/7777/12">&gt;&gt;</a>'
+              '<div class="nass"><p>. . . . . . . . . . . . . . . .</p></div>'
+              '</body></html>';
+        } else {
+          html = '<html><body>'
+              '<a href="/book/7777/12">&gt;&gt;</a>'
+              '<div class="nass"><p>باب في وجوب الصلاة والمحافظة عليها في أوقاتها، قال الله تعالى: ﴿حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَى﴾.</p></div>'
+              '</body></html>';
+        }
+        final b = utf8.encode(html);
+        return http.StreamedResponse(Stream.value(b), 200, contentLength: b.length);
+      });
+
+      ShamelaService.setHttpClient(testClient);
+
+      final resolved = await ShamelaService.fetchPage(bookId: 7777, pageNumber: 10);
+      expect(resolved.mergedUntilPage, equals(12));
+      expect(resolved.content, startsWith('باب في وجوب الصلاة'));
+      expect(resolved.content.contains('###'), isFalse);
+      expect(resolved.content.contains('. . . .'), isFalse);
+    });
   });
 }

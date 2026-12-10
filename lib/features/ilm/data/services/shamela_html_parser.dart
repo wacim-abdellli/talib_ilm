@@ -297,7 +297,11 @@ class ShamelaHtmlParser {
           '',
         );
 
+    final fillerLineRegex = RegExp(
+      r'^(?:[ـ\-_=]{2,}|(?:\.\s*){4,}|[\s.\-_ـ•·]{4,})$',
+    );
     out = toWesternDigits(out)
+        .replaceAll(RegExp(r'(?:(?<=\s)|^)ممم(?=\s|$|[.,:؛،])'), '')
         .replaceAll(RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]+'), '')
         .replaceAll(
           RegExp(r'[♣©™®§¶†‡■□▪▫●○◆◇★☆@#\$%\^&~|\\<>_=+`]+'),
@@ -305,7 +309,11 @@ class ShamelaHtmlParser {
         )
         .replaceAll(RegExp(r'\(\s*\)|\[\s*\]'), '');
 
-    final lines = out.split('\n').map((l) => l.replaceAll(RegExp(r'[ \t]+'), ' ').trim()).toList();
+    final lines = out
+        .split('\n')
+        .map((l) => l.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .map((l) => fillerLineRegex.hasMatch(l) ? '' : l)
+        .toList();
     return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   }
 }

@@ -1,3 +1,22 @@
+## Stage R85 — 100% 709,956-Page Line-by-Line Audit Polish (10 December 2026)
+- **Branch**: `ui/r85-shamela-full-709k-polish` (merged fast-forward to `main`) · **Tag**: `ui-r85-done`
+- **Full 709,956-Page Audit Findings & Final Fixes**:
+  1. **100% Line-by-Line Scan of All 264 Unique Remote Shamela Books (`files.turath.io/books-v3/<id>.json`)**:
+     - Scanned every single individual page across all **`264 / 264`** remote books (**`709,956`** total pages): confirmed **`0`** surviving Hindi numerals (`٠–٩`/`۰–۹`), **`0`** English/French/Latin characters, **`0`** weird symbols, and **`0`** HTML leaks post-sanitization.
+     - Verified live on `shamela.ws` that `فتح الباري` (`1673` p1..489+) and `جامع الترمذي` (`7895` p6650..6731) serve rich Arabic text (`564`–`3,033` chars/page) directly from `shamela.ws`, and `حلية الأولياء` (`10495` p2506) serves full `1,533`-char text live on `shamela.ws`.
+  2. **Cleaned Remaining Source Glitches ([shamela_html_parser.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_html_parser.dart), [shamela_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_service.dart))**:
+     - Stripped standalone typist placeholder `ممم` (`1726` p36, `7798` p6305/p12491) without altering valid Arabic words like `الممدود`, and stripped spaced-dot/tatweel/dash filler lines (`'. . . . . .'`, `'ــ'`) found in 5 commentaries (`9403`, `12052`, `11444`, `21614`, `1514`) while keeping poetic `...` breaks.
+     - Extended `ShamelaService.isMicroHeaderPage` & `fetchPage` continuation auto-advance (`up to 5 pages` while empty, skipping leading newlines) so empty symbol-only (`8376` p1242 `################`) or dot-filler-only (`9403` p2813) pages advance automatically to real Arabic text.
+  3. **Added Regression Tests ([shamela_service_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_service_test.dart), [shamela_remote_hardening_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_remote_hardening_test.dart))**.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter test --no-pub` (7 book/Shamela/Mutun suites): **`66 / 66 passed`**.
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `flutter build apk --debug --no-pub`: built cleanly before commit.
+- **Open issues**:
+  - Genuine historical manuscript lacunae printed as `سقط` (`"سقط"` = manuscript gap noted by editors on `42` pages around p5532 of الماوردي's *الحاوي الكبير* `6157`) are preserved honestly as part of the scholarly text rather than invented.
+  - Release split APKs (`arm64-v8a` / `armeabi-v7a`) need a fresh release build when ready to distribute R82–R85 fixes to devices.
+
 ## Stage R84 — Pure Arabic Book Text, Normal Arabic Numerals (0–9) & Micro-Page Auto-Merge (10 December 2026)
 - **Branch**: `ui/r84-books-text-numerals-structure` (merged fast-forward to `main`) · **Tag**: `ui-r84-done`
 - **User Requirements Verified & Implemented**:

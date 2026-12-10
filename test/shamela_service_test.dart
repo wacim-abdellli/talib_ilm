@@ -253,6 +253,19 @@ void main() {
         isTrue,
       );
       expect(ShamelaHtmlParser.isCorruptedOcrText('الحمد لله رب العالمين'), isFalse);
+
+      // Strips spaced-dot filler lines, tatweel/hash fillers & standalone 'ممم'
+      // while preserving normal Arabic words and poetic '...' breaks.
+      const noisyFillerSample =
+          'ــ\n. . . . . . . . . . . . . . . .\n################\n'
+          'قال الممدود: ممم هذا شرح نافع ...\n[تصحيح الفروع للمرداوي]';
+      final cleanedFiller = ShamelaHtmlParser.sanitizeBookText(noisyFillerSample);
+      expect(cleanedFiller, contains('الممدود'));
+      expect(cleanedFiller, contains('...'));
+      expect(cleanedFiller, contains('[تصحيح الفروع للمرداوي]'));
+      expect(cleanedFiller.contains('. . . .'), isFalse);
+      expect(cleanedFiller.contains('###'), isFalse);
+      expect(RegExp(r'(?:(?<=\s)|^)ممم(?=\s|$)').hasMatch(cleanedFiller), isFalse);
     });
 
     test('All TurathCatalog books have valid Sullam levels (1..3) and curated fihris do not shrink totalPages', () async {

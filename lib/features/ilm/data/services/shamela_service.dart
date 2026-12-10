@@ -263,11 +263,12 @@ class ShamelaService {
   static ShamelaBook? getParentBook(int parentId) =>
       TurathCatalog.getParentBook(parentId);
 
-  /// Returns true when a Shamela page holds only a 1-2 line short chapter/bab header
-  /// (< 140 chars) that benefits from seamlessly merging the following continuation pages.
+  /// Returns true when a Shamela page is empty (after stripping symbols/dot-fillers)
+  /// or holds only a 1-2 line short chapter/bab header (< 140 chars).
   static bool isMicroHeaderPage(String content) {
     final trimmed = content.trim();
-    if (trimmed.isEmpty || trimmed.length >= 140) return false;
+    if (trimmed.length >= 140) return false;
+    if (trimmed.isEmpty) return true;
     final lines = trimmed
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
@@ -314,16 +315,20 @@ class ShamelaService {
     int? detectedTotal = first.detectedTotalPages;
     int lastMerged = pageNumber;
     int mergedCount = 0;
+    int nonEmptyMerged = first.content.trim().isEmpty ? 0 : 1;
 
     for (var next = pageNumber + 1;
-        next <= maxPage && mergedCount < 3 && buffer.length < 180;
+        next <= maxPage &&
+            mergedCount < 5 &&
+            (buffer.isEmpty || (nonEmptyMerged < 4 && buffer.length < 180));
         next++) {
       try {
         final extra = await _fetchSinglePage(bookId: bookId, pageNumber: next);
         final extraContent = extra.content.trim();
         if (extraContent.isNotEmpty && extraContent != buffer.toString()) {
-          buffer.write('\n\n');
+          if (buffer.isNotEmpty) buffer.write('\n\n');
           buffer.write(extraContent);
+          nonEmptyMerged++;
         }
         if (extra.hamesh != null && extra.hamesh!.trim().isNotEmpty) {
           hameshParts.add(extra.hamesh!.trim());
