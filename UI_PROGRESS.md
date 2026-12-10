@@ -1,3 +1,23 @@
+## Stage R86 — Book Reader Typography, Paragraph Breaks, Citation `/` & Surface Contrast (10 December 2026)
+- **Branch**: `ui/r86-reader-typography-polish` (merged fast-forward to `main`) · **Tag**: `ui-r86-done`
+- **Visual & Reader Experience Fixes**:
+  1. **Structured Paragraph & List Separation ([mutn_paragraphs_view.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/mutn_paragraphs_view.dart))**:
+     - Stopped joining single-`\n` lines with `' '` inside `_extractParagraphs()`, so headings, numbered points (`1 -`, `2 -`, `3 -`), and `<br>` verse breaks render as cleanly separated readable blocks with `AppSpace.sm` rhythm instead of flattening into walls of text.
+  2. **Fixed Citation `/` Corruption, Headings & Quote Scoping ([shamela_text_highlighter.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/shamela_text_highlighter.dart))**:
+     - Restricted `_poeticPattern` to spaced ` / ` or `//`/`///` instead of `/{1,3}`, preventing every volume/page citation `(146/1)`, `(2/ 95)` and date `17/8/1429هـ` from turning `/` into `✤`.
+     - Added definite-article headings (`الباب`, `الفصل`, `الكتاب`, `الأدلة النقلية/العقلية`) with a `<= 90`-char single-line cap and scoped verse/quote regexes (`﴿...﴾`, `{...}`, `«...»`, `"..."`) to single lines so unclosed quotes never bleed across lines.
+  3. **Surface-Aware Reader Contrast ([shamela_page_content.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/shamela_page_content.dart))**:
+     - Used `widget.surface.isEffectiveDark(palette.isDark)` and `ReaderSurfaceColors.getTokens(...)` for `ShamelaPageContent` hamesh divider, header icon/title, and toggle chevron so Light, Parchment, and Night surfaces keep crisp contrast regardless of app theme.
+  4. **Tests & Visual Golden Verification ([shamela_text_highlighter_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_text_highlighter_test.dart), [shamela_reader_golden_test.dart](file:///d:/Projects/talib_ilm-main/test/golden/shamela_reader_golden_test.dart))**:
+     - Added highlighter tests for `(146/1)`/`(2/ 95)`/`17/8/1429هـ` and definite-article headings, added distinct `ValueKey`s + `connectivity_status` EventChannel mock in golden tests so open/closed hamesh states render deterministically, and visually inspected both light (`1.0x`) and dark (`1.5x`) golden PNGs.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter test --no-pub` (6 reader, golden & Shamela suites): **`64 / 64 passed`**.
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `flutter build apk --debug --no-pub`: built cleanly before commit.
+- **Open issues**:
+  - Programmatic checks across all `709,956` remote + `439` Minhaj + `15` local mutun pages plus golden visual checks confirm clean rendering; no automated check replaces human reading across all classical volumes. Release split APKs (`arm64`/`arm32`) remain on the pre-R82 build until rebuilt.
+
 ## Stage R85 — 100% 709,956-Page Line-by-Line Audit Polish (10 December 2026)
 - **Branch**: `ui/r85-shamela-full-709k-polish` (merged fast-forward to `main`) · **Tag**: `ui-r85-done`
 - **Full 709,956-Page Audit Findings & Final Fixes**:

@@ -174,6 +174,58 @@ void main() {
 
       expect(span.toPlainText(), contains(' ✤ '));
     });
+
+    testWidgets('Preserves volume/page citations (146/1), (2/ 95) and dates without turning / into ✤', (tester) async {
+      const citationText =
+          '(1) رواه البخاري (146/1) والشرح الممتع (2/ 95) بتاريخ 17/8/1429هـ.';
+
+      final palette = AppPalette.light;
+      final textTheme = AppTextTheme.fromPalette(palette);
+
+      final span = ShamelaTextHighlighter.buildSpans(
+        text: citationText,
+        palette: palette,
+        textTheme: textTheme,
+        fontFamily: 'Amiri',
+        fontSizeDelta: 0.0,
+      );
+
+      final plain = span.toPlainText();
+      expect(plain, contains('(146/1)'));
+      expect(plain, contains('(2/ 95)'));
+      expect(plain, contains('17/8/1429هـ'));
+      expect(plain.contains('✤'), isFalse);
+    });
+
+    testWidgets('Recognizes definite-article headings (الباب الأول / الفصل السادس / الأدلة العقلية)', (tester) async {
+      const headingText =
+          'الباب الأول: في العقيدة\nالفصل السادس: الإيمان بكتب الله تعالى\nالأدلة العقلية:\nهذا نص الشرح.';
+
+      final palette = AppPalette.light;
+      final textTheme = AppTextTheme.fromPalette(palette);
+
+      final root = ShamelaTextHighlighter.buildSpans(
+        text: headingText,
+        palette: palette,
+        textTheme: textTheme,
+        fontFamily: 'Amiri',
+        fontSizeDelta: 0.0,
+      );
+
+      final baseSize = textTheme.body.fontSize ?? 18.0;
+      bool hasBoldHeadingSpan(String target) {
+        return (root.children ?? const <InlineSpan>[]).whereType<TextSpan>().any(
+          (s) =>
+              (s.text ?? '').contains(target) &&
+              s.style?.fontWeight == FontWeight.bold &&
+              (s.style?.fontSize ?? 0) > baseSize,
+        );
+      }
+
+      expect(hasBoldHeadingSpan('الباب الأول'), isTrue);
+      expect(hasBoldHeadingSpan('الفصل السادس'), isTrue);
+      expect(hasBoldHeadingSpan('الأدلة العقلية'), isTrue);
+    });
   });
 }
 

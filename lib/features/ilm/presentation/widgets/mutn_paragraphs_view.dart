@@ -29,27 +29,13 @@ class MutnParagraphsView extends StatelessWidget {
   });
 
   List<String> _extractParagraphs(String raw) {
-    final lines = raw.split('\n');
-    final paragraphs = <String>[];
-    final buffer = StringBuffer();
+    final blocks = raw
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
 
-    for (final line in lines) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) {
-        if (buffer.isNotEmpty) {
-          paragraphs.add(buffer.toString().trim());
-          buffer.clear();
-        }
-      } else {
-        if (buffer.isNotEmpty) buffer.write(' ');
-        buffer.write(trimmed);
-      }
-    }
-    if (buffer.isNotEmpty) {
-      paragraphs.add(buffer.toString().trim());
-    }
-
-    return paragraphs.isNotEmpty ? paragraphs : [raw.trim()];
+    return blocks.isNotEmpty ? blocks : [raw.trim()];
   }
 
   @override
@@ -73,7 +59,7 @@ class MutnParagraphsView extends StatelessWidget {
             tokens: tokens,
             service: service,
           ),
-          const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
         ],
       ],
     );

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talib_ilm/features/ilm/data/models/shamela_models.dart';
@@ -10,6 +12,16 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'shamela_bookmarks': ['11266_1', '11266_5', '11266_10'],
     });
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+      (_) async => ['wifi'],
+    );
+    messenger.setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
   });
 
   group('Shamela Reader Golden Tests', () {
@@ -53,7 +65,8 @@ void main() {
       // 1. Collapsed in light mode
       await testGoldenWidget(
         tester: tester,
-        widget: const ShamelaPageContent(
+        widget: ShamelaPageContent(
+          key: const ValueKey('hamesh_closed_light'),
           page: samplePageWithHamesh,
           memorizationMode: false,
           fontFamily: 'Amiri',
@@ -69,7 +82,8 @@ void main() {
       // 2. Collapsed in dark mode
       await testGoldenWidget(
         tester: tester,
-        widget: const ShamelaPageContent(
+        widget: ShamelaPageContent(
+          key: const ValueKey('hamesh_closed_dark'),
           page: samplePageWithHamesh,
           memorizationMode: false,
           fontFamily: 'Amiri',
@@ -85,7 +99,8 @@ void main() {
       // 3. Open in light mode
       await testGoldenWidget(
         tester: tester,
-        widget: const ShamelaPageContent(
+        widget: ShamelaPageContent(
+          key: const ValueKey('hamesh_open_light'),
           page: samplePageWithHamesh,
           memorizationMode: false,
           fontFamily: 'Amiri',
@@ -101,7 +116,8 @@ void main() {
       // 4. Open in dark mode
       await testGoldenWidget(
         tester: tester,
-        widget: const ShamelaPageContent(
+        widget: ShamelaPageContent(
+          key: const ValueKey('hamesh_open_dark'),
           page: samplePageWithHamesh,
           memorizationMode: false,
           fontFamily: 'Amiri',

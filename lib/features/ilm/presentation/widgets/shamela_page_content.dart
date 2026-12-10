@@ -63,9 +63,14 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
     final palette = context.palette;
     final textTheme = context.text;
     final page = widget.page;
+    final isEffectiveDark = widget.surface.isEffectiveDark(palette.isDark);
+    final surfaceTokens = ReaderSurfaceColors.getTokens(
+      widget.surface,
+      isDark: isEffectiveDark,
+    );
     final accent = ReaderAccentColors.getTokens(
       widget.accentColor,
-      isDark: palette.isDark,
+      isDark: isEffectiveDark,
     );
 
     return Scrollbar(
@@ -181,7 +186,7 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
                       children: [
                         const SizedBox(height: AppSpace.xl),
                         Divider(
-                          color: palette.border,
+                          color: surfaceTokens.border,
                           height: 1,
                           thickness: 1,
                         ),
@@ -210,14 +215,14 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
                                         Icon(
                                           Icons.format_quote_rounded,
                                           size: AppIcon.sm,
-                                          color: palette.textMuted,
+                                          color: surfaceTokens.textMuted,
                                         ),
                                         const SizedBox(width: AppSpace.xs),
                                         Flexible(
                                           child: Text(
                                             'الهامش والحواشي',
                                             style: textTheme.caption.copyWith(
-                                              color: palette.textMuted,
+                                              color: surfaceTokens.textMuted,
                                               fontWeight: FontWeight.bold,
                                             ),
                                             overflow: TextOverflow.ellipsis,
@@ -232,7 +237,7 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
                                         ? Icons.keyboard_arrow_up_rounded
                                         : Icons.keyboard_arrow_down_rounded,
                                     size: AppIcon.md,
-                                    color: palette.textMuted,
+                                    color: surfaceTokens.textMuted,
                                   ),
                                 ],
                               ),
