@@ -1,3 +1,4 @@
+import '../../../../core/utils/arabic_digits.dart';
 import '../models/shamela_models.dart';
 
 /// Specialized parser for Maktaba Shamela web pages and HTML sanitization.
@@ -14,9 +15,9 @@ class ShamelaHtmlParser {
 
     // Check for printed page and volume
     int? partNum;
-    final partMatch = RegExp(r'الجزء\s*:?\s*(\d+)').firstMatch(html);
+    final partMatch = RegExp(r'الجزء\s*:?\s*([٠-٩0-9]+)').firstMatch(html);
     if (partMatch != null) {
-      partNum = int.tryParse(partMatch.group(1)!);
+      partNum = int.tryParse(toWesternDigits(partMatch.group(1)!));
     }
 
     // Extract active chapter title if available
@@ -149,18 +150,85 @@ class ShamelaHtmlParser {
     return candidate;
   }
 
-  /// Clean HTML tags, entities, brackets, and extra spaces
+  static String _stripHtmlChrome(String html) {
+    if (html.isEmpty) return html;
+    return html
+        .replaceAll(
+          RegExp(
+            r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'<button\b[^<]*(?:(?!<\/button>)<[^<]*)*<\/button>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r"""<a[^>]*class=["'][^"']*__cf_email__[^"']*["'][^>]*>.*?</a>""",
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r"""<a[^>]*href=["'][^"']*/cdn-cgi/l/email-protection[^"']*["'][^>]*>.*?</a>""",
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'//<!\[CDATA\[\s*\(function\(.*?\)\(\);\s*//\]\]>',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'/\* <\!\[CDATA\[ \*/.*?/\* \]\]> \*/',
+            caseSensitive: false,
+            dotAll: true,
+          ),
+          '',
+        );
+  }
+
+  /// Clean HTML tags, entities, brackets, and extra spaces into pure Arabic text.
   static String cleanHtml(String html) {
-    var text = sanitizeBookText(html)
+    var text = _stripHtmlChrome(html)
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n\n')
+        .replaceAll(RegExp(r'</(?:p|div|li|h[1-6])>', caseSensitive: false), '\n\n')
         .replaceAll(RegExp(r'<[^>]*>'), '');
     text = _decodeHtmlEntities(text);
-    text = text
-        .replaceAll(RegExp(r'[ \t]+'), ' ')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-        .trim();
-
     return sanitizeBookText(text);
   }
 
@@ -197,27 +265,11 @@ class ShamelaHtmlParser {
     return out;
   }
 
-  /// Sanitize book content and footnotes by stripping email protection artifacts
-  /// (e.g. Cloudflare [email&#160;protected], [email protected], etc.)
+  /// Sanitize book content and footnotes: strips web/OCR/Latin/weird-symbol artifacts
+  /// and normalizes all numerals to standard Arabic digits (0-9).
   static String sanitizeBookText(String text) {
     if (text.isEmpty) return text;
-    return text
-        .replaceAll(
-          RegExp(
-            r"""<a[^>]*class=["'][^"']*__cf_email__[^"']*["'][^>]*>.*?</a>""",
-            caseSensitive: false,
-            dotAll: true,
-          ),
-          '',
-        )
-        .replaceAll(
-          RegExp(
-            r"""<a[^>]*href=["'][^"']*/cdn-cgi/l/email-protection[^"']*["'][^>]*>.*?</a>""",
-            caseSensitive: false,
-            dotAll: true,
-          ),
-          '',
-        )
+    var out = _stripHtmlChrome(text)
         .replaceAll(
           RegExp(
             r'/cdn-cgi/l/email-protection#?[a-f0-9]*',
@@ -237,28 +289,23 @@ class ShamelaHtmlParser {
           '',
         )
         .replaceAll(
-          RegExp(
-            r'//<!\[CDATA\[\s*\(function\(.*?\)\(\);\s*//\]\]>',
-            caseSensitive: false,
-            dotAll: true,
-          ),
+          RegExp(r'https?://\S+|www\.\S+', caseSensitive: false),
           '',
         )
         .replaceAll(
-          RegExp(
-            r'/\* <\!\[CDATA\[ \*/.*?/\* \]\]> \*/',
-            caseSensitive: false,
-            dotAll: true,
-          ),
+          RegExp(r'\b\S+@\S+\.\S+\b'),
           '',
-        )
+        );
+
+    out = toWesternDigits(out)
+        .replaceAll(RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]+'), '')
         .replaceAll(
-          RegExp(
-            r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>',
-            caseSensitive: false,
-          ),
+          RegExp(r'[♣©™®§¶†‡■□▪▫●○◆◇★☆@#\$%\^&~|\\<>_=+`]+'),
           '',
         )
-        .trim();
+        .replaceAll(RegExp(r'\(\s*\)|\[\s*\]'), '');
+
+    final lines = out.split('\n').map((l) => l.replaceAll(RegExp(r'[ \t]+'), ' ').trim()).toList();
+    return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   }
 }

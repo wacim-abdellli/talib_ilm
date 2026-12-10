@@ -99,18 +99,30 @@ PAGE_OVERRIDES: dict[int, dict[str, str | None]] = {
 }
 
 PLACEHOLDER_RE = re.compile(r"(?:(?<=\s)|^)(?:ممم|سسس)(?=\s|$|[.,:؛،])")
+DIGIT_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+HINDI_RE = re.compile(r"[\u0660-\u0669\u06F0-\u06F9]")
+LATIN_RE = re.compile(r"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]")
+WEIRD_RE = re.compile(r"[♣©™®§¶†‡■□▪▫●○◆◇★☆@#$%^&~|\\<>_=+`]")
+
+
+def to_western_digits(text: str) -> str:
+    return text.translate(DIGIT_TRANS)
 
 
 def clean_typist_placeholders(text: str) -> str:
-    """Strip leftover typist table/layout markers ('ممم', 'سسس') cleanly."""
-    cleaned_lines = []
-    for line in text.splitlines():
-        line = PLACEHOLDER_RE.sub("", line)
-        line = re.sub(r"[ \t]+([:.,؛،])", r"\1", line)
-        line = re.sub(r"[ \t]{2,}", " ", line).strip()
-        if line:
-            cleaned_lines.append(line)
-    return "\n".join(cleaned_lines).strip()
+    """Strip leftover typist table/layout markers ('ممم', 'سسس') while keeping paragraph structure."""
+    paragraphs = []
+    for para in text.split("\n\n"):
+        cleaned_lines = []
+        for line in para.splitlines():
+            line = PLACEHOLDER_RE.sub("", line)
+            line = re.sub(r"[ \t]+([:.,؛،])", r"\1", line)
+            line = re.sub(r"[ \t]{2,}", " ", line).strip()
+            if line:
+                cleaned_lines.append(line)
+        if cleaned_lines:
+            paragraphs.append("\n".join(cleaned_lines))
+    return "\n\n".join(paragraphs).strip()
 
 
 def load_source_data() -> dict:
@@ -136,17 +148,21 @@ def html_to_clean_text(fragment: str) -> str:
     if not fragment:
         return ""
     s = re.sub(r"<br\s*/?>", "\n", fragment, flags=re.I)
-    s = re.sub(r"</(?:p|div|li|tr|h[1-6])>", "\n", s, flags=re.I)
+    s = re.sub(r"</(?:p|div|li|tr|h[1-6])>", "\n\n", s, flags=re.I)
     s = re.sub(r"<[^>]+>", "", s)
     s = html.unescape(s)
-    # Clean stray footnote back-links or control chars while preserving Arabic & punctuation
+    # Clean stray footnote back-links or control chars while preserving Arabic paragraph breaks
     s = s.replace("\u00a0", " ")
-    lines = []
-    for line in s.splitlines():
-        cleaned = re.sub(r"[ \t]+", " ", line).strip()
-        if cleaned:
-            lines.append(cleaned)
-    return "\n".join(lines).strip()
+    paragraphs = []
+    for para in re.split(r"\n{2,}", s):
+        lines = []
+        for line in para.splitlines():
+            cleaned = re.sub(r"[ \t]+", " ", line).strip()
+            if cleaned:
+                lines.append(cleaned)
+        if lines:
+            paragraphs.append("\n".join(lines))
+    return "\n\n".join(paragraphs).strip()
 
 
 def split_body_and_hamesh(raw_html: str) -> tuple[str, str | None]:
@@ -202,7 +218,7 @@ def extract_chapters(raw_pages: list[dict], source_index: list[dict], page_id_to
                 break
 
     return [
-        {"title": chapters_by_page[pnum], "pageNumber": pnum}
+        {"title": to_western_digits(chapters_by_page[pnum]), "pageNumber": pnum}
         for pnum in sorted(chapters_by_page)
     ]
 
@@ -227,7 +243,7 @@ def main() -> None:
     current_chapter = "مقدمة الكتاب"
     for seq_idx, p in enumerate(raw_pages, 1):
         if seq_idx in chapter_map:
-            current_chapter = chapter_map[seq_idx].lstrip("- ").strip()
+            current_chapter = to_western_digits(chapter_map[seq_idx].lstrip("- ").strip())
         if seq_idx in PAGE_OVERRIDES:
             content = PAGE_OVERRIDES[seq_idx]["content"] or ""
             hamesh = PAGE_OVERRIDES[seq_idx]["hamesh"]
@@ -236,6 +252,9 @@ def main() -> None:
             content = clean_typist_placeholders(content)
             if hamesh:
                 hamesh = clean_typist_placeholders(hamesh) or None
+        content = to_western_digits(WEIRD_RE.sub("", content)).strip()
+        if hamesh:
+            hamesh = to_western_digits(WEIRD_RE.sub("", hamesh)).strip() or None
         assert len(content.strip()) >= 100, (
             f"Page {seq_idx} unexpectedly short ({len(content.strip())} chars)!"
         )
@@ -243,8 +262,14 @@ def main() -> None:
         assert "accurate" not in lower_c and "the text on this page" not in lower_c, (
             f"OCR warning leaked into page {seq_idx}"
         )
-        assert not re.search(r"[A-Za-z]{3,}", content), (
-            f"Latin text leaked into page {seq_idx}"
+        assert not HINDI_RE.search(content) and not (hamesh and HINDI_RE.search(hamesh)), (
+            f"Hindi/Persian digits leaked into page {seq_idx}"
+        )
+        assert not LATIN_RE.search(content) and not (hamesh and LATIN_RE.search(hamesh)), (
+            f"Latin/French characters leaked into page {seq_idx}"
+        )
+        assert not WEIRD_RE.search(content) and not (hamesh and WEIRD_RE.search(hamesh)), (
+            f"Weird symbols leaked into page {seq_idx}"
         )
         for bad in ("ممم", "سسس", "قارئ آلي", "لم أحول", "34.61%"):
             assert bad not in content, f"Artifact {bad!r} leaked into page {seq_idx}"

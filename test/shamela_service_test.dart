@@ -146,7 +146,7 @@ void main() {
       expect(cleaned1.contains('email'), isFalse);
       expect(cleaned1.contains('protected'), isFalse);
       expect(cleaned1, contains('* اعتنى به: محمد المنصور'));
-      expect(cleaned1, contains('١٧/٨/١٤٢٩هـ - ١٩/٨/٢٠٠٨م'));
+      expect(cleaned1, contains('17/8/1429هـ - 19/8/2008م'));
 
       // 2. Raw HTML anchor from Cloudflare
       const htmlCase = '* اعتنى به: محمد المنصور <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="107d4f717c7d717e637f6562506971787f7f3e737f7d">[email&#160;protected]</a>';
@@ -158,10 +158,10 @@ void main() {
       final cleaned3 = ShamelaService.sanitizeBookText(simpleCase);
       expect(cleaned3, equals('للتواصل مع المحقق:'));
 
-      // 4. Preserves authentic Islamic classical footnotes untouched
+      // 4. Preserves authentic Islamic classical footnotes while normalizing numerals to 0-9
       const normalFootnote = '(١) أخرجه البخاري في كتاب الإيمان، باب أمور الإيمان (رقم ٩).';
       final cleaned4 = ShamelaService.sanitizeBookText(normalFootnote);
-      expect(cleaned4, equals(normalFootnote));
+      expect(cleaned4, equals('(1) أخرجه البخاري في كتاب الإيمان، باب أمور الإيمان (رقم 9).'));
     });
 
     test('Sullam level categorization contains books across all 3 scholarly levels', () {
@@ -217,19 +217,25 @@ void main() {
       expect(rootAqeedah.every((b) => b.parentBookId == null), isTrue);
     });
 
-    test('ShamelaHtmlParser handles nested divs, numeric HTML entities, and missing nass errors', () {
+    test('ShamelaHtmlParser handles nested divs, numeric HTML entities, pure Arabic filtering, and 0-9 numerals', () {
       const nestedHtml = '''
 <html><body>
 <div class="nass margin-top-10">
   <div class="inner-box"><p>باب في الإيمان &laquo;بالله&raquo; &times; &#1634;</p></div>
-  <p>نص بعد الديف الداخلي&#8207;، وشرط&#160;واضح.</p>
+  <p>نص بعد الديف الداخلي&#8207;، وشرط&#160;واضح ﴿آية ٢٨٥﴾ [البقرة: ٢٨٥] Hello Français éàç ♣©™.</p>
+  <button>تحميل الصفحة التالية</button>
 </div>
 </body></html>
 ''';
       final page = ShamelaHtmlParser.parsePageHtml(158, 1, nestedHtml);
       expect(page.content, contains('«بالله»'));
-      expect(page.content, contains('× ٢'));
+      expect(page.content, contains('× 2'));
+      expect(page.content, contains('﴿آية 285﴾ [البقرة: 285]'));
       expect(page.content, contains('نص بعد الديف الداخلي'));
+      expect(RegExp(r'[\u0660-\u0669\u06F0-\u06F9]').hasMatch(page.content), isFalse);
+      expect(RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]').hasMatch(page.content), isFalse);
+      expect(page.content.contains('تحميل الصفحة التالية'), isFalse);
+      expect(RegExp(r'[♣©™]').hasMatch(page.content), isFalse);
 
       expect(
         () => ShamelaHtmlParser.parsePageHtml(

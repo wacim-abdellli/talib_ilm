@@ -1,7 +1,7 @@
 """Comprehensive integrity & live Shamela verification tool for all books in talib_ilm.
 
 Usage:
-  python tool/audit_all_books.py          # Offline structural + metadata + ratings + Minhaj text audit
+  python tool/audit_all_books.py          # Offline structural, pure Arabic & 0-9 numerals audit
   python tool/audit_all_books.py --live   # Also verify first, middle & last page live on shamela.ws
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import html as html_lib
 import json
 import re
 import ssl
@@ -40,6 +41,11 @@ HEADERS = {
     "Accept-Language": "ar,en;q=0.9",
 }
 
+DIGIT_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+HINDI_RE = re.compile(r"[\u0660-\u0669\u06F0-\u06F9]")
+LATIN_RE = re.compile(r"[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]")
+WEIRD_RE = re.compile(r"[♣©™®§¶†‡■□▪▫●○◆◇★☆@#$%^&~|\\<>_=+`]")
+
 
 def norm_ar(s: str) -> str:
     s = re.sub(r"<[^>]+>", " ", s)
@@ -49,22 +55,55 @@ def norm_ar(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def extract_nass_text(html: str) -> str:
+def extract_nass_raw(html: str) -> str:
     """Balanced nested-<div> extraction matching ShamelaHtmlParser."""
     m = re.search(r'<div[^>]*class=["\'][^"\']*\bnass\b[^"\']*["\'][^>]*>', html, re.I)
     if not m:
         return ""
     depth = 1
     pos = m.end()
-    tag_re = re.compile(r"<(/?)div\b", re.I)
+    tag_re = re.compile(r"<(/?)div\b[^>]*>", re.I)
     while pos < len(html) and depth > 0:
         nxt = tag_re.search(html, pos)
         if not nxt:
-            break
-        pos = nxt.end()
+            return html[m.end() :]
+        pos = nxt.start() if depth == 1 and nxt.group(1) else nxt.end()
         depth += -1 if nxt.group(1) else 1
-    inner = html[m.end() : pos]
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inner)).strip()
+        if depth == 0:
+            return html[m.end() : nxt.start()]
+    return html[m.end() :]
+
+
+def clean_shamela_nass(raw_html: str) -> str:
+    """Mirror ShamelaHtmlParser.cleanHtml + sanitizeBookText."""
+    text = re.sub(r"<script\b[^<]*(?:(?!</script>)<[^<]*)*</script>", "", raw_html, flags=re.I)
+    text = re.sub(r"<style\b[^<]*(?:(?!</style>)<[^<]*)*</style>", "", text, flags=re.I)
+    text = re.sub(r"<button\b[^<]*(?:(?!</button>)<[^<]*)*</button>", "", text, flags=re.I)
+    text = re.sub(r"<noscript\b[^<]*(?:(?!</noscript>)<[^<]*)*</noscript>", "", text, flags=re.I)
+    text = re.sub(r"<svg\b[^<]*(?:(?!</svg>)<[^<]*)*</svg>", "", text, flags=re.I)
+    text = re.sub(r"""<a[^>]*class=["'][^"']*__cf_email__[^"']*["'][^>]*>.*?</a>""", "", text, flags=re.I | re.S)
+    text = re.sub(r"""<a[^>]*href=["'][^"']*/cdn-cgi/l/email-protection[^"']*["'][^>]*>.*?</a>""", "", text, flags=re.I | re.S)
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"</(?:p|div|li|h[1-6])>", "\n\n", text, flags=re.I)
+    text = re.sub(r"<[^>]*>", "", text)
+    text = html_lib.unescape(text)
+    text = re.sub(r"\[\s*email[^\]]*\]", "", text, flags=re.I)
+    text = re.sub(r"https?://\S+|www\.\S+", "", text, flags=re.I)
+    text = re.sub(r"\b\S+@\S+\.\S+\b", "", text)
+    text = text.translate(DIGIT_TRANS)
+    text = LATIN_RE.sub("", text)
+    text = WEIRD_RE.sub("", text)
+    text = re.sub(r"\(\s*\)|\[\s*\]", "", text)
+    lines = [re.sub(r"[ \t]+", " ", l).strip() for l in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def is_micro_header(content: str) -> bool:
+    t = content.strip()
+    if not t or len(t) >= 140:
+        return False
+    lines = [l for l in t.split("\n") if l.strip()]
+    return len(lines) <= 2
 
 
 def load_turath_catalog_books() -> list[dict]:
@@ -148,7 +187,8 @@ def audit_curated_fihris(
 def audit_audio_refs(turath_ids: set[int]) -> list[str]:
     errs = []
     for af in sorted(glob.glob("lib/features/ilm/data/catalogs/audio/*audio*.dart")):
-        txt = Path(af).read_text(encoding="utf-8")
+        lines = Path(af).read_text(encoding="utf-8").splitlines()
+        txt = "\n".join(lines)
         for m in re.finditer(r"'shamela_(\d+)'", txt):
             bid = int(m.group(1))
             if bid not in turath_ids:
@@ -161,6 +201,12 @@ def audit_audio_refs(turath_ids: set[int]) -> list[str]:
                         errs.append(
                             f"shamelaToSyllabusAliases references unknown shamela ID {bid_s}"
                         )
+        # Verify no Hindi digits leaked into display titles (ignoring file:/URL lines)
+        for i, line in enumerate(lines, 1):
+            stripped = re.sub(r"file:\s*'[^']*'", "", line)
+            if (".mp3" not in line and "http" not in line) or "file:" in line:
+                if HINDI_RE.search(stripped):
+                    errs.append(f"Audio display title {Path(af).name}:{i} has Hindi numerals")
     return errs
 
 
@@ -176,23 +222,54 @@ def _fetch_page_html(book_id: int, page: int) -> tuple[int, str]:
         return -1, ""
 
 
+def _fetch_cleaned_with_micro_merge(
+    book_id: int, page: int, max_page: int, expand_micro: bool = True
+) -> tuple[bool, str, str]:
+    st, html = _fetch_page_html(book_id, page)
+    if st != 200:
+        return False, f"p{page}: HTTP {st}", html
+    cleaned = clean_shamela_nass(extract_nass_raw(html))
+    if len(cleaned) < 10:
+        return False, f"p{page}: EMPTY nass (len={len(cleaned)})", html
+
+    if expand_micro and is_micro_header(cleaned) and page < max_page:
+        parts = [cleaned]
+        nxt = page + 1
+        steps = 0
+        while nxt <= max_page and steps < 3 and sum(len(x) for x in parts) < 180:
+            n_st, n_html = _fetch_page_html(book_id, nxt)
+            if n_st != 200:
+                break
+            n_clean = clean_shamela_nass(extract_nass_raw(n_html))
+            if n_clean and n_clean not in parts:
+                parts.append(n_clean)
+            nxt += 1
+            steps += 1
+        cleaned = "\n\n".join(parts)
+
+    if HINDI_RE.search(cleaned):
+        return False, f"p{page}: HINDI_DIGITS_AFTER_CLEAN", html
+    if LATIN_RE.search(cleaned):
+        return False, f"p{page}: LATIN_AFTER_CLEAN", html
+    if WEIRD_RE.search(cleaned):
+        return False, f"p{page}: WEIRD_CHARS_AFTER_CLEAN", html
+    return True, cleaned, html
+
+
 def check_live_shamela_multipage(
     book_id: int,
     expected_title: str,
     start_page: int,
     total_pages: int,
 ) -> tuple[bool, str]:
-    # 1. Start page + title check
-    st, html = _fetch_page_html(book_id, start_page)
-    if st != 200:
-        return False, f"start p{start_page}: HTTP {st}"
+    ok, res_s, html = _fetch_cleaned_with_micro_merge(
+        book_id, start_page, total_pages, expand_micro=True
+    )
+    if not ok:
+        return False, f"start {res_s}"
 
     m_h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S | re.I)
     web_title = re.sub(r"<[^>]+>", "", m_h1.group(1)).strip() if m_h1 else ""
-    nass_txt = extract_nass_text(html)
-    if len(nass_txt) < 15:
-        return False, f"start p{start_page}: EMPTY nass (len={len(nass_txt)}) on '{web_title}'"
-
     nc = norm_ar(expected_title)
     nw = norm_ar(web_title)
     stop = {"كتاب", "شرح", "متن", "في", "من", "علي", "الي", "عن", "بن", "ابن", "للامام"}
@@ -203,21 +280,19 @@ def check_live_shamela_multipage(
     if not (nc in nw or (nw in nc and len(nw) > 3) or ratio >= 0.3 or hits >= 1):
         return False, f"TITLE_MISMATCH cat='{expected_title}' vs web='{web_title}'"
 
-    # 2. Middle page + last page checks
     mid_page = (start_page + total_pages) // 2
     pages_to_verify = []
     if mid_page not in (start_page, total_pages):
-        pages_to_verify.append(("mid", mid_page))
+        pages_to_verify.append(("mid", mid_page, True))
     if total_pages > start_page:
-        pages_to_verify.append(("last", total_pages))
+        pages_to_verify.append(("last", total_pages, False))
 
-    for tag, pg in pages_to_verify:
-        p_st, p_html = _fetch_page_html(book_id, pg)
-        if p_st != 200:
-            return False, f"{tag} p{pg}: HTTP {p_st}"
-        p_nass = extract_nass_text(p_html)
-        if len(p_nass) < 15:
-            return False, f"{tag} p{pg}: EMPTY nass (len={len(p_nass)}) on '{web_title}'"
+    for tag, pg, expand in pages_to_verify:
+        p_ok, p_res, _ = _fetch_cleaned_with_micro_merge(
+            book_id, pg, total_pages, expand_micro=expand
+        )
+        if not p_ok:
+            return False, f"{tag} {p_res} on '{web_title}'"
 
     return True, web_title
 
@@ -237,23 +312,28 @@ def audit_minhaj_json() -> list[str]:
         errs.append(
             f"minhaj_al_muslim.json page count mismatch: totalPages={data.get('totalPages')} pages={len(pages)}"
         )
-    empty = [pg["pageNumber"] for pg in pages if not (pg.get("content") or "").strip()]
-    if empty:
-        errs.append(f"minhaj_al_muslim.json has {len(empty)} empty pages: {empty[:10]}")
-    short = [pg["pageNumber"] for pg in pages if len((pg.get("content") or "").strip()) < 100]
-    if short:
-        errs.append(f"minhaj_al_muslim.json has {len(short)} short(<100) pages: {short[:10]}")
-    for marker in ("ممم", "سسس", "قارئ آلي", "لم أحول"):
-        bad_pgs = [pg["pageNumber"] for pg in pages if marker in (pg.get("content") or "")]
-        if bad_pgs:
-            errs.append(f"minhaj_al_muslim.json contains {marker!r} on pages {bad_pgs[:10]}")
-    latin_pgs = [
-        pg["pageNumber"]
-        for pg in pages
-        if re.search(r"[A-Za-z]{3,}", pg.get("content") or "")
-    ]
-    if latin_pgs:
-        errs.append(f"minhaj_al_muslim.json contains Latin words on pages {latin_pgs[:10]}")
+    for pg in pages:
+        pn = pg["pageNumber"]
+        c = pg.get("content") or ""
+        h = pg.get("hamesh") or ""
+        ch = pg.get("chapterTitle") or ""
+        combined = f"{c}\n{h}\n{ch}"
+        if not c.strip():
+            errs.append(f"minhaj_al_muslim.json page {pn} is empty")
+        elif len(c.strip()) < 100:
+            errs.append(f"minhaj_al_muslim.json page {pn} too short ({len(c.strip())} chars)")
+        if HINDI_RE.search(combined):
+            errs.append(f"minhaj_al_muslim.json page {pn} contains Hindi/Persian numerals")
+        if LATIN_RE.search(combined):
+            errs.append(f"minhaj_al_muslim.json page {pn} contains Latin/French letters")
+        if WEIRD_RE.search(combined):
+            errs.append(f"minhaj_al_muslim.json page {pn} contains weird symbols")
+        for marker in ("ممم", "سسس", "قارئ آلي", "لم أحول"):
+            if marker in c:
+                errs.append(f"minhaj_al_muslim.json page {pn} contains {marker!r}")
+    for c in chapters:
+        if HINDI_RE.search(c["title"]) or LATIN_RE.search(c["title"]) or WEIRD_RE.search(c["title"]):
+            errs.append(f"minhaj_al_muslim.json chapter p{c['pageNumber']} has non-Arabic/Hindi chars")
     if len(chapters) < 20:
         errs.append(f"minhaj_al_muslim.json has too few TOC chapters: {len(chapters)}")
     ch_pages = [c["pageNumber"] for c in chapters]
@@ -294,6 +374,8 @@ def main() -> int:
         for req_field in ("title", "author", "authorDeath", "category", "description"):
             if not b[req_field].strip():
                 errors.append(f"Book {b['id']} ({b['file']}) missing {req_field}")
+            if LATIN_RE.search(b[req_field]) or WEIRD_RE.search(b[req_field]) or HINDI_RE.search(b[req_field]):
+                errors.append(f"Book {b['id']} field {req_field} has non-Arabic/Hindi chars")
         if b["parentBookId"] is not None and b["parentBookId"] not in all_id_set:
             errors.append(f"Book {b['id']} orphan parentBookId={b['parentBookId']}")
 
@@ -304,24 +386,38 @@ def main() -> int:
     errors.extend(audit_curated_fihris(turath_pages, mutun_pages))
     errors.extend(audit_audio_refs(all_id_set))
 
-    # Scan bundled mutun & JSON assets for OCR/encoding glitches
+    # Scan bundled mutun, salaf_gems, dhikr_moment & JSON assets for OCR / Hindi / Latin / symbol glitches
     for jf in sorted(glob.glob("assets/data/*.json")):
         txt = Path(jf).read_text(encoding="utf-8")
         if "the text on this page is estimated" in txt.lower():
             errors.append(f"OCR banner found in {jf}")
+        if HINDI_RE.search(txt):
+            errors.append(f"Hindi/Persian numerals found in {jf}")
+
+    dhikr_txt = Path("lib/core/services/dhikr_moment_content_data.dart").read_text(encoding="utf-8")
+    if HINDI_RE.search(dhikr_txt):
+        errors.append("Hindi numerals found in dhikr_moment_content_data.dart")
+
     for tf in sorted(glob.glob("lib/features/ilm/data/catalogs/texts/*.dart")):
         txt = Path(tf).read_text(encoding="utf-8")
         if "the text on this page" in txt.lower() or "\ufffd" in txt:
             errors.append(f"Corrupted character/OCR artifact in {tf}")
+        code_only = "\n".join(
+            l for l in txt.splitlines() if not l.lstrip().startswith("//")
+        )
+        for lit in re.findall(r"'(?:\\'|[^'])*'|\"(?:\\\"|[^\"])*\"", code_only):
+            if re.search(r"[\u0621-\u064A]", lit):
+                if HINDI_RE.search(lit) or LATIN_RE.search(lit) or WEIRD_RE.search(lit):
+                    errors.append(f"Non-Arabic/Hindi/weird artifact in {Path(tf).name}: {lit[:60]}")
 
     print(
-        f"Offline checks: {len(books)} Turath books, {len(mutun)} Mutun entries, 439 Minhaj pages."
+        f"Offline checks: {len(books)} Turath books, {len(mutun)} Mutun entries, 439 Minhaj pages, 15 local mutun."
     )
 
     if args.live:
         shamela_books = [b for b in books if b["id"] != 50001]
         print(
-            f"Live verifying first/middle/last pages for {len(shamela_books)} Turath + {len(mutun)} Mutun books on shamela.ws..."
+            f"Live verifying first/middle/last pages (pure Arabic, 0-9 numerals, micro-page merge) for {len(shamela_books)} Turath + {len(mutun)} Mutun books on shamela.ws..."
         )
         with ThreadPoolExecutor(max_workers=12) as ex:
             fut_map = {

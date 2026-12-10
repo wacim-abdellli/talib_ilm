@@ -1,3 +1,25 @@
+## Stage R84 — Pure Arabic Book Text, Normal Arabic Numerals (0–9) & Micro-Page Auto-Merge (10 December 2026)
+- **Branch**: `ui/r84-books-text-numerals-structure` (merged fast-forward to `main`) · **Tag**: `ui-r84-done`
+- **User Requirements Verified & Implemented**:
+  1. **Normal Arabic Numerals (`0-9`) Everywhere (`0` Hindi `٠-٩` / Persian `۰-۹` Digits)**:
+     - Updated [arabic_digits.dart](file:///d:/Projects/talib_ilm-main/lib/core/utils/arabic_digits.dart) (`toWesternDigits`) to normalize both Eastern Arabic (`٠-٩`) and Persian (`۰-۹`) digits.
+     - Rebuilt [minhaj_al_muslim.json](file:///d:/Projects/talib_ilm-main/assets/data/minhaj_al_muslim.json) via [build_minhaj_from_ketabonline.py](file:///d:/Projects/talib_ilm-main/tool/build_minhaj_from_ketabonline.py) converting all `16,509` Hindi digits across pages, ayah numbers, footnotes, and chapters to `0-9`, and restoring `\n\n` paragraph breaks for structured multi-paragraph layout.
+     - Converted all Hindi digits to `0-9` across [salaf_gems.json](file:///d:/Projects/talib_ilm-main/assets/data/salaf_gems.json) (`52`), [dhikr_moment_content_data.dart](file:///d:/Projects/talib_ilm-main/lib/core/services/dhikr_moment_content_data.dart) (`96`), and display titles in all 6 audio catalogs while preserving remote Archive.org MP3 filenames untouched.
+  2. **Pure Arabic Filtering Across All 256 Remote Shamela Books ([shamela_html_parser.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_html_parser.dart))**:
+     - Added `_stripHtmlChrome` (`<script>`, `<style>`, `<button>`, `<noscript>`, `<svg>`, Cloudflare email-protection anchors, CDATA) before tag stripping.
+     - Extended `sanitizeBookText` to convert all Hindi/Persian numerals to `0-9`, strip URLs, emails, English/French/Latin characters (explicitly excluding `×` `U+00D7` and `÷` `U+00F7`), and weird/corrupted symbols (`♣©™®...`), while preserving all Arabic script, tashkeel, `0-9`, and Arabic/Quranic punctuation (`﴿...﴾`).
+  3. **No Single-Line Divider Screens + Reader Continuation Advance ([shamela_models.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/models/shamela_models.dart), [shamela_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_service.dart), [shamela_download_manager.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/shamela_download_manager.dart), [shamela_reader_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/shamela_reader_page.dart), [mutn_digital_reader.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/mutn_digital_reader.dart))**:
+     - Added `mergedUntilPage` and `ShamelaService.isMicroHeaderPage()` so 1–2 line Shamela chapter/bab divider pages (`< 140` chars) automatically merge up to 3 continuation pages when read (`expandMicroPage: true`) while bulk downloads keep `expandMicroPage: false`. Updated Next-page controls to skip merged continuation spans and bumped SQLite DB `v4 -> v5` to purge old Hindi-digit cached `50001` rows.
+  4. **Upgraded Audit & Tests ([audit_all_books.py](file:///d:/Projects/talib_ilm-main/tool/audit_all_books.py), [shamela_service_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_service_test.dart), [shamela_remote_hardening_test.dart](file:///d:/Projects/talib_ilm-main/test/shamela_remote_hardening_test.dart), [maktaba_new_books_test.dart](file:///d:/Projects/talib_ilm-main/test/maktaba_new_books_test.dart))**.
+- **Verification**:
+  - `python tool/audit_all_books.py --live`: **`ALL BOOKS AUDIT PASSED: 0 errors!`** (`257` Turath books + `19` Mutun live start/mid/last on `shamela.ws` with pure-Arabic/0-9/micro-page checks + `439/439` Minhaj pages + `15/15` local mutun + `salaf_gems.json` + `dhikr_moment_content_data.dart` + audio display titles).
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter test --no-pub` (7 book/Shamela/Mutun suites): **`65 / 65 passed`**.
+  - `flutter build apk --debug --no-pub`: built cleanly before commit.
+- **Open issues**:
+  - Remote Shamela checks verify first, middle, and last pages (`3` pages per remote book) plus runtime sanitization for every fetched page rather than downloading all ~300k individual remote pages up front. Split release APKs (`arm64-v8a`/`armeabi-v7a`) need a follow-up build when ready to ship R82–R84 fixes.
+
 ## Stage R83 — Deep Multi-Page Books, Ratings, Fihris & Minhaj Audit Fix (10 December 2026)
 - **Branch**: `ui/r83-books-deep-audit-fix` (merged fast-forward to `main`) · **Tag**: `ui-r83-done`
 - **Defects Uncovered by Deep Audit & Fixed**:

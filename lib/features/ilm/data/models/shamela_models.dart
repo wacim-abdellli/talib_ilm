@@ -136,6 +136,7 @@ class ShamelaPage {
   final String content;
   final String? hamesh;
   final int? detectedTotalPages;
+  final int? mergedUntilPage;
 
   const ShamelaPage({
     required this.bookId,
@@ -145,6 +146,7 @@ class ShamelaPage {
     required this.content,
     this.hamesh,
     this.detectedTotalPages,
+    this.mergedUntilPage,
   });
 
   factory ShamelaPage.fromJson(Map<String, dynamic> json) {
@@ -156,6 +158,7 @@ class ShamelaPage {
       content: json['content'] as String? ?? '',
       hamesh: json['hamesh'] as String?,
       detectedTotalPages: json['detectedTotalPages'] as int?,
+      mergedUntilPage: json['mergedUntilPage'] as int?,
     );
   }
 
@@ -167,6 +170,7 @@ class ShamelaPage {
         'content': content,
         'hamesh': hamesh,
         if (detectedTotalPages != null) 'detectedTotalPages': detectedTotalPages,
+        if (mergedUntilPage != null) 'mergedUntilPage': mergedUntilPage,
       };
 }
 

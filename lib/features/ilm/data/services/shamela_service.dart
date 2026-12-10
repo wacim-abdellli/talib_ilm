@@ -156,7 +156,7 @@ class ShamelaService {
 
     _db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE $_tableNamePages (
@@ -221,6 +221,20 @@ class ShamelaService {
             );
           } catch (_) {}
         }
+        if (oldVersion < 5) {
+          try {
+            await db.delete(
+              _tableNamePages,
+              where: 'book_id = ?',
+              whereArgs: const [50001],
+            );
+            await db.delete(
+              _tableNameFihris,
+              where: 'book_id = ?',
+              whereArgs: const [50001],
+            );
+          } catch (_) {}
+        }
       },
     );
 
@@ -249,15 +263,105 @@ class ShamelaService {
   static ShamelaBook? getParentBook(int parentId) =>
       TurathCatalog.getParentBook(parentId);
 
-  /// Fetch single page content from local cache or stream from shamela.ws
+  /// Returns true when a Shamela page holds only a 1-2 line short chapter/bab header
+  /// (< 140 chars) that benefits from seamlessly merging the following continuation pages.
+  static bool isMicroHeaderPage(String content) {
+    final trimmed = content.trim();
+    if (trimmed.isEmpty || trimmed.length >= 140) return false;
+    final lines = trimmed
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .length;
+    return lines <= 2;
+  }
+
+  static int? _catalogTotalPages(int bookId) {
+    for (final book in curatedClassics) {
+      if (book.id == bookId) return book.totalPages;
+    }
+    return null;
+  }
+
+  /// Fetch single page content (optionally merging trailing micro-header pages
+  /// from Shamela so readers never land on bare 1-line chapter divider screens).
   static Future<ShamelaPage> fetchPage({
+    required int bookId,
+    required int pageNumber,
+    bool expandMicroPage = true,
+  }) async {
+    final first = await _fetchSinglePage(
+      bookId: bookId,
+      pageNumber: pageNumber,
+    );
+    if (!expandMicroPage ||
+        _bundledBookAssets.containsKey(bookId) ||
+        !isMicroHeaderPage(first.content)) {
+      return first;
+    }
+
+    int maxPage = first.detectedTotalPages ??
+        _knownTotalPages[bookId] ??
+        _catalogTotalPages(bookId) ??
+        pageNumber;
+    if (maxPage <= pageNumber) return first;
+
+    final buffer = StringBuffer(first.content.trim());
+    final hameshParts = <String>[
+      if (first.hamesh != null && first.hamesh!.trim().isNotEmpty)
+        first.hamesh!.trim(),
+    ];
+    String? chapterTitle = first.chapterTitle;
+    int? detectedTotal = first.detectedTotalPages;
+    int lastMerged = pageNumber;
+    int mergedCount = 0;
+
+    for (var next = pageNumber + 1;
+        next <= maxPage && mergedCount < 3 && buffer.length < 180;
+        next++) {
+      try {
+        final extra = await _fetchSinglePage(bookId: bookId, pageNumber: next);
+        final extraContent = extra.content.trim();
+        if (extraContent.isNotEmpty && extraContent != buffer.toString()) {
+          buffer.write('\n\n');
+          buffer.write(extraContent);
+        }
+        if (extra.hamesh != null && extra.hamesh!.trim().isNotEmpty) {
+          hameshParts.add(extra.hamesh!.trim());
+        }
+        chapterTitle ??= extra.chapterTitle;
+        if (extra.detectedTotalPages != null && extra.detectedTotalPages! > 0) {
+          detectedTotal = extra.detectedTotalPages;
+          maxPage = extra.detectedTotalPages!;
+        }
+        lastMerged = next;
+        mergedCount++;
+      } catch (_) {
+        break;
+      }
+    }
+
+    if (lastMerged <= pageNumber) return first;
+
+    return ShamelaPage(
+      bookId: first.bookId,
+      pageNumber: first.pageNumber,
+      partNumber: first.partNumber,
+      chapterTitle: chapterTitle,
+      content: buffer.toString(),
+      hamesh: hameshParts.isNotEmpty ? hameshParts.join('\n') : null,
+      detectedTotalPages: detectedTotal,
+      mergedUntilPage: lastMerged,
+    );
+  }
+
+  static Future<ShamelaPage> _fetchSinglePage({
     required int bookId,
     required int pageNumber,
   }) async {
     await _ensureCatalogCacheMigratedV4();
     final db = await _getDatabase();
 
-    // 1. Check local cache (bypass stale empty or corrupted OCR bundled rows)
+    // 1. Check local cache (bypass stale empty, Hindi-digit bundled, or corrupted OCR rows)
     final localRows = await db.query(
       _tableNamePages,
       where: 'book_id = ? AND page_num = ?',
@@ -268,13 +372,17 @@ class ShamelaService {
     if (localRows.isNotEmpty) {
       final row = localRows.first;
       final rawContent = row['content'] as String;
+      final hasHindiInBundled = _bundledBookAssets.containsKey(bookId) &&
+          RegExp(r'[\u0660-\u0669\u06F0-\u06F9]').hasMatch(rawContent);
       final isStaleBundled = _bundledBookAssets.containsKey(bookId) &&
           (rawContent.trim().isEmpty ||
               ShamelaHtmlParser.isCorruptedOcrText(rawContent) ||
               rawContent.contains('ممم') ||
-              rawContent.contains('لم أحول هذه الصفحة'));
+              rawContent.contains('لم أحول هذه الصفحة') ||
+              hasHindiInBundled);
       if (!isStaleBundled) {
         final rawHamesh = row['hamesh'] as String?;
+        final rawChapter = row['chapter_title'] as String?;
         final detected = row['detected_total_pages'] as int?;
         if (detected != null && detected > 0) {
           _knownTotalPages[bookId] = detected;
@@ -283,7 +391,8 @@ class ShamelaService {
           bookId: bookId,
           pageNumber: pageNumber,
           partNumber: row['part_num'] as int?,
-          chapterTitle: row['chapter_title'] as String?,
+          chapterTitle:
+              rawChapter != null ? sanitizeBookText(rawChapter) : null,
           content: sanitizeBookText(rawContent),
           hamesh: rawHamesh != null ? sanitizeBookText(rawHamesh) : null,
           detectedTotalPages: detected ?? _knownTotalPages[bookId],
@@ -305,11 +414,13 @@ class ShamelaService {
         );
 
         if (pageMap != null) {
+          final rawChapter = pageMap['chapterTitle'] as String?;
           final parsed = ShamelaPage(
             bookId: bookId,
             pageNumber: pageNumber,
             partNumber: null,
-            chapterTitle: pageMap['chapterTitle'] as String?,
+            chapterTitle:
+                rawChapter != null ? sanitizeBookText(rawChapter) : null,
             content: sanitizeBookText(pageMap['content'] as String? ?? ''),
             hamesh: pageMap['hamesh'] != null
                 ? sanitizeBookText(pageMap['hamesh'] as String)
@@ -338,18 +449,31 @@ class ShamelaService {
     }
 
     // 3. Fetch over network
-    final parsed = await ShamelaRemoteFetcher.fetchRemotePage(
+    final rawParsed = await ShamelaRemoteFetcher.fetchRemotePage(
       bookId: bookId,
       pageNumber: pageNumber,
     );
     OfflineConnectivityService().reportOnline();
+
+    final parsed = ShamelaPage(
+      bookId: rawParsed.bookId,
+      pageNumber: rawParsed.pageNumber,
+      partNumber: rawParsed.partNumber,
+      chapterTitle: rawParsed.chapterTitle != null
+          ? sanitizeBookText(rawParsed.chapterTitle!)
+          : null,
+      content: sanitizeBookText(rawParsed.content),
+      hamesh:
+          rawParsed.hamesh != null ? sanitizeBookText(rawParsed.hamesh!) : null,
+      detectedTotalPages: rawParsed.detectedTotalPages,
+    );
 
     // Save discovered total pages if parsed from page navigation
     if (parsed.detectedTotalPages != null && parsed.detectedTotalPages! > 0) {
       unawaited(saveDiscoveredTotalPages(bookId, parsed.detectedTotalPages!));
     }
 
-    // 3. Save to local cache
+    // Save to local cache
     await db.insert(
       _tableNamePages,
       {

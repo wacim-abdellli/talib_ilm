@@ -101,16 +101,26 @@ void main() {
       expect(jsonMap['author'], contains('أبو بكر جابر الجزائري'));
       expect(jsonMap['totalPages'], 439);
 
+      final hindiOrPersian = RegExp(r'[\u0660-\u0669\u06F0-\u06F9]');
+      final latinOrFrench = RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]');
+      final weirdSymbols = RegExp(r'[♣©™®§¶†‡■□▪▫●○◆◇★☆@#\$%\^&~|\\<>_=+`]');
+
       final pages = jsonMap['pages'] as List<dynamic>;
       expect(pages.length, 439);
       for (final p in pages) {
         final content = (p['content'] as String?) ?? '';
+        final hamesh = (p['hamesh'] as String?) ?? '';
+        final ch = (p['chapterTitle'] as String?) ?? '';
+        final combined = '$content\n$hamesh\n$ch';
         expect(content.trim().isNotEmpty, isTrue, reason: 'Page ${p['pageNumber']} must not be empty');
         expect(content.length, greaterThanOrEqualTo(100), reason: 'Page ${p['pageNumber']} must not be truncated');
         expect(content.contains('ممم'), isFalse);
         expect(content.contains('سسس'), isFalse);
         expect(content.contains('قارئ آلي'), isFalse);
         expect(content.contains('لم أحول'), isFalse);
+        expect(hindiOrPersian.hasMatch(combined), isFalse, reason: 'Page ${p['pageNumber']} must use 0-9 numerals only');
+        expect(latinOrFrench.hasMatch(combined), isFalse, reason: 'Page ${p['pageNumber']} must contain Arabic only');
+        expect(weirdSymbols.hasMatch(combined), isFalse, reason: 'Page ${p['pageNumber']} must have no weird symbols');
       }
 
       // Page 7 starts Iman bil-Lah (replaces corrupted OCR page 6)

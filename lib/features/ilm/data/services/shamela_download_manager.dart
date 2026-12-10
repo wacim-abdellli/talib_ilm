@@ -233,7 +233,11 @@ class ShamelaDownloadManager {
         try {
           final firstPage = mockPageFetcher != null
               ? await mockPageFetcher!(bookId: book.id, pageNumber: 1)
-              : await ShamelaService.fetchPage(bookId: book.id, pageNumber: 1);
+              : await ShamelaService.fetchPage(
+                  bookId: book.id,
+                  pageNumber: 1,
+                  expandMicroPage: false,
+                );
           total = firstPage.detectedTotalPages ?? book.totalPages;
           if (total > 0) {
             await ShamelaService.saveDiscoveredTotalPages(book.id, total);
@@ -287,7 +291,11 @@ class ShamelaDownloadManager {
         try {
           final page = mockPageFetcher != null
               ? await mockPageFetcher!(bookId: book.id, pageNumber: p)
-              : await ShamelaService.fetchPage(bookId: book.id, pageNumber: p);
+              : await ShamelaService.fetchPage(
+                  bookId: book.id,
+                  pageNumber: p,
+                  expandMicroPage: false,
+                );
           if (page.content.trim().isEmpty) {
             failedPages.add(p);
           } else {

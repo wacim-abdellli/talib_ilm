@@ -431,5 +431,47 @@ void main() {
       expect(cachedRows[0]['title'], equals('المقدمة العامة'));
       expect(cachedRows[1]['title'], equals('الفصل الأول: في التوحيد'));
     });
+
+    test('Micro-header Shamela pages auto-merge continuation pages for reading while keeping raw download fetching single-page', () async {
+      final testClient = TestStreamingHttpClient((request) async {
+        final path = request.url.path;
+        String html;
+        if (path.endsWith('/book/8888/1')) {
+          html = '<html><body>'
+              '<a href="/book/8888/3">&gt;&gt;</a>'
+              '<div class="nass"><p>١ - كِتَابُ الطَّهَارَةِ</p></div>'
+              '</body></html>';
+        } else if (path.endsWith('/book/8888/2')) {
+          html = '<html><body>'
+              '<a href="/book/8888/3">&gt;&gt;</a>'
+              '<div class="nass"><p>بَابُ مَا يَقُولُ عِنْدَ دُخُولِ الْخَلَاءِ</p></div>'
+              '</body></html>';
+        } else {
+          html = '<html><body>'
+              '<a href="/book/8888/3">&gt;&gt;</a>'
+              '<div class="nass"><p>١ - حَدَّثَنَا عَبْدُ اللَّهِ قَالَ: كَانَ النَّبِيُّ ﷺ إِذَا دَخَلَ الْخَلَاءَ قَالَ اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ. رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ وَأَهْلُ السُّنَنِ.</p></div>'
+              '</body></html>';
+        }
+        final b = utf8.encode(html);
+        return http.StreamedResponse(Stream.value(b), 200, contentLength: b.length);
+      });
+
+      ShamelaService.setHttpClient(testClient);
+
+      final expanded = await ShamelaService.fetchPage(bookId: 8888, pageNumber: 1);
+      expect(expanded.mergedUntilPage, equals(3));
+      expect(expanded.content, contains('1 - كِتَابُ الطَّهَارَةِ'));
+      expect(expanded.content, contains('بَابُ مَا يَقُولُ عِنْدَ دُخُولِ الْخَلَاءِ'));
+      expect(expanded.content, contains('اللَّهُمَّ إِنِّي أَعُوذُ بِكَ'));
+      expect(RegExp(r'[\u0660-\u0669]').hasMatch(expanded.content), isFalse);
+
+      final rawSingle = await ShamelaService.fetchPage(
+        bookId: 8888,
+        pageNumber: 1,
+        expandMicroPage: false,
+      );
+      expect(rawSingle.mergedUntilPage, isNull);
+      expect(rawSingle.content, equals('1 - كِتَابُ الطَّهَارَةِ'));
+    });
   });
 }

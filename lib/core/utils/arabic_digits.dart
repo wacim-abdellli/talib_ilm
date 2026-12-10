@@ -1,12 +1,14 @@
 /// Formats numbers using standard Western numerals (1, 2, 3) per app guidelines.
 String toArabicDigits(int number) => number.toString();
 
-/// Converts any Eastern Arabic (Indic) numerals (٠-٩) in a string to Western Arabic numerals (0-9).
+/// Converts any Eastern Arabic-Indic (٠-٩) or Persian (۰-۹) numerals to normal Arabic numerals (0-9).
 String toWesternDigits(String input) {
   const indic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
   var result = input;
-  for (var i = 0; i < indic.length; i++) {
+  for (var i = 0; i < 10; i++) {
     result = result.replaceAll(indic[i], i.toString());
+    result = result.replaceAll(persian[i], i.toString());
   }
   return result;
 }

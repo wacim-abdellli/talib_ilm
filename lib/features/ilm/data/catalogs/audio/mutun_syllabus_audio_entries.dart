@@ -458,9 +458,9 @@ class MutunSyllabusAudioEntries {
           chapters: BookAudioChapter.fromTitles(
             baseUrl: 'https://archive.org/download/Sharh_Kasidat_Ounwan_Hekam',
             titles: const [
-              'المجلس الأول: الأبيات ١ - ١٩',
-              'المجلس الثاني: الأبيات ٢٠ - ٤١',
-              'المجلس الثالث: الأبيات ٤٢ - ٦٣',
+              'المجلس الأول: الأبيات 1 - 19',
+              'المجلس الثاني: الأبيات 20 - 41',
+              'المجلس الثالث: الأبيات 42 - 63',
             ],
             padWidth: 2,
           ),
