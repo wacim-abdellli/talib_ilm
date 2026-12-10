@@ -266,6 +266,23 @@ void main() {
       expect(cleanedFiller.contains('. . . .'), isFalse);
       expect(cleanedFiller.contains('###'), isFalse);
       expect(RegExp(r'(?:(?<=\s)|^)ممم(?=\s|$)').hasMatch(cleanedFiller), isFalse);
+
+      // Strips plain-text Shamela UI button labels, fixes stray space before punctuation
+      // without breaking '...' poetic breaks, and normalizes empty hamesh to null.
+      const strayPunctuationSample =
+          'قال تعالى [البقرة: ٢٨٥] Hello ♣.\n'
+          'شطر أول ... شطر ثان\n'
+          'تحميل الصفحة التالية\nنسخ الفقرة ورابطها';
+      final cleanedPunct = ShamelaHtmlParser.sanitizeBookText(strayPunctuationSample);
+      expect(cleanedPunct, contains('[البقرة: 285].'));
+      expect(cleanedPunct, contains('شطر أول ... شطر ثان'));
+      expect(cleanedPunct.contains('تحميل الصفحة التالية'), isFalse);
+      expect(cleanedPunct.contains('نسخ الفقرة ورابطها'), isFalse);
+
+      const emptyHameshHtml =
+          '<html><body><div class="nass"><p>متن صحيح.</p><hr><p class="hamesh">   </p></div></body></html>';
+      final parsedEmptyHamesh = ShamelaHtmlParser.parsePageHtml(158, 2, emptyHameshHtml);
+      expect(parsedEmptyHamesh.hamesh, isNull);
     });
 
     test('All TurathCatalog books have valid Sullam levels (1..3) and curated fihris do not shrink totalPages', () async {

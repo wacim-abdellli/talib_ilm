@@ -392,14 +392,21 @@ class ShamelaService {
         if (detected != null && detected > 0) {
           _knownTotalPages[bookId] = detected;
         }
+        final sanitizedChapter =
+            rawChapter != null ? sanitizeBookText(rawChapter) : null;
+        final sanitizedHamesh =
+            rawHamesh != null ? sanitizeBookText(rawHamesh) : null;
         return ShamelaPage(
           bookId: bookId,
           pageNumber: pageNumber,
           partNumber: row['part_num'] as int?,
-          chapterTitle:
-              rawChapter != null ? sanitizeBookText(rawChapter) : null,
+          chapterTitle: (sanitizedChapter != null && sanitizedChapter.isNotEmpty)
+              ? sanitizedChapter
+              : null,
           content: sanitizeBookText(rawContent),
-          hamesh: rawHamesh != null ? sanitizeBookText(rawHamesh) : null,
+          hamesh: (sanitizedHamesh != null && sanitizedHamesh.isNotEmpty)
+              ? sanitizedHamesh
+              : null,
           detectedTotalPages: detected ?? _knownTotalPages[bookId],
         );
       }
@@ -420,15 +427,22 @@ class ShamelaService {
 
         if (pageMap != null) {
           final rawChapter = pageMap['chapterTitle'] as String?;
+          final sanitizedChapter =
+              rawChapter != null ? sanitizeBookText(rawChapter) : null;
+          final rawHamesh = pageMap['hamesh'] as String?;
+          final sanitizedHamesh =
+              rawHamesh != null ? sanitizeBookText(rawHamesh) : null;
           final parsed = ShamelaPage(
             bookId: bookId,
             pageNumber: pageNumber,
             partNumber: null,
             chapterTitle:
-                rawChapter != null ? sanitizeBookText(rawChapter) : null,
+                (sanitizedChapter != null && sanitizedChapter.isNotEmpty)
+                    ? sanitizedChapter
+                    : null,
             content: sanitizeBookText(pageMap['content'] as String? ?? ''),
-            hamesh: pageMap['hamesh'] != null
-                ? sanitizeBookText(pageMap['hamesh'] as String)
+            hamesh: (sanitizedHamesh != null && sanitizedHamesh.isNotEmpty)
+                ? sanitizedHamesh
                 : null,
             detectedTotalPages: totalP,
           );
@@ -460,16 +474,22 @@ class ShamelaService {
     );
     OfflineConnectivityService().reportOnline();
 
+    final sanitizedChapter = rawParsed.chapterTitle != null
+        ? sanitizeBookText(rawParsed.chapterTitle!)
+        : null;
+    final sanitizedHamesh =
+        rawParsed.hamesh != null ? sanitizeBookText(rawParsed.hamesh!) : null;
     final parsed = ShamelaPage(
       bookId: rawParsed.bookId,
       pageNumber: rawParsed.pageNumber,
       partNumber: rawParsed.partNumber,
-      chapterTitle: rawParsed.chapterTitle != null
-          ? sanitizeBookText(rawParsed.chapterTitle!)
+      chapterTitle: (sanitizedChapter != null && sanitizedChapter.isNotEmpty)
+          ? sanitizedChapter
           : null,
       content: sanitizeBookText(rawParsed.content),
-      hamesh:
-          rawParsed.hamesh != null ? sanitizeBookText(rawParsed.hamesh!) : null,
+      hamesh: (sanitizedHamesh != null && sanitizedHamesh.isNotEmpty)
+          ? sanitizedHamesh
+          : null,
       detectedTotalPages: rawParsed.detectedTotalPages,
     );
 

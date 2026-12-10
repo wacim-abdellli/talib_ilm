@@ -6,6 +6,7 @@ import '../../../../app/theme/app_ui.dart';
 /// for classical Islamic books, mutun, hadith collections, and commentaries.
 class ShamelaTextHighlighter {
   static const String _arLetters = r'[ء-يآأإؤئىة\u0640-\u065F\u0670\u0671]';
+  static const String _d = r'[\u064B-\u065F\u0670]*';
 
   // ── 1. Quranic Verses & Divine Speech (﴿...﴾, {...}, Basmalah, قال تعالى:) ──
   static const String _divinePattern =
@@ -40,9 +41,17 @@ class ShamelaTextHighlighter {
       r')))';
 
   // ── 3. Prominent Line Headings (باب / فصل / كتاب / مسألة / الأدلة) ──
-  // Note: Negative lookahead ensures poetic verses with breaks (...) are never treated as headings
+  // Note: Partial-tashkeel tolerant with strict word boundary; negative lookahead
+  // ensures poetic verses with breaks (...) are never treated as headings.
   static const String _headingsPattern =
-      r'(?:(?:^|\n)\s*(?:(?:ال)?(?:بَابُ?|باب|فَصْلٌ?|فصل|كِتَابُ?|كتاب|مَسْأَلَةٌ?|مسألة|فَرْعٌ?|فرع|فَائِدَةٌ?|فائدة|تَنْبِيهٌ?|تنبيه|خَاتِمَةٌ?|خاتمة|مُقَدِّمَةٌ?|مقدمة|تَتِمَّةٌ?|تتمة|أَصْلٌ?|أصل|قَاعِدَةٌ?|قاعدة|ضَابِطٌ?|ضابط|مَبْحَثٌ?|مبحث|مَطْلَبٌ?|مطلب)|الأَدِلَّةُ?\s+(?:النَّقْلِيَّةُ?|العَقْلِيَّةُ?)|الأدلة\s+(?:النقلية|العقلية))(?![^\n\r]*(?:\.{3,}|…|[·•]{2,}|\*{3,}))[^\n\r]{0,90}(?=\n|$))';
+      '(?:(?:^|\\n)\\s*(?:(?:ا$_dل$_d)?(?:'
+      'ب$_dا$_dب|ف$_dص$_dل|ك$_dت$_dا$_dب|م$_dس$_dأ$_dل$_dة|'
+      'ف$_dر$_dع|ف$_dا$_dئ$_dد$_dة|ت$_dن$_dب$_dي$_dه|'
+      'خ$_dا$_dت$_dم$_dة|م$_dق$_dد$_dم$_dة|ت$_dت$_dم$_dة|'
+      'أ$_dص$_dل|ق$_dا$_dع$_dد$_dة|ض$_dا$_dب$_dط|'
+      'م$_dب$_dح$_dث|م$_dط$_dل$_dب'
+      ')$_d|ا$_dل$_dأ$_dد$_dل$_dة$_d\\s+ا$_dل$_d(?:ن$_dق$_dل$_dي$_dة|ع$_dق$_dل$_dي$_dة)$_d)'
+      r'(?=\s|:|$)(?![^\n\r]*(?:\.{3,}|…|[·•]{2,}|\*{3,}))[^\n\r]{0,90}(?=\n|$))';
 
   // ── 4. Bracketed Section Titles / Chapter Headers [...] ──
   static const String _bracketedPattern = r'(\[[^\]\r\n]+\])';
@@ -129,8 +138,9 @@ class ShamelaTextHighlighter {
       r'(?:(?:^|\n)\s*[٠-٩0-9]+[\s\-–.:]+)'
       ')';
 
-  // ── 10. Poetic Breaks (..., …, ···, //, ***) without matching (146/1) or dates ──
-  static const String _poeticPattern = r'(\s*(?:\.{3,}|…|[·•]{2,}|(?:\s+/\s+)|/{2,3}|\*{3,})\s*)';
+  // ── 10. Poetic Breaks (..., …, ···, //, ***) without matching (146/1), (2 / 95), or dates ──
+  static const String _poeticPattern =
+      r'((?:\s*(?:\.{3,}|…|[·•]{2,}|/{2,3}|\*{3,})\s*)|(?:(?<![0-9٠-٩\s])[ \t]+/[ \t]+(?![ \t]*[0-9٠-٩])))';
 
   // ── 11. Footnote Markers ──
   static const String _footnotesPattern =
@@ -155,7 +165,8 @@ class ShamelaTextHighlighter {
     final isEffectiveDark = surface.isEffectiveDark(palette.isDark);
     final surfaceTokens = ReaderSurfaceColors.getTokens(surface, isDark: isEffectiveDark);
     final accent = ReaderAccentColors.getTokens(accentColor, isDark: isEffectiveDark);
-    final baseFontSize = (textTheme.body.fontSize ?? 18.0) + fontSizeDelta;
+    final baseFontSize =
+        ((textTheme.body.fontSize ?? 18.0) + fontSizeDelta).clamp(12.0, 48.0).toDouble();
     final baseStyle = textTheme.body.copyWith(
       fontFamily: fontFamily,
       fontSize: baseFontSize,

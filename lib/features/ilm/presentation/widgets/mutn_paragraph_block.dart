@@ -58,6 +58,8 @@ class MutnParagraphBlock extends StatelessWidget {
                     fontFamily: fontFamily,
                     fontSizeDelta: fontSizeDelta,
                     lineHeight: lineHeight,
+                    accentColor: accentColor,
+                    surface: surface,
                   )
                 : Text.rich(
                     ShamelaTextHighlighter.buildSpans(

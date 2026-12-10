@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_ui.dart';
 import 'shamela_text_highlighter.dart';
 
 /// Interactive self-testing and memorization view for students of Islamic mutun.
@@ -11,6 +11,8 @@ class MutnMemorizationView extends StatefulWidget {
   final String fontFamily;
   final double fontSizeDelta;
   final double lineHeight;
+  final ShamelaAccentColor accentColor;
+  final ShamelaReaderSurface surface;
 
   const MutnMemorizationView({
     super.key,
@@ -18,6 +20,8 @@ class MutnMemorizationView extends StatefulWidget {
     required this.fontFamily,
     required this.fontSizeDelta,
     required this.lineHeight,
+    this.accentColor = ShamelaAccentColor.emerald,
+    this.surface = ShamelaReaderSurface.normal,
   });
 
   @override
@@ -69,6 +73,15 @@ class _MutnMemorizationViewState extends State<MutnMemorizationView> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
+    final isEffectiveDark = widget.surface.isEffectiveDark(palette.isDark);
+    final surfaceTokens = ReaderSurfaceColors.getTokens(
+      widget.surface,
+      isDark: isEffectiveDark,
+    );
+    final accent = ReaderAccentColors.getTokens(
+      widget.accentColor,
+      isDark: isEffectiveDark,
+    );
     final list = _paragraphs;
 
     return Column(
@@ -81,37 +94,55 @@ class _MutnMemorizationViewState extends State<MutnMemorizationView> {
             vertical: AppSpace.xs,
           ),
           decoration: BoxDecoration(
-            color: palette.surfaceRaised,
+            color: surfaceTokens.surfaceRaised,
             borderRadius: AppRadius.smRadius,
-            border: Border.all(color: palette.border, width: 1),
+            border: Border.all(color: surfaceTokens.border, width: 1),
           ),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpace.xs,
+            runSpacing: AppSpace.xxs,
             children: [
-              Icon(
-                Icons.touch_app_outlined,
-                size: AppIcon.sm,
-                color: palette.gold,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.touch_app_outlined,
+                    size: AppIcon.sm,
+                    color: accent.primary,
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Flexible(
+                    child: Text(
+                      'اضغط على أي فقرة لكشفها أو إخفائها لاختبار حفظك',
+                      style: textTheme.caption.copyWith(
+                        color: surfaceTokens.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpace.xs),
-              Expanded(
-                child: Text(
-                  'اضغط على أي فقرة لكشفها أو إخفائها لاختبار حفظك',
-                  style: textTheme.caption.copyWith(color: palette.textMuted),
-                ),
-              ),
-              TextButton(
-                onPressed: _revealAll,
-                child: Text(
-                  'كشف الكل',
-                  style: textTheme.caption.copyWith(color: palette.primary),
-                ),
-              ),
-              TextButton(
-                onPressed: _hideAll,
-                child: Text(
-                  'إخفاء الكل',
-                  style: textTheme.caption.copyWith(color: palette.textMuted),
-                ),
+              Wrap(
+                spacing: AppSpace.xs,
+                children: [
+                  TextButton(
+                    onPressed: _revealAll,
+                    child: Text(
+                      'كشف الكل',
+                      style: textTheme.caption.copyWith(color: accent.primary),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _hideAll,
+                    child: Text(
+                      'إخفاء الكل',
+                      style: textTheme.caption.copyWith(
+                        color: surfaceTokens.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -127,7 +158,7 @@ class _MutnMemorizationViewState extends State<MutnMemorizationView> {
           final cue = words.isNotEmpty ? words.first : '...';
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            padding: const EdgeInsetsDirectional.only(bottom: AppSpace.md),
             child: InkWell(
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -144,10 +175,12 @@ class _MutnMemorizationViewState extends State<MutnMemorizationView> {
                 duration: AppMotion.base,
                 padding: const EdgeInsetsDirectional.all(AppSpace.md),
                 decoration: BoxDecoration(
-                  color: isRevealed ? palette.surfaceRaised : palette.surface,
+                  color: isRevealed
+                      ? surfaceTokens.surfaceRaised
+                      : surfaceTokens.bg,
                   borderRadius: AppRadius.mdRadius,
                   border: Border.all(
-                    color: isRevealed ? palette.gold : palette.border,
+                    color: isRevealed ? accent.primary : surfaceTokens.border,
                     width: isRevealed ? 1.5 : 1,
                   ),
                 ),
@@ -160,34 +193,40 @@ class _MutnMemorizationViewState extends State<MutnMemorizationView> {
                           fontSizeDelta: widget.fontSizeDelta,
                           fontFamily: widget.fontFamily,
                           lineHeight: widget.lineHeight,
+                          accentColor: widget.accentColor,
+                          surface: widget.surface,
                         ),
                         textAlign: TextAlign.start,
                       )
                     : Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: AppSpace.sm,
-                              vertical: AppSpace.xxs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: palette.primarySoft,
-                              borderRadius: AppRadius.smRadius,
-                            ),
-                            child: Text(
-                              'مفتاح: $cue ...',
-                              style: textTheme.caption.copyWith(
-                                color: palette.primary,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: widget.fontFamily,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsetsDirectional.symmetric(
+                                horizontal: AppSpace.sm,
+                                vertical: AppSpace.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accent.soft,
+                                borderRadius: AppRadius.smRadius,
+                              ),
+                              child: Text(
+                                'مفتاح: $cue ...',
+                                style: textTheme.caption.copyWith(
+                                  color: accent.onSoft,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: widget.fontFamily,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: AppSpace.sm),
                           Icon(
                             Icons.visibility_rounded,
                             size: AppIcon.sm,
-                            color: palette.textMuted,
+                            color: surfaceTokens.textMuted,
                           ),
                         ],
                       ),

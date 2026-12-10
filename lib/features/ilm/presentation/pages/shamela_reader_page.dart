@@ -579,7 +579,7 @@ class _ShamelaReaderPageState extends State<ShamelaReaderPage> {
               accentColor: _accentColor,
               surface: _surface,
               onPreviousPage: _currentPage > 1 ? () => _jumpToPage(_currentPage - 1) : null,
-              onNextPage: _currentPage < _totalPages ? () => _jumpToPage(((_pageCache[_currentPage]?.mergedUntilPage ?? _currentPage) + 1).clamp(1, _totalPages)) : null,
+              onNextPage: (_pageCache[_currentPage]?.mergedUntilPage ?? _currentPage) < _totalPages ? () => _jumpToPage(((_pageCache[_currentPage]?.mergedUntilPage ?? _currentPage) + 1).clamp(1, _totalPages)) : null,
               onPageIndicatorTap: _showFihrisSheet,
               onToggleBookmark: _toggleBookmark,
               onShowBookmarks: _showBookmarksSheet,

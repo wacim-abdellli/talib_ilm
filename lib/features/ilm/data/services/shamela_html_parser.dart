@@ -27,7 +27,8 @@ class ShamelaHtmlParser {
       dotAll: true,
     ).firstMatch(html);
     if (chapterMatch != null) {
-      chapterTitle = cleanHtml(chapterMatch.group(1)!);
+      final cleanedChapter = cleanHtml(chapterMatch.group(1)!);
+      chapterTitle = cleanedChapter.isNotEmpty ? cleanedChapter : null;
     }
 
     // Extract footnotes (hamesh)
@@ -35,13 +36,15 @@ class ShamelaHtmlParser {
     final hameshRegex = RegExp(r'<hr\s*/?>\s*<p class="hamesh">(.*?)</p>', dotAll: true);
     final hameshMatch = hameshRegex.firstMatch(rawBody);
     if (hameshMatch != null) {
-      hamesh = cleanHtml(hameshMatch.group(1)!);
+      final cleanedHamesh = cleanHtml(hameshMatch.group(1)!);
+      hamesh = cleanedHamesh.isNotEmpty ? cleanedHamesh : null;
       rawBody = rawBody.replaceRange(hameshMatch.start, hameshMatch.end, '');
     } else {
       // Split on separator line _________
       final sepIndex = rawBody.indexOf('_________');
       if (sepIndex != -1) {
-        hamesh = cleanHtml(rawBody.substring(sepIndex + 9));
+        final cleanedHamesh = cleanHtml(rawBody.substring(sepIndex + 9));
+        hamesh = cleanedHamesh.isNotEmpty ? cleanedHamesh : null;
         rawBody = rawBody.substring(0, sepIndex);
       }
     }
@@ -301,6 +304,7 @@ class ShamelaHtmlParser {
       r'^(?:[ـ\-_=]{2,}|(?:\.\s*){4,}|[\s.\-_ـ•·]{4,})$',
     );
     out = toWesternDigits(out)
+        .replaceAll(RegExp(r'تحميل الصفحة التالية|نسخ الفقرة ورابطها'), '')
         .replaceAll(RegExp(r'(?:(?<=\s)|^)ممم(?=\s|$|[.,:؛،])'), '')
         .replaceAll(RegExp(r'[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]+'), '')
         .replaceAll(
@@ -311,7 +315,13 @@ class ShamelaHtmlParser {
 
     final lines = out
         .split('\n')
-        .map((l) => l.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .map((l) => l
+            .replaceAll(RegExp(r'[ \t]+'), ' ')
+            .replaceAllMapped(
+              RegExp(r'[ \t]+([,،؛:!؟]|\.(?!\.))'),
+              (m) => m.group(1)!,
+            )
+            .trim())
         .map((l) => fillerLineRegex.hasMatch(l) ? '' : l)
         .toList();
     return lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();

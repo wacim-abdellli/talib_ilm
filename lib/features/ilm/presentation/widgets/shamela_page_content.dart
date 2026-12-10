@@ -159,6 +159,8 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
                         fontFamily: widget.fontFamily,
                         fontSizeDelta: widget.fontSizeDelta,
                         lineHeight: widget.lineHeight,
+                        accentColor: widget.accentColor,
+                        surface: widget.surface,
                       )
                     : MutnParagraphsView(
                         content: page.content,

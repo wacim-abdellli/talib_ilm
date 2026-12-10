@@ -618,5 +618,106 @@ void main() {
       focusNode.dispose();
     });
   });
+
+  group('Reader Surface Contrast & Text Scale Resilience (1.0x / 1.5x / 2.0x)', () {
+    testWidgets('ShamelaPageContent renders cleanly across Light, Parchment, and Night at 1.0x, 1.5x, and 2.0x (reading & memorization)', (tester) async {
+      const samplePage = ShamelaPage(
+        bookId: 50001,
+        pageNumber: 20,
+        chapterTitle: 'الفصلُ السَّادسُ: الإيمانُ بكتبِ اللهِ تعالَى',
+        content:
+            'الأدلَّةُ النَّقليَّةُ:\n\n'
+            '1 - أمرُ اللهِ تعالَى بالإيمانِ بهَا في قولِهِ: ﴿آمِنُوا بِاللَّهِ وَرَسُولِهِ﴾ [النساء: 136].\n\n'
+            '2 - رواه البخاري (146/1) والشرح الممتع (2/ 95).',
+        hamesh: '(1) رواه البخاري (146/1).\n(2) رواه البخاري (194/4).',
+      );
+
+      for (final surface in ShamelaReaderSurface.values) {
+        for (final scale in const [1.0, 1.5, 2.0]) {
+          for (final memo in const [false, true]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: surface == ShamelaReaderSurface.night
+                    ? AppTheme.darkTheme
+                    : AppTheme.lightTheme,
+                home: MediaQuery(
+                  data: MediaQueryData(
+                    size: const Size(360, 640),
+                    textScaler: TextScaler.linear(scale),
+                  ),
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Scaffold(
+                      body: ShamelaPageContent(
+                        key: ValueKey('reader_${surface.name}_${scale}_$memo'),
+                        page: samplePage,
+                        surface: surface,
+                        memorizationMode: memo,
+                        fontFamily: 'Amiri',
+                        fontSizeDelta: 0.0,
+                        lineHeight: 1.85,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'Overflow/error on $surface at ${scale}x (memo=$memo)',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('MutnParagraphsView audio badge honors Night surface even inside Light app theme', (tester) async {
+      final audioService = MutunAudioService();
+      audioService.activeBookIdNotifier.value = 'bk_nawaqid_islam';
+      addTearDown(() => audioService.activeBookIdNotifier.value = null);
+
+      const page = ShamelaPage(
+        bookId: 30869,
+        pageNumber: 1,
+        content: 'الناقض الأول: الشرك في عبادة الله تعالى.',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: ShamelaPageContent(
+                page: page,
+                surface: ShamelaReaderSurface.night,
+                memorizationMode: false,
+                fontFamily: 'Amiri',
+                fontSizeDelta: 0.0,
+                lineHeight: 1.85,
+                audioService: audioService,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final nightTokens = ReaderSurfaceColors.getTokens(
+        ShamelaReaderSurface.night,
+        isDark: true,
+      );
+      final badgeFinder = find.ancestor(
+        of: find.text('- 1 -'),
+        matching: find.byType(Container),
+      );
+      expect(badgeFinder, findsWidgets);
+      final container = tester.widget<Container>(badgeFinder.first);
+      final decoration = container.decoration as BoxDecoration;
+      expect(decoration.color, equals(nightTokens.surfaceRaised));
+    });
+  });
 }
 

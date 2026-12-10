@@ -304,10 +304,11 @@ class _MutnCurriculumReaderViewState extends State<MutnCurriculumReaderView> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
-    final tokens = MutunThemeColors.getTokens(isDark: palette.isDark);
+    final isEffectiveDark = _surface.isEffectiveDark(palette.isDark);
+    final tokens = MutunThemeColors.getTokens(isDark: isEffectiveDark);
     final surfaceTokens = ReaderSurfaceColors.getTokens(
       _surface,
-      isDark: palette.isDark,
+      isDark: isEffectiveDark,
     );
 
     return Container(
@@ -402,7 +403,7 @@ class _MutnCurriculumReaderViewState extends State<MutnCurriculumReaderView> {
                                   child: Text(
                                     'نهاية متن الحفظ (${widget.curriculumBook.totalParagraphs} فقرة)',
                                     style: textTheme.titleSmall.copyWith(
-                                      color: palette.text,
+                                      color: surfaceTokens.text,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -413,7 +414,7 @@ class _MutnCurriculumReaderViewState extends State<MutnCurriculumReaderView> {
                             Text(
                               'أتممت بحمد الله مادة الحفظ والتسميع. يمكنك مواصلة القراءة في النسخة الكاملة للكتاب (${widget.fullBookLabel ?? "الكتاب كاملاً"}).',
                               style: textTheme.bodySmall.copyWith(
-                                color: palette.textMuted,
+                                color: surfaceTokens.textMuted,
                               ),
                             ),
                             const SizedBox(height: AppSpace.md),

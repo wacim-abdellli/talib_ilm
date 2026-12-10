@@ -42,7 +42,12 @@ class MutnParagraphsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
-    final tokens = MutunThemeColors.getTokens(isDark: palette.isDark);
+    final isEffectiveDark = surface.isEffectiveDark(palette.isDark);
+    final surfaceTokens = ReaderSurfaceColors.getTokens(
+      surface,
+      isDark: isEffectiveDark,
+    );
+    final tokens = MutunThemeColors.getTokens(isDark: isEffectiveDark);
     final paragraphs = _extractParagraphs(content);
     final service = audioService ?? MutunAudioService();
 
@@ -56,6 +61,7 @@ class MutnParagraphsView extends StatelessWidget {
             text: paragraphs[i],
             palette: palette,
             textTheme: textTheme,
+            surfaceTokens: surfaceTokens,
             tokens: tokens,
             service: service,
           ),
@@ -71,6 +77,7 @@ class MutnParagraphsView extends StatelessWidget {
     required String text,
     required AppPalette palette,
     required AppTextTheme textTheme,
+    required ReaderSurfaceTokens surfaceTokens,
     required MutunThemeTokens tokens,
     required MutunAudioService service,
   }) {
@@ -108,10 +115,10 @@ class MutnParagraphsView extends StatelessWidget {
                   vertical: AppSpace.xxs,
                 ),
                 decoration: BoxDecoration(
-                  color: palette.surfaceMuted,
+                  color: surfaceTokens.surfaceRaised,
                   borderRadius: AppRadius.pillRadius,
                   border: Border.all(
-                    color: palette.border.withValues(alpha: 0.6),
+                    color: surfaceTokens.border.withValues(alpha: 0.6),
                   ),
                 ),
                 child: Text(

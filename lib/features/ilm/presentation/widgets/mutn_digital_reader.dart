@@ -518,7 +518,7 @@ class _MutnDigitalReaderViewState extends State<MutnDigitalReaderView> {
             surface: _surface,
             onPreviousPage:
                 _currentPage > 1 ? () => _goToPage(_currentPage - 1) : null,
-            onNextPage: _currentPage < _totalPages
+            onNextPage: (_pageCache[_currentPage]?.mergedUntilPage ?? _currentPage) < _totalPages
                 ? () => _goToPage(
                     ((_pageCache[_currentPage]?.mergedUntilPage ?? _currentPage) + 1)
                         .clamp(1, _totalPages),

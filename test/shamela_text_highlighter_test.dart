@@ -226,6 +226,56 @@ void main() {
       expect(hasBoldHeadingSpan('الفصل السادس'), isTrue);
       expect(hasBoldHeadingSpan('الأدلة العقلية'), isTrue);
     });
+
+    testWidgets('Handles partial-tashkeel headings, avoids prose false-positives, preserves (2 / 95), and enforces 12sp min', (tester) async {
+      const text =
+          'الفصلُ السَّادسُ: الإيمانُ بكتبِ اللهِ تعالَى\n'
+          'الأدلَّةُ العقليَّةُ:\n'
+          'الأدلَّةُ النَّقليَّةُ:\n'
+          'كتابه نافع جداً للمتعلم.\n'
+          'فصلنا القول في الشرح الممتع (2 / 95).\n'
+          'ألا كل شيء ما خلا الله باطل / وكل نعيم لا محالة زائل';
+
+      final palette = AppPalette.light;
+      final textTheme = AppTextTheme.fromPalette(palette);
+      final root = ShamelaTextHighlighter.buildSpans(
+        text: text,
+        palette: palette,
+        textTheme: textTheme,
+        fontFamily: 'Amiri',
+        fontSizeDelta: 0.0,
+      );
+
+      final baseSize = textTheme.body.fontSize ?? 18.0;
+      bool hasHeadingSpan(String target) {
+        return (root.children ?? const <InlineSpan>[]).whereType<TextSpan>().any(
+          (s) =>
+              (s.text ?? '').contains(target) &&
+              s.style?.fontWeight == FontWeight.bold &&
+              (s.style?.fontSize ?? 0) > baseSize,
+        );
+      }
+
+      expect(hasHeadingSpan('الفصلُ السَّادسُ'), isTrue);
+      expect(hasHeadingSpan('الأدلَّةُ العقليَّةُ'), isTrue);
+      expect(hasHeadingSpan('الأدلَّةُ النَّقليَّةُ'), isTrue);
+      expect(hasHeadingSpan('كتابه نافع'), isFalse);
+      expect(hasHeadingSpan('فصلنا القول'), isFalse);
+
+      final plain = root.toPlainText();
+      expect(plain, contains('(2 / 95)'));
+      expect(plain, contains('باطل ✤ وكل نعيم'));
+
+      // Minimum 12sp clamp even at minimum user delta (-2.0) minus hamesh offset (-2.5)
+      final tinyHamesh = ShamelaTextHighlighter.buildSpans(
+        text: 'حاشية توضيحية قصيرة.',
+        palette: palette,
+        textTheme: textTheme,
+        fontFamily: 'Amiri',
+        fontSizeDelta: -4.5,
+      );
+      expect(tinyHamesh.style?.fontSize, greaterThanOrEqualTo(12.0));
+    });
   });
 }
 

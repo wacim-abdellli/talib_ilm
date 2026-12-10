@@ -78,7 +78,7 @@ class ReaderSurfaceColors {
           bg: isDark ? const Color(0xFF090807) : const Color(0xFFFAF9F5),
           surfaceRaised: isDark ? const Color(0xFF141210) : const Color(0xFFF2EFE9),
           text: isDark ? const Color(0xFFFAF8F5) : const Color(0xFF1E2120),
-          textMuted: isDark ? const Color(0xFFA8A096) : const Color(0xFF6B7280),
+          textMuted: isDark ? const Color(0xFFA8A096) : const Color(0xFF5B6270),
           hadithGreen: isDark ? const Color(0xFF4ADE80) : const Color(0xFF1B6B3F),
           citationBlue: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
           border: isDark ? const Color(0xFF262018) : const Color(0xFFE2DFD6),
@@ -89,7 +89,7 @@ class ReaderSurfaceColors {
           bg: Color(0xFFFBF7EE), // Classic authentic Shamwa parchment beige
           surfaceRaised: Color(0xFFF3ECE0),
           text: Color(0xFF2B2520), // High-contrast classical dark sepia book ink
-          textMuted: Color(0xFF786C5E),
+          textMuted: Color(0xFF665B4E),
           hadithGreen: Color(0xFF1E5E3A),
           citationBlue: Color(0xFF1E3A8A),
           border: Color(0xFFDFD4C4),
@@ -248,10 +248,10 @@ class MutunThemeColors {
       );
     } else {
       return const MutunThemeTokens(
-        rosetteGold: Color(0xFFA67A2E),
+        rosetteGold: Color(0xFF8A6210),
         activeParagraphBg: Color(0xFFF5EEDB),
         activeParagraphBorder: Color(0xFFE2D6BE),
-        paragraphNumber: Color(0xFF8A7D6E),
+        paragraphNumber: Color(0xFF665B4E),
         cardBg: Color(0xFFFFFFFF),
         cardBorder: Color(0xFFF0EBE3),
         audioBarBg: Color(0xFFFBF8F2),
