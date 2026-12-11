@@ -37,6 +37,7 @@
 
   <p>
     <a href="#-وصف-التطبيق--description">الوصف (Description)</a> •
+    <a href="#-صور-من-داخل-التطبيق--app-showcase">صور التطبيق</a> •
     <a href="#-القدرات-والميزات-الأساسية--core-capabilities">الميزات</a> •
     <a href="#-المعمارية-التقنية--architecture">المعمارية</a> •
     <a href="#-التحميل-والتثبيت--downloads--installation">التحميل والتثبيت (APK / IPA)</a> •
@@ -61,16 +62,36 @@
 
 ---
 
+## 🖼️ صور من داخل التطبيق | App Showcase
+
+<div align="center">
+
+  <p>
+    <img src="docs/images/readme_home_light_dark.png" alt="Talib Ilm Home Dashboard in Light and AMOLED Dark Modes" width="96%" />
+  </p>
+
+  <p>
+    <img src="docs/images/readme_reader_light_dark.png" alt="Scholarly Book Reader with Pure Arabic Text, 0-9 Numerals, and Expandable Footnotes" width="96%" />
+  </p>
+
+  <p>
+    <img src="docs/images/readme_library_tools.png" alt="Mutun Curriculum, Tasbeeh Dial, and Astrolabe Qibla Compass" width="96%" />
+  </p>
+
+</div>
+
+---
+
 ## ✨ القدرات والميزات الأساسية | Core Capabilities
 
 | القسم | الوصف المنهجي والمعماري | أبرز الأرقام |
 | :--- | :--- | :--- |
 | **📖 القرآن الكريم ومصحف المدينة** | مصحف المدينة الأصيل بخطوط QCF المحمّلة مسبقاً، تلوين أحكام التجويد، التفاسير (الميسر، السعدي، ابن كثير)، تبويب **المتشابهات والضوابط الحفظية**، ومقاصد السور مع القفز الفوري للآيات. | `604` صفحة · `43+` قارئ · `3` ثيمات مصحف |
 | **🔁 محرك التحفيظ والتلاوة المستقل** | معمارية صوتية مفصولة بالكامل (`QuranAudioService`): تلاوة السور المحمّلة والمستمرة دون تشويش أو قطع لقراءة المصحف، تكرار كامل للسورة من البداية (`0:00`) مع منع الارتداد، وتكرار الآيات والمقاطع (`HifdhAudioRangeHelper`). | تلاوة كاملة ومفصلة · `Offline Hub` · حفظ الموضع |
-| **📚 سُلّم المتون والمكتبة العلمية** | تأصيل منهجي متدرج عبر **11 فنّاً شرعياً**، قارئ متون وشروح بخطوط عربية تراثية مع حفظ تلقائي للموضع، مشغل صوتي مصغر مستمر (`Mini Player`)، وحقيبة لإدارة المحتوى المحمّل. | `11` فنّاً · `18+` متناً مدمجاً · بحث متجاهل للتشكيل |
+| **📚 المكتبة الشاملة وسُلّم المتون** | مكتبة تراثية تضم **257 كتاباً محققاً** عبر **12 فنّاً شرعياً** (منها كتاب *منهاج المسلم* كاملاً دون إنترنت في 439 صفحة)، بالإضافة إلى سُلّم متون متدرج (**18 متناً** عبر **6 مستويات**) بقارئ رقمي نقيّ بأرقام `0-9`، وحواشٍ قابلة للطي، ومشغّل صوتي مصغّر (`Mini Player`). | `257` كتاباً · `12` فنّاً · `18` متناً منهجياً |
 | **💎 موسوعة درر السلف** | قاعدة آثار وأقوال محققة ومعزوة لمصادرها (حلية الأولياء، سير أعلام النبلاء، وغيرها) عبر طبقات الصحابة والتابعين وأئمة السلف وعلماء العصر مع بطاقات مشاركة منسّقة. | `12,075` درة وأثر موثق |
 | **📜 واحة الحديث النبوي** | موسوعة أحاديث مصنّفة موضوعياً مع بيان الراوي والحكم والتخريج العلمي الدقيق وإمكانية البحث والنسخ والمشاركة. | `4,608` حديثاً مصنّفاً |
-| **🕌 مواقيت الصلاة والودجات التفاعلية** | حساب فلكي دقيق (`adhan` + `geolocator`) مع **آلة حالات خماسية** للإقامة والأذان والجمعة، وودجات أصلية في **SwiftUI** (`WidgetKit` مع اختيار الثيم ومزامنة الموقع عربياً عبر `CLGeocoder`) و**Kotlin** للمظهرين الفاتح والداكن. | أحجام `Medium 4×1` و`Large 4×2` |
+| **🕌 مواقيت الصلاة والأذان والودجات** | حساب فلكي دقيق (`adhan` + `geolocator`) مع **12 صوت أذان مُحسّن هندسياً** وبدء تدريجي ناعم، وكتم الأذان فقط عند قلب الهاتف دون قطع القرآن، وودجات **SwiftUI** (`WidgetKit`) و**Kotlin** (`RemoteViews`) متجاوبة لشتى الشاشات. | `12` مؤذناً · ودجات `4×1` و`4×2` |
 | **🔔 لحظة ذكر الذكية (Android)** | بطاقة ذكر عائمة تظهر فقط أثناء الاستخدام الفعلي للهاتف أو بعد فتح القفل عبر خدمة عابرة (`Transient Foreground + AlarmManager`) دون تثبيت أي إشعار دائم مزعج. | `5` أقسام منوعة بتدوير غير متكرر |
 | **🏆 بنك الأسئلة والتحدي اليومي** | اختبارات علمية مؤصلة بمستويات متدرجة وتحدٍ يومي، مدعومة بالتعليل العلمي والشرح والدليل من الكتاب والسنة لكل مسألة. | `1,180` سؤالاً شرعياً (`v2.0.0`) |
 | **🧭 القبلة والأذكار والإذاعات** | بوصلة قبلة أسطرلابية فورية بالمدينة أو الموقع، أذكار الصباح والمساء وما بعد الصلاة، سبحة رقمية بحفظ التقدم، وبث حي لإذاعات القرآن الكريم. | `159` إذاعة قرآنية مباشرة |
@@ -151,12 +172,12 @@ talib_ilm/
 
 ## 📦 التحميل والتثبيت | Downloads & Installation
 
-| المنصة | نوع الحزمة | رابط التحميل المباشر (أحدث إصدار v1.3.13) |
+| المنصة | نوع الحزمة | رابط التحميل المباشر (أحدث إصدار v1.3.17) |
 | :--- | :--- | :--- |
-| **🤖 Android (هواتف حديثة)** | `APK (arm64-v8a · R8 Compressed)` | 📥 **[تحميل talib_ilm_modern_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.13/talib_ilm_modern_phones_release.apk)** (85.5 MB) |
-| **📱 Android (هواتف قديمة 32-bit)** | `APK (armeabi-v7a · R8 Compressed)` | 📥 **[تحميل talib_ilm_old_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.13/talib_ilm_old_phones_release.apk)** (86.4 MB) |
-| **🍎 iOS (آيفون)** | `IPA (Sideload / AltStore)` | 📥 **[تحميل talib_ilm_ios.ipa](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.13/talib_ilm_ios.ipa)** |
-| **💻 iOS Simulator** | `Runner.app.zip` | 📥 **[تحميل Runner.app.zip](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.13/Runner.app.zip)** |
+| **🤖 Android (هواتف حديثة)** | `APK (arm64-v8a · R8 Compressed)` | 📥 **[تحميل talib_ilm_modern_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_modern_phones_release.apk)** (88.6 MB) |
+| **📱 Android (هواتف قديمة 32-bit)** | `APK (armeabi-v7a · R8 Compressed)` | 📥 **[تحميل talib_ilm_old_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_old_phones_release.apk)** (89.5 MB) |
+| **🍎 iOS (آيفون)** | `IPA (Sideload / AltStore)` | 📥 **[تحميل talib_ilm_ios.ipa](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_ios.ipa)** |
+| **💻 iOS Simulator** | `Runner.app.zip` | 📥 **[تحميل Runner.app.zip](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/Runner.app.zip)** |
 
 ### 🍎 تثبيت حزمة iOS (`.ipa` لنظام آيفون — يدعم الودجات والأذان)
 تُبنى حزمة iOS تلقائياً عبر **GitHub Actions** (`build_ios.yml`) متضمنةً امتداد الودجت `TalibIlmWidgets.appex` وملفات الصوت `.caf` الجاهزة للإشعارات الحساسة للوقت:
