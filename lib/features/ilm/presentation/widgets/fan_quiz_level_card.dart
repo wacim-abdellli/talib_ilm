@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_palette.dart';
+import '../../../../shared/widgets/app_progress.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/services/quiz_progress_service.dart';
 
-/// Card representing a sequential level in the Islamic science curriculum roadmap.
+/// Card representing an open-access curriculum level in an Islamic science.
 class FanQuizLevelCard extends StatelessWidget {
   final QuizLevel level;
   final bool isUnlocked;
   final bool isCompleted;
   final bool hasActiveSession;
+  final bool isRecommended;
   final QuizActiveSession? activeSession;
   final int stars;
   final int highScore;
@@ -21,6 +23,7 @@ class FanQuizLevelCard extends StatelessWidget {
     required this.isUnlocked,
     required this.isCompleted,
     required this.hasActiveSession,
+    this.isRecommended = false,
     this.activeSession,
     required this.stars,
     required this.highScore,
@@ -37,248 +40,270 @@ class FanQuizLevelCard extends StatelessWidget {
 
     final cardBorderColor = hasActiveSession
         ? fanTheme.primary.withValues(alpha: 0.6)
-        : (isCompleted ? fanTheme.border.withValues(alpha: 0.6) : palette.border);
+        : (isRecommended && !isCompleted
+            ? palette.gold.withValues(alpha: 0.55)
+            : (isCompleted
+                ? fanTheme.border.withValues(alpha: 0.6)
+                : palette.border));
 
-    return Material(
-      color: palette.surface,
-      borderRadius: AppRadius.xlRadius,
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: level.title,
+      child: Material(
+        color: palette.surface,
         borderRadius: AppRadius.xlRadius,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.xlRadius,
-            border: Border.all(
-              color: cardBorderColor,
-              width: (hasActiveSession || isCompleted) ? 1.3 : 1.0,
+        child: InkWell(
+          borderRadius: AppRadius.xlRadius,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xlRadius,
+              border: Border.all(
+                color: cardBorderColor,
+                width: (hasActiveSession || isCompleted || isRecommended)
+                    ? 1.3
+                    : 1.0,
+              ),
+              boxShadow: palette.shadow,
             ),
-            boxShadow: palette.shadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Level Step Node
-                  Container(
-                    width: AppSpace.xxl * 1.3,
-                    height: AppSpace.xxl * 1.3,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: hasActiveSession
-                          ? fanTheme.softBg
-                          : (isCompleted
-                              ? fanTheme.softBg
-                              : (isUnlocked
-                                  ? fanTheme.softBg.withValues(alpha: 0.5)
-                                  : palette.surfaceMuted)),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: hasActiveSession
-                            ? fanTheme.primary
-                            : (isCompleted
-                                ? fanTheme.border
-                                : (isUnlocked
-                                    ? fanTheme.border.withValues(alpha: 0.7)
-                                    : palette.border)),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: hasActiveSession
-                        ? Icon(Icons.play_arrow_rounded, color: fanTheme.primary, size: AppIcon.sm)
-                        : (isCompleted
-                            ? Icon(Icons.check_rounded, color: fanTheme.primary, size: AppIcon.sm)
-                            : Text(
-                                '${level.levelNumber}',
-                                style: textTheme.label.copyWith(
-                                  color: isUnlocked ? fanTheme.primary : palette.textSubtle,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          level.title,
-                          style: textTheme.titleSmall.copyWith(
-                            color: isUnlocked ? palette.text : palette.textMuted,
-                          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: AppSize.tap,
+                      height: AppSize.tap,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: hasActiveSession || isCompleted
+                            ? fanTheme.softBg
+                            : fanTheme.softBg.withValues(alpha: 0.55),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: hasActiveSession
+                              ? fanTheme.primary
+                              : fanTheme.border,
+                          width: 1.4,
                         ),
-                        const SizedBox(height: AppSpace.xxs),
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.xs,
-                            vertical: AppSpace.xxs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.surfaceMuted,
-                            borderRadius: AppRadius.pillRadius,
-                          ),
-                          child: Text(
-                            '${level.totalQuestions} سؤالاً منهجياً · شروحات وأدلة',
-                            style: textTheme.caption.copyWith(
-                              color: palette.textMuted,
+                      ),
+                      child: hasActiveSession
+                          ? Icon(
+                              Icons.play_arrow_rounded,
+                              color: fanTheme.primary,
+                              size: AppIcon.sm,
+                            )
+                          : (isCompleted
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  color: fanTheme.primary,
+                                  size: AppIcon.sm,
+                                )
+                              : Text(
+                                  '${level.levelNumber}',
+                                  style: textTheme.labelBold.copyWith(
+                                    color: fanTheme.primary,
+                                  ),
+                                )),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            level.title,
+                            style: textTheme.titleSmall.copyWith(
+                              color: palette.text,
                             ),
                           ),
+                          const SizedBox(height: AppSpace.xxs),
+                          Wrap(
+                            spacing: AppSpace.xs,
+                            runSpacing: AppSpace.xxs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: AppSpace.xs,
+                                  vertical: AppSpace.xxs,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: palette.surfaceMuted,
+                                  borderRadius: AppRadius.pillRadius,
+                                ),
+                                child: Text(
+                                  '${level.totalQuestions} سؤالاً منهجياً',
+                                  style: textTheme.caption.copyWith(
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                              ),
+                              if (isRecommended &&
+                                  !isCompleted &&
+                                  !hasActiveSession)
+                                Container(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                    horizontal: AppSpace.sm,
+                                    vertical: AppSpace.xxs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.goldSoft,
+                                    borderRadius: AppRadius.pillRadius,
+                                  ),
+                                  child: Text(
+                                    'الموصى به الآن',
+                                    style: textTheme.captionBold.copyWith(
+                                      color: palette.gold,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isCompleted) ...[
+                      const SizedBox(width: AppSpace.xs),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(3, (i) {
+                          return Icon(
+                            i < stars
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            color: i < stars ? palette.gold : palette.border,
+                            size: AppIcon.xs,
+                          );
+                        }),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  level.description,
+                  style: textTheme.bodySmall.copyWith(
+                    color: palette.textMuted,
+                    height: 1.5,
+                  ),
+                ),
+
+                if (hasActiveSession && activeSession != null) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Container(
+                    padding: const EdgeInsetsDirectional.all(AppSpace.md),
+                    decoration: BoxDecoration(
+                      color: palette.goldSoft,
+                      borderRadius: AppRadius.mdRadius,
+                      border: Border.all(
+                        color: palette.gold.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Wrap(
+                          spacing: AppSpace.xs,
+                          runSpacing: AppSpace.xxs,
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.timelapse_rounded,
+                                  color: palette.gold,
+                                  size: AppIcon.xs,
+                                ),
+                                const SizedBox(width: AppSpace.xs),
+                                Text(
+                                  'توقفت عند السؤال ${activeSession!.currentIndex + 1} من ${level.totalQuestions}',
+                                  style: textTheme.captionBold.copyWith(
+                                    color: palette.gold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              '${activeSession!.currentIndex + 1} / ${level.totalQuestions}',
+                              style: textTheme.captionBold.copyWith(
+                                color: palette.gold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.xs),
+                        AppProgress(
+                          progress: (activeSession!.currentIndex + 1) /
+                              level.totalQuestions,
+                          color: fanTheme.primary,
                         ),
                       ],
                     ),
                   ),
-                  if (!isUnlocked)
-                    Icon(
-                      Icons.lock_rounded,
-                      color: palette.textSubtle,
-                      size: AppIcon.sm,
-                    )
-                  else if (isCompleted)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(3, (i) {
-                        return Icon(
-                          i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
-                          color: i < stars ? palette.gold : palette.border,
-                          size: AppIcon.xs,
-                        );
-                      }),
-                    ),
                 ],
-              ),
-              const SizedBox(height: AppSpace.sm),
-              Text(
-                level.description,
-                style: textTheme.bodySmall.copyWith(
-                  color: palette.textMuted,
-                  height: 1.5,
-                ),
-              ),
 
-              // Active Resume Box on Level Card (Shows exact stop point e.g. 5/20)
-              if (hasActiveSession && activeSession != null) ...[
                 const SizedBox(height: AppSpace.md),
-                Container(
-                  padding: const EdgeInsetsDirectional.all(AppSpace.md),
-                  decoration: BoxDecoration(
-                    color: palette.goldSoft,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(
-                      color: palette.gold.withAlpha(90),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+                Wrap(
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.xs,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (isCompleted && highScore > 0)
+                      Text(
+                        'أفضل نتيجة: $highScore / ${level.totalQuestions}',
+                        style: textTheme.captionBold.copyWith(
+                          color: fanTheme.primary,
+                        ),
+                      )
+                    else if (hasActiveSession)
+                      Text(
+                        'جلسة غير مكتملة',
+                        style: textTheme.captionBold.copyWith(
+                          color: fanTheme.primary,
+                        ),
+                      )
+                    else
+                      Text(
+                        'متاح للبدء فوراً',
+                        style: textTheme.caption.copyWith(
+                          color: palette.textSubtle,
+                        ),
+                      ),
+                    Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isCompleted ? fanTheme.softBg : fanTheme.primary,
+                        borderRadius: AppRadius.pillRadius,
+                        border: Border.all(
+                          color: isCompleted
+                              ? fanTheme.border
+                              : fanTheme.primary,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.timelapse_rounded,
-                                color: palette.gold,
-                                size: AppIcon.xs,
-                              ),
-                              const SizedBox(width: AppSpace.xs),
-                              Text(
-                                'توقفت عند السؤال ${activeSession!.currentIndex + 1} من ${level.totalQuestions}',
-                                style: textTheme.caption.copyWith(
-                                  color: palette.gold,
-                                ),
-                              ),
-                            ],
-                          ),
                           Text(
-                            '${activeSession!.currentIndex + 1} / ${level.totalQuestions}',
-                            style: textTheme.caption.copyWith(
-                              color: palette.gold,
+                            hasActiveSession
+                                ? 'متابعة الاختبار'
+                                : (isCompleted
+                                    ? 'إعادة الاختبار'
+                                    : 'بدء الاختبار'),
+                            style: textTheme.captionBold.copyWith(
+                              color: isCompleted
+                                  ? fanTheme.primary
+                                  : palette.onPrimary,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.xs),
-                      ClipRRect(
-                        borderRadius: AppRadius.pillRadius,
-                        child: LinearProgressIndicator(
-                          value: (activeSession!.currentIndex + 1) / level.totalQuestions,
-                          backgroundColor: palette.progressTrack,
-                          color: fanTheme.primary,
-                          minHeight: 4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: AppSpace.md),
-
-              // Card Bottom Action Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (isCompleted && highScore > 0)
-                    Text(
-                      'أفضل نتيجة: $highScore / ${level.totalQuestions}',
-                      style: textTheme.captionBold.copyWith(
-                        color: fanTheme.primary,
-                      ),
-                    )
-                  else if (hasActiveSession)
-                    Text(
-                      'جلسة غير مكتملة',
-                      style: textTheme.captionBold.copyWith(
-                        color: fanTheme.primary,
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-
-                  // Interactive CTA Button
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.md,
-                      vertical: AppSpace.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: hasActiveSession
-                          ? fanTheme.primary
-                          : (isCompleted
-                              ? fanTheme.softBg
-                              : (isUnlocked ? fanTheme.primary : palette.surfaceMuted)),
-                      borderRadius: AppRadius.pillRadius,
-                      border: Border.all(
-                        color: hasActiveSession
-                            ? fanTheme.primary
-                            : (isCompleted
-                                ? fanTheme.border
-                                : (isUnlocked ? fanTheme.primary : palette.border)),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          hasActiveSession
-                              ? 'متابعة الاختبار'
-                              : (isCompleted
-                                  ? 'إعادة الاختبار'
-                                  : (isUnlocked ? 'بدء الاختبار' : 'مستوى مقفل')),
-                          style: textTheme.caption.copyWith(
-                            color: hasActiveSession
-                                ? palette.onPrimary
-                                : (isCompleted
-                                    ? fanTheme.primary
-                                    : (isUnlocked
-                                        ? palette.onPrimary
-                                        : palette.textSubtle)),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (isUnlocked) ...[
                           const SizedBox(width: AppSpace.xs),
                           Icon(
                             hasActiveSession
@@ -286,20 +311,18 @@ class FanQuizLevelCard extends StatelessWidget {
                                 : (isCompleted
                                     ? Icons.refresh_rounded
                                     : Icons.arrow_forward_rounded),
-                            color: hasActiveSession
-                                ? palette.onPrimary
-                                : (isCompleted
-                                    ? fanTheme.primary
-                                    : palette.onPrimary),
+                            color: isCompleted
+                                ? fanTheme.primary
+                                : palette.onPrimary,
                             size: AppIcon.xs,
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

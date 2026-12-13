@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/navigation/fade_page_route.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_progress.dart';
 import '../../data/catalogs/islamic_quiz_catalog.dart';
 import '../../data/catalogs/quiz_manhaj_syllabus.dart';
 import '../../data/models/islamic_quiz_models.dart';
@@ -13,7 +17,8 @@ import '../../data/services/quiz_progress_service.dart';
 import '../widgets/fan_quiz_level_card.dart';
 import 'quiz_session_page.dart';
 
-/// Screen displaying the sequential levels and curriculum tree for a specific Islamic discipline.
+/// Open-access curriculum levels screen for an Islamic science with quick
+/// mixed-fan tests, mistakes review, and interactive stage filters.
 class FanQuizLevelsPage extends StatefulWidget {
   final FanQuiz fan;
 
@@ -30,6 +35,8 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
   QuizProgressService? _progressService;
   bool _isLoading = true;
   Map<String, QuizLevelProgress> _progressMap = {};
+  List<QuizQuestion> _wrongQuestions = const [];
+  String _selectedStage = 'all';
 
   FanQuiz get _currentFan =>
       IslamicQuizCatalog.getFan(widget.fan.id) ?? widget.fan;
@@ -59,24 +66,18 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       prevId = level.id;
     }
 
+    final mistakes = _progressService!.getWrongQuestions(
+      fanId: _currentFan.id,
+    );
+
     setState(() {
       _progressMap = map;
+      _wrongQuestions = mistakes;
       _isLoading = false;
     });
   }
 
   void _startLevel(QuizLevel level) async {
-    final progress = _progressMap[level.id];
-    if (progress == null || !progress.isUnlocked) {
-      HapticFeedback.lightImpact();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('أتمم المستوى السابق بنسبة 70% على الأقل لفتح هذا المستوى'),
-        ),
-      );
-      return;
-    }
-
     final freshLevel = IslamicQuizCatalog.getLevel(level.id) ?? level;
 
     HapticFeedback.selectionClick();
@@ -91,7 +92,43 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       ),
     );
 
-    // Reload progress upon return
+    await _loadProgress();
+  }
+
+  Future<void> _startQuickRandomQuiz() async {
+    final allPool = <QuizQuestion>[
+      for (final level in _currentFan.levels) ...level.questions,
+    ];
+    if (allPool.isEmpty) return;
+
+    final copy = List<QuizQuestion>.from(allPool)..shuffle(Random());
+    final selected = copy.take(10).toList(growable: false);
+
+    HapticFeedback.selectionClick();
+    await Navigator.of(context).push(
+      buildFadeRoute(
+        page: QuizSessionPage(
+          title: _currentFan.title,
+          subtitle: 'اختبار سريع منوع (${selected.length} أسئلة)',
+          questions: selected,
+        ),
+      ),
+    );
+    await _loadProgress();
+  }
+
+  Future<void> _startMistakesReview() async {
+    if (_wrongQuestions.isEmpty) return;
+    HapticFeedback.selectionClick();
+    await Navigator.of(context).push(
+      buildFadeRoute(
+        page: QuizSessionPage(
+          title: _currentFan.title,
+          subtitle: 'مراجعة أخطائي (${_wrongQuestions.length})',
+          questions: _wrongQuestions,
+        ),
+      ),
+    );
     await _loadProgress();
   }
 
@@ -102,16 +139,30 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
 
     int totalEarnedStars = 0;
     int completedLevelsCount = 0;
-    for (final p in _progressMap.values) {
-      totalEarnedStars += p.stars;
-      if (p.isCompleted) completedLevelsCount++;
+    String? recommendedLevelId;
+    for (final level in _currentFan.levels) {
+      final p = _progressMap[level.id];
+      if (p != null) {
+        totalEarnedStars += p.stars;
+        if (p.isCompleted) {
+          completedLevelsCount++;
+        } else {
+          recommendedLevelId ??= level.id;
+        }
+      } else {
+        recommendedLevelId ??= level.id;
+      }
     }
+    recommendedLevelId ??=
+        _currentFan.levels.isNotEmpty ? _currentFan.levels.first.id : null;
+
     final maxStars = _currentFan.levels.length * 3;
     final disciplineProgress = maxStars > 0
         ? (totalEarnedStars / maxStars).clamp(0.0, 1.0)
         : 0.0;
 
-    final descriptors = QuizManhajSyllabus.descriptors[_currentFan.id] ?? const [];
+    final descriptors =
+        QuizManhajSyllabus.descriptors[_currentFan.id] ?? const [];
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -132,7 +183,6 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                   vertical: AppSpace.md,
                 ),
                 children: [
-                  // Hero Discipline Scholarly Card
                   _buildHeroCard(
                     palette: palette,
                     textTheme: textTheme,
@@ -141,15 +191,19 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                     maxStars: maxStars,
                     completedLevelsCount: completedLevelsCount,
                   ),
+                  const SizedBox(height: AppSpace.md),
 
+                  _buildFlexibleQuickActions(palette: palette),
                   const SizedBox(height: AppSpace.lg),
 
-                  // Curriculum Roadmap Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.xs,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'شجرة المنهج والمستويات الدراسية',
+                        'جميع المستويات متاحة بحرية',
                         style: textTheme.titleSmall,
                       ),
                       Container(
@@ -162,25 +216,56 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                           borderRadius: AppRadius.pillRadius,
                         ),
                         child: Text(
-                          '${_currentFan.levels.length} مستويات منهجية',
-                          style: textTheme.caption.copyWith(color: palette.textMuted),
+                          '${_currentFan.levels.length} مستويات',
+                          style: textTheme.caption.copyWith(
+                            color: palette.textMuted,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpace.md),
+                  const SizedBox(height: AppSpace.sm),
 
-                  // Levels Tree with Stage Dividers
+                  _buildStageFilterRow(
+                    palette: palette,
+                    textTheme: textTheme,
+                    descriptors: descriptors,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+
                   ..._buildLevelsTree(
                     palette: palette,
                     textTheme: textTheme,
                     descriptors: descriptors,
+                    recommendedLevelId: recommendedLevelId,
                   ),
 
                   SizedBox(height: AppSize.navClearance(context)),
                 ],
               ),
       ),
+    );
+  }
+
+  Widget _buildFlexibleQuickActions({required AppPalette palette}) {
+    return Wrap(
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
+      children: [
+        AppButton.tonal(
+          label: 'اختبار سريع (10 أسئلة)',
+          size: AppButtonSize.sm,
+          icon: Icons.bolt_rounded,
+          onPressed: _startQuickRandomQuiz,
+        ),
+        if (_wrongQuestions.isNotEmpty)
+          AppButton.outline(
+            label: 'مراجعة الأخطاء (${_wrongQuestions.length})',
+            size: AppButtonSize.sm,
+            icon: Icons.history_edu_rounded,
+            onPressed: _startMistakesReview,
+          ),
+      ],
     );
   }
 
@@ -210,20 +295,17 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
           Row(
             children: [
               Container(
-                width: AppSpace.xxl * 1.5,
-                height: AppSpace.xxl * 1.5,
+                width: AppSize.tap,
+                height: AppSize.tap,
                 decoration: BoxDecoration(
                   color: fanTheme.softBg,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: fanTheme.border,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: fanTheme.border),
                 ),
                 child: Icon(
                   _currentFan.icon,
                   color: fanTheme.primary,
-                  size: AppIcon.lg,
+                  size: AppIcon.md,
                 ),
               ),
               const SizedBox(width: AppSpace.md),
@@ -231,10 +313,7 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _currentFan.title,
-                      style: textTheme.titleSmall,
-                    ),
+                    Text(_currentFan.title, style: textTheme.titleSmall),
                     const SizedBox(height: AppSpace.xxs),
                     Text(
                       _currentFan.subtitle,
@@ -248,64 +327,27 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
             ],
           ),
           const SizedBox(height: AppSpace.md),
-
-          // Stage Roadmap Steps
-          Container(
-            padding: const EdgeInsetsDirectional.all(AppSpace.sm),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted,
-              borderRadius: AppRadius.mdRadius,
-            ),
-            child: Row(
-              children: [
-                _buildStageChip('التأسيس', palette, textTheme, true),
-                Icon(Icons.chevron_right_rounded, color: palette.textSubtle, size: AppIcon.sm),
-                _buildStageChip('التأصيل', palette, textTheme, completedLevelsCount >= 2),
-                Icon(Icons.chevron_right_rounded, color: palette.textSubtle, size: AppIcon.sm),
-                _buildStageChip('التمكين والإتقان', palette, textTheme, completedLevelsCount >= 4),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpace.md),
-
-          // Progress Bar
-          ClipRRect(
-            borderRadius: AppRadius.pillRadius,
-            child: LinearProgressIndicator(
-              value: disciplineProgress,
-              backgroundColor: palette.progressTrack,
-              color: fanTheme.primary,
-              minHeight: 4,
-            ),
-          ),
+          AppProgress(progress: disciplineProgress, color: fanTheme.primary),
           const SizedBox(height: AppSpace.sm),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppSpace.md,
+            runSpacing: AppSpace.xs,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.star_rounded,
-                    color: palette.gold,
-                    size: AppIcon.sm,
-                  ),
+                  Icon(Icons.star_rounded, color: palette.gold, size: AppIcon.sm),
                   const SizedBox(width: AppSpace.xxs),
                   Text(
                     '$totalEarnedStars من $maxStars نجوم الإتقان',
-                    style: textTheme.caption.copyWith(
-                      color: palette.gold,
-                    ),
+                    style: textTheme.captionBold.copyWith(color: palette.gold),
                   ),
                 ],
               ),
               Text(
                 '$completedLevelsCount من ${_currentFan.levels.length} مستويات منجزة',
-                style: textTheme.caption.copyWith(
-                  color: palette.textSubtle,
-                ),
+                style: textTheme.caption.copyWith(color: palette.textSubtle),
               ),
             ],
           ),
@@ -314,22 +356,75 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
     );
   }
 
-  Widget _buildStageChip(String label, AppPalette palette, dynamic textTheme, bool isActive) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpace.xxs),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isActive ? palette.surface : Colors.transparent,
-          borderRadius: AppRadius.pillRadius,
-          border: isActive ? Border.all(color: palette.border) : null,
-        ),
-        child: Text(
-          label,
-          style: textTheme.caption.copyWith(
-            color: isActive ? palette.text : palette.textSubtle,
-          ),
-        ),
+  Widget _buildStageFilterRow({
+    required AppPalette palette,
+    required dynamic textTheme,
+    required List<ManhajLevelDescriptor> descriptors,
+  }) {
+    final stages = <String>{
+      for (final d in descriptors) d.stage,
+    }.toList();
+    if (stages.isEmpty) return const SizedBox.shrink();
+
+    final options = [('all', 'الكل'), for (final s in stages) (s, s)];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (int i = 0; i < options.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpace.xs),
+            Builder(
+              builder: (_) {
+                final id = options[i].$1;
+                final label = options[i].$2;
+                final selected = _selectedStage == id;
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: label,
+                  child: Material(
+                    color: selected ? palette.primary : palette.surfaceRaised,
+                    borderRadius: AppRadius.pillRadius,
+                    child: InkWell(
+                      borderRadius: AppRadius.pillRadius,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selectedStage = id);
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: AppSize.tap),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: AppRadius.pillRadius,
+                          border: Border.all(
+                            color: selected ? palette.primary : palette.border,
+                          ),
+                        ),
+                        child: Text(
+                          label,
+                          style: (selected
+                                  ? textTheme.captionBold
+                                  : textTheme.caption)
+                              .copyWith(
+                            color: selected
+                                ? palette.onPrimary
+                                : palette.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -338,6 +433,7 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
     required AppPalette palette,
     required dynamic textTheme,
     required List<ManhajLevelDescriptor> descriptors,
+    required String? recommendedLevelId,
   }) {
     final widgets = <Widget>[];
     String? currentStage;
@@ -347,7 +443,10 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       final descriptor = i < descriptors.length ? descriptors[i] : null;
       final stage = descriptor?.stage ?? 'المستوى المنهجي';
 
-      // Insert stage divider when stage transitions
+      if (_selectedStage != 'all' && stage != _selectedStage) {
+        continue;
+      }
+
       if (stage != currentStage) {
         currentStage = stage;
         widgets.add(
@@ -362,7 +461,6 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       }
 
       final progress = _progressMap[level.id];
-      final isUnlocked = progress?.isUnlocked ?? false;
       final isCompleted = progress?.isCompleted ?? false;
       final stars = progress?.stars ?? 0;
       final highScore = progress?.highScore ?? 0;
@@ -377,9 +475,10 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
           padding: const EdgeInsetsDirectional.only(bottom: AppSpace.md),
           child: FanQuizLevelCard(
             level: level,
-            isUnlocked: isUnlocked,
+            isUnlocked: true,
             isCompleted: isCompleted,
             hasActiveSession: hasActiveSession,
+            isRecommended: level.id == recommendedLevelId,
             activeSession: activeSession,
             stars: stars,
             highScore: highScore,
@@ -401,18 +500,20 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       decoration: BoxDecoration(
         color: palette.goldSoft,
         borderRadius: AppRadius.mdRadius,
-        border: Border.all(color: palette.gold.withAlpha(70)),
+        border: Border.all(color: palette.gold.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.account_tree_rounded, color: palette.gold, size: AppIcon.xs),
+          Icon(
+            Icons.account_tree_rounded,
+            color: palette.gold,
+            size: AppIcon.sm,
+          ),
           const SizedBox(width: AppSpace.xs),
           Text(
             stage,
-            style: textTheme.caption.copyWith(
-              color: palette.gold,
-            ),
+            style: textTheme.captionBold.copyWith(color: palette.gold),
           ),
         ],
       ),

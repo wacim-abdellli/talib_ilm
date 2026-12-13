@@ -9,15 +9,18 @@ import '../../data/services/quiz_dump_service.dart';
 import '../../data/services/quiz_progress_service.dart';
 import '../widgets/quiz_lesson_explanation_card.dart';
 import '../widgets/quiz_option_tile.dart';
+import '../widgets/quiz_question_navigator_sheet.dart';
 import 'quiz_result_page.dart';
 
-/// The active test and lesson runner for an Islamic quiz session.
+/// Active quiz session runner supporting runtime option shuffling, free
+/// jumping via question map, previous/skip controls, and Mistakes Bank sync.
 class QuizSessionPage extends StatefulWidget {
   final String title;
   final String subtitle;
   final String? levelId;
   final List<QuizQuestion> questions;
   final bool isDailyChallenge;
+  final int initialIndex;
 
   const QuizSessionPage({
     super.key,
@@ -26,6 +29,7 @@ class QuizSessionPage extends StatefulWidget {
     this.levelId,
     required this.questions,
     this.isDailyChallenge = false,
+    this.initialIndex = 0,
   });
 
   @override
@@ -33,18 +37,32 @@ class QuizSessionPage extends StatefulWidget {
 }
 
 class _QuizSessionPageState extends State<QuizSessionPage> {
-  int _currentIndex = 0;
-  int? _selectedOptionIndex;
-  bool _isAnswered = false;
+  late int _shuffleSeed;
+  late List<QuizQuestion> _sessionQuestions;
+  late int _currentIndex;
+  late List<int?> _userAnswers;
 
-  int _correctAnswers = 0;
   int _currentStreak = 0;
   int _maxStreak = 0;
 
-  final List<int?> _userAnswers = [];
   final ScrollController _scrollController = ScrollController();
 
-  QuizQuestion get _currentQuestion => widget.questions[_currentIndex];
+  QuizQuestion get _currentQuestion => _sessionQuestions[_currentIndex];
+  int? get _selectedOptionIndex => _userAnswers[_currentIndex];
+  bool get _isAnswered => _selectedOptionIndex != null;
+
+  int get _answeredCount => _userAnswers.where((a) => a != null).length;
+
+  int get _correctAnswers {
+    int count = 0;
+    for (int i = 0; i < _sessionQuestions.length; i++) {
+      final ans = _userAnswers[i];
+      if (ans != null && _sessionQuestions[i].isCorrect(ans)) {
+        count++;
+      }
+    }
+    return count;
+  }
 
   String get _sessionKey =>
       widget.levelId ?? (widget.isDailyChallenge ? 'daily' : widget.title);
@@ -54,6 +72,12 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
   @override
   void initState() {
     super.initState();
+    _shuffleSeed = DateTime.now().microsecondsSinceEpoch & 0x7FFFFFFF;
+    _sessionQuestions = shuffleQuestionOptions(widget.questions, _shuffleSeed);
+    _currentIndex = widget.questions.isEmpty
+        ? 0
+        : widget.initialIndex.clamp(0, widget.questions.length - 1);
+    _userAnswers = List<int?>.filled(widget.questions.length, null);
     QuizDumpService.instance.loadDump();
     _restoreActiveSession();
   }
@@ -67,20 +91,30 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
         session.currentIndex < widget.questions.length &&
         mounted) {
       setState(() {
+        if (session.shuffleSeed != null) {
+          _shuffleSeed = session.shuffleSeed!;
+          _sessionQuestions = shuffleQuestionOptions(
+            widget.questions,
+            _shuffleSeed,
+          );
+        }
         _currentIndex = session.currentIndex;
-        _correctAnswers = session.correctAnswers;
         _currentStreak = session.currentStreak;
         _maxStreak = session.maxStreak;
-        _userAnswers
-          ..clear()
-          ..addAll(session.userAnswers);
-        _selectedOptionIndex = null;
-        _isAnswered = false;
+        _userAnswers = List<int?>.filled(widget.questions.length, null);
+        for (
+          int i = 0;
+          i < session.userAnswers.length && i < _userAnswers.length;
+          i++
+        ) {
+          _userAnswers[i] = session.userAnswers[i];
+        }
       });
     }
   }
 
   Future<void> _persistSession() async {
+    if (_answeredCount == 0 && _currentIndex == 0) return;
     final prefs = await SharedPreferences.getInstance();
     final service = QuizProgressService(prefs);
     await service.saveActiveSession(
@@ -92,22 +126,20 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
         maxStreak: _maxStreak,
         userAnswers: _userAnswers,
         sessionId: _sessionInstanceId,
+        shuffleSeed: _shuffleSeed,
       ),
     );
   }
 
-  void _onOptionSelected(int index) {
+  Future<void> _onOptionSelected(int index) async {
     if (_isAnswered) return;
 
     final isCorrect = _currentQuestion.isCorrect(index);
     HapticFeedback.selectionClick();
 
     setState(() {
-      _selectedOptionIndex = index;
-      _isAnswered = true;
-
+      _userAnswers[_currentIndex] = index;
       if (isCorrect) {
-        _correctAnswers++;
         _currentStreak++;
         if (_currentStreak > _maxStreak) {
           _maxStreak = _currentStreak;
@@ -115,13 +147,15 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
       } else {
         _currentStreak = 0;
       }
-
-      _userAnswers.add(index);
     });
 
-    _persistSession();
+    final prefs = await SharedPreferences.getInstance();
+    await QuizProgressService(prefs).recordQuestionOutcome(
+      _currentQuestion.id,
+      isCorrect: isCorrect,
+    );
+    await _persistSession();
 
-    // Gently scroll down so the lesson and explanation are in full view
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -133,25 +167,61 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
     });
   }
 
-  void _onNextQuestion() async {
+  void _jumpToIndex(int index) {
+    if (index < 0 || index >= _sessionQuestions.length) return;
     HapticFeedback.selectionClick();
-
-    if (_currentIndex + 1 < widget.questions.length) {
-      setState(() {
-        _currentIndex++;
-        _selectedOptionIndex = null;
-        _isAnswered = false;
-      });
-
-      _persistSession();
-
-      if (_scrollController.hasClients) {
-        _scrollController.jumpTo(0);
-      }
-    } else {
-      // Completed all questions in the session
-      await _finishQuiz();
+    setState(() => _currentIndex = index);
+    _persistSession();
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
+  }
+
+  Future<void> _openQuestionMap() async {
+    final chosen = await QuizQuestionNavigatorSheet.show(
+      context,
+      questions: _sessionQuestions,
+      userAnswers: _userAnswers,
+      currentIndex: _currentIndex,
+    );
+    if (chosen != null && mounted) {
+      _jumpToIndex(chosen);
+    }
+  }
+
+  void _onSkipQuestion() {
+    HapticFeedback.selectionClick();
+    // Advance to the next unanswered question, or next sequential index
+    for (int offset = 1; offset < _sessionQuestions.length; offset++) {
+      final candidate = (_currentIndex + offset) % _sessionQuestions.length;
+      if (_userAnswers[candidate] == null) {
+        _jumpToIndex(candidate);
+        return;
+      }
+    }
+    if (_currentIndex + 1 < _sessionQuestions.length) {
+      _jumpToIndex(_currentIndex + 1);
+    }
+  }
+
+  Future<void> _onNextOrFinish() async {
+    HapticFeedback.selectionClick();
+    if (_currentIndex + 1 < _sessionQuestions.length &&
+        _answeredCount < _sessionQuestions.length) {
+      _jumpToIndex(_currentIndex + 1);
+      return;
+    }
+
+    final firstUnanswered = _userAnswers.indexWhere((a) => a == null);
+    if (firstUnanswered != -1 && _answeredCount < _sessionQuestions.length) {
+      final finishAnyway = await showQuizSkippedFinishDialog(
+        context,
+        skippedCount: _sessionQuestions.length - _answeredCount,
+        onReviewFirstSkipped: () => _jumpToIndex(firstUnanswered),
+      );
+      if (finishAnyway != true) return;
+    }
+    await _finishQuiz();
   }
 
   Future<void> _finishQuiz() async {
@@ -160,19 +230,20 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
 
     await progressService.clearActiveSession(_sessionKey);
 
+    final correctCount = _correctAnswers;
     QuizRecordResult? recordResult;
     if (widget.levelId != null) {
       recordResult = await progressService.recordLevelResult(
         levelId: widget.levelId!,
-        correctCount: _correctAnswers,
-        totalQuestions: widget.questions.length,
+        correctCount: correctCount,
+        totalQuestions: _sessionQuestions.length,
         maxStreak: _maxStreak,
         sessionCompletionId: _sessionInstanceId,
       );
     } else if (widget.isDailyChallenge) {
       await progressService.markDailyChallengeCompleted(
-        _correctAnswers,
-        widget.questions.length,
+        correctCount,
+        _sessionQuestions.length,
         sessionCompletionId: _sessionInstanceId,
       );
     }
@@ -185,9 +256,9 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
           title: widget.title,
           subtitle: widget.subtitle,
           levelId: widget.levelId,
-          questions: widget.questions,
+          questions: _sessionQuestions,
           userAnswers: _userAnswers,
-          correctCount: _correctAnswers,
+          correctCount: correctCount,
           maxStreak: _maxStreak,
           recordResult: recordResult,
           isDailyChallenge: widget.isDailyChallenge,
@@ -206,8 +277,9 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
-    final total = widget.questions.length;
-    final progressFraction = (_currentIndex + 1) / total;
+    final total = _sessionQuestions.length;
+    final progressFraction = total > 0 ? (_answeredCount / total) : 0.0;
+    final allAnswered = _answeredCount >= total;
 
     return PopScope(
       canPop: true,
@@ -245,30 +317,32 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ],
             ),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.grid_view_rounded),
+                tooltip: 'خريطة الأسئلة',
+                onPressed: _openQuestionMap,
+              ),
               if (_currentStreak >= 2)
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: AppSpace.md),
+                  padding: const EdgeInsetsDirectional.only(end: AppSpace.sm),
                   child: Center(
                     child: Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.sm,
-                        vertical: AppSpace.xs,
+                        vertical: AppSpace.xxs,
                       ),
                       decoration: BoxDecoration(
                         color: palette.goldSoft,
                         borderRadius: AppRadius.pillRadius,
-                        border: Border.all(color: palette.gold.withAlpha(80)),
+                        border: Border.all(
+                          color: palette.gold.withValues(alpha: 0.4),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '🔥 $_currentStreak',
-                            style: textTheme.label.copyWith(
-                              color: palette.gold,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        '🔥 $_currentStreak',
+                        style: textTheme.labelBold.copyWith(
+                          color: palette.gold,
+                        ),
                       ),
                     ),
                   ),
@@ -301,39 +375,56 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               vertical: AppSpace.lg,
             ),
             children: [
-              // Question Counter & Badge Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xs,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.md,
-                      vertical: AppSpace.xs,
-                    ),
-                    decoration: BoxDecoration(
+                  Semantics(
+                    button: true,
+                    label: 'فتح خريطة الأسئلة',
+                    child: Material(
                       color: palette.goldSoft,
                       borderRadius: AppRadius.pillRadius,
-                      border: Border.all(
-                        color: palette.gold.withAlpha(120),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: AppIcon.xs,
-                          color: palette.gold,
-                        ),
-                        const SizedBox(width: AppSpace.xs),
-                        Text(
-                          'السؤال ${_currentIndex + 1} من $total',
-                          style: textTheme.label.copyWith(
-                            color: palette.gold,
+                      child: InkWell(
+                        borderRadius: AppRadius.pillRadius,
+                        onTap: _openQuestionMap,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: AppSize.tap,
+                          ),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.md,
+                            vertical: AppSpace.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: AppRadius.pillRadius,
+                            border: Border.all(
+                              color: palette.gold.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.grid_view_rounded,
+                                size: AppIcon.sm,
+                                color: palette.gold,
+                              ),
+                              const SizedBox(width: AppSpace.xs),
+                              Flexible(
+                                child: Text(
+                                  'السؤال ${_currentIndex + 1} من $total',
+                                  style: textTheme.labelBold.copyWith(
+                                    color: palette.gold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                   Container(
@@ -351,14 +442,16 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                       children: [
                         Icon(
                           Icons.check_circle_outline_rounded,
-                          size: AppIcon.xs,
+                          size: AppIcon.sm,
                           color: palette.primary,
                         ),
                         const SizedBox(width: AppSpace.xs),
-                        Text(
-                          'الصواب: $_correctAnswers',
-                          style: textTheme.caption.copyWith(
-                            color: palette.text,
+                        Flexible(
+                          child: Text(
+                            'الصواب: $_correctAnswers',
+                            style: textTheme.captionBold.copyWith(
+                              color: palette.text,
+                            ),
                           ),
                         ),
                       ],
@@ -368,15 +461,13 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ),
               const SizedBox(height: AppSpace.md),
 
-              // Scholarly Question Card with Illumination Badge
               Container(
                 padding: const EdgeInsetsDirectional.all(AppSpace.xl),
                 decoration: BoxDecoration(
                   color: palette.surface,
                   borderRadius: AppRadius.xlRadius,
                   border: Border.all(
-                    color: palette.gold.withAlpha(90),
-                    width: 1.2,
+                    color: palette.gold.withValues(alpha: 0.35),
                   ),
                   boxShadow: palette.shadow,
                 ),
@@ -384,24 +475,29 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.sm,
-                            vertical: AppSpace.xxs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.primarySoft,
-                            borderRadius: AppRadius.pillRadius,
-                          ),
-                          child: Text(
-                            widget.title,
-                            style: textTheme.caption.copyWith(
-                              color: palette.onPrimarySoft,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.primarySoft,
+                              borderRadius: AppRadius.pillRadius,
+                            ),
+                            child: Text(
+                              widget.title,
+                              style: textTheme.captionBold.copyWith(
+                                color: palette.onPrimarySoft,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: AppSpace.sm),
                         Icon(
                           Icons.stars_rounded,
                           size: AppIcon.sm,
@@ -424,11 +520,12 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ),
               const SizedBox(height: AppSpace.lg),
 
-              // Options list
               ...List.generate(_currentQuestion.options.length, (index) {
                 final optionText = _currentQuestion.options[index];
                 return Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: AppSpace.sm),
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: AppSpace.sm,
+                  ),
                   child: QuizOptionTile(
                     index: index,
                     text: optionText,
@@ -441,7 +538,6 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                 );
               }),
 
-              // Interactive lesson & explanation card (revealed upon answer)
               if (_isAnswered) ...[
                 const SizedBox(height: AppSpace.md),
                 QuizLessonExplanationCard(
@@ -452,74 +548,27 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                 const SizedBox(height: AppSpace.xl),
               ],
 
-              // Navigation Bottom Spacer
               SizedBox(height: AppSize.navClearance(context)),
             ],
           ),
-          bottomNavigationBar: _isAnswered
-              ? Container(
-                  padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceRaised,
-                    border: Border(top: BorderSide(color: palette.border)),
-                  ),
-                  child: SafeArea(
-                    child: SizedBox(
-                      height: AppSize.buttonH,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: palette.primary,
-                          foregroundColor: palette.onPrimary,
-                          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
-                        ),
-                        onPressed: _onNextQuestion,
-                        icon: const Icon(Icons.arrow_forward_rounded, size: AppIcon.sm),
-                        label: Text(
-                          _currentIndex + 1 < total ? 'السؤال التالي' : 'عرض النتيجة النهائية',
-                          style: textTheme.label.copyWith(color: palette.onPrimary),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              : null,
+          bottomNavigationBar: QuizSessionBottomBar(
+            currentIndex: _currentIndex,
+            total: total,
+            isAnswered: _isAnswered,
+            allAnswered: allAnswered,
+            onPrevious: () => _jumpToIndex(_currentIndex - 1),
+            onNextOrFinish: _onNextOrFinish,
+            onSkip: _onSkipQuestion,
+          ),
         ),
       ),
     );
   }
 
   void _confirmExit(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final palette = ctx.palette;
-        final textTheme = ctx.text;
-        return AlertDialog(
-          backgroundColor: palette.surfaceRaised,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.xlRadius),
-          title: Text('حفظ ومتابعة لاحقاً؟', style: textTheme.titleSmall),
-          content: Text(
-            'سيتم حفظ تقدمك تلقائياً لتستأنف الاختبار من نفس السؤال عند عودتك.',
-            style: textTheme.bodySmall,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('متابعة الاختبار', style: textTheme.label.copyWith(color: palette.primary)),
-            ),
-            TextButton(
-              onPressed: () async {
-                await _persistSession();
-                if (context.mounted) {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).pop();
-                }
-              },
-              child: Text('خروج وحفظ', style: textTheme.label.copyWith(color: palette.error)),
-            ),
-          ],
-        );
-      },
+    showQuizExitDialog(
+      context,
+      onSaveAndExit: _persistSession,
     );
   }
 }

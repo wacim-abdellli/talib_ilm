@@ -44,10 +44,12 @@ class QuizLessonExplanationCard extends StatelessWidget {
                 size: AppIcon.md,
               ),
               const SizedBox(width: AppSpace.xs),
-              Text(
-                'الدرس المستفاد والشرح التوضيحي:',
-                style: textTheme.label.copyWith(
-                  color: isUserCorrect ? palette.primary : palette.text,
+              Expanded(
+                child: Text(
+                  'الدرس المستفاد والشرح التوضيحي:',
+                  style: textTheme.label.copyWith(
+                    color: isUserCorrect ? palette.primary : palette.text,
+                  ),
                 ),
               ),
             ],
@@ -81,10 +83,12 @@ class QuizLessonExplanationCard extends StatelessWidget {
                         size: AppIcon.sm,
                       ),
                       const SizedBox(width: AppSpace.xs),
-                      Text(
-                        'الدليل الشرعي:',
-                        style: textTheme.caption.copyWith(
-                          color: palette.gold,
+                      Expanded(
+                        child: Text(
+                          'الدليل الشرعي:',
+                          style: textTheme.caption.copyWith(
+                            color: palette.gold,
+                          ),
                         ),
                       ),
                     ],

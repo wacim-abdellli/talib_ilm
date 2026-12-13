@@ -9,6 +9,7 @@ import '../../data/catalogs/islamic_quiz_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/services/quiz_dump_service.dart';
 import '../../data/services/quiz_progress_service.dart';
+import '../widgets/custom_quiz_builder_sheet.dart';
 import '../widgets/quiz_fan_card.dart';
 import '../widgets/quiz_hero_stats_banner.dart';
 import 'fan_quiz_levels_page.dart';
@@ -119,6 +120,30 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
     await _loadStats();
   }
 
+  Future<void> _openCustomBuilder() async {
+    HapticFeedback.selectionClick();
+    await CustomQuizBuilderSheet.show(
+      context,
+      progressService: _progressService,
+    );
+    await _loadStats();
+  }
+
+  Future<void> _openMistakesReview(List<QuizQuestion> mistakes) async {
+    if (mistakes.isEmpty) return;
+    HapticFeedback.selectionClick();
+    await Navigator.of(context).push(
+      buildFadeRoute(
+        page: QuizSessionPage(
+          title: 'مراجعة أخطائي',
+          subtitle: 'تثبيت الأسئلة التي أخطأت فيها (${mistakes.length})',
+          questions: mistakes,
+        ),
+      ),
+    );
+    await _loadStats();
+  }
+
   ({FanQuiz fan, QuizLevel level, QuizActiveSession session})?
       _findFirstPausedSession(List<FanQuiz> founoun) {
     for (final fan in founoun) {
@@ -149,17 +174,19 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
         : allFounoun.where((f) => activeGroup.fanIds.contains(f.id)).toList();
 
     final pausedResume = _findFirstPausedSession(allFounoun);
+    final mistakes = _progressService?.getWrongQuestions() ?? const [];
 
     final content = _isLoading
         ? Center(child: CircularProgressIndicator(color: palette.primary))
         : ListView(
+            cacheExtent: 600,
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppSpace.lg,
-              vertical: AppSpace.md,
+              vertical: AppSpace.sm,
             ),
             children: [
               QuizHeroStatsBanner(stats: _userStats),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.sm),
 
               if (pausedResume != null) ...[
                 _buildResumeActiveQuizCard(
@@ -168,32 +195,62 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                   level: pausedResume.level,
                   session: pausedResume.session,
                 ),
-                const SizedBox(height: AppSpace.md),
+                const SizedBox(height: AppSpace.sm),
               ],
 
               _buildDailyChallengeCard(palette: palette),
-              const SizedBox(height: AppSpace.lg),
+              const SizedBox(height: AppSpace.md),
 
               Wrap(
                 spacing: AppSpace.sm,
-                runSpacing: AppSpace.xxs,
+                runSpacing: AppSpace.xs,
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    'فنون العلم الشرعي المنهجية',
-                    style: textTheme.titleSmall.copyWith(color: palette.text),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'فنون العلم الشرعي المنهجية',
+                        style: textTheme.titleSmall.copyWith(color: palette.text),
+                      ),
+                      Text(
+                        '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
+                        style: textTheme.caption.copyWith(
+                          color: palette.textSubtle,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
-                    style: textTheme.caption.copyWith(color: palette.textSubtle),
+                  Wrap(
+                    spacing: AppSpace.xs,
+                    runSpacing: AppSpace.xs,
+                    children: [
+                      QuizCompactActionPill(
+                        label: 'اختبار حر مخصص',
+                        icon: Icons.tune_rounded,
+                        bgColor: palette.primarySoft,
+                        fgColor: palette.onPrimarySoft,
+                        borderColor: palette.primary.withValues(alpha: 0.3),
+                        onTap: _openCustomBuilder,
+                      ),
+                      if (mistakes.isNotEmpty)
+                        QuizCompactActionPill(
+                          label: 'مراجعة أخطائي (${mistakes.length})',
+                          icon: Icons.history_edu_rounded,
+                          bgColor: palette.goldSoft,
+                          fgColor: palette.gold,
+                          borderColor: palette.gold.withValues(alpha: 0.35),
+                          onTap: () => _openMistakesReview(mistakes),
+                        ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.xs),
 
               _buildGroupFilter(palette: palette),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.sm),
 
               for (final fan in filteredFounoun)
                 Padding(
@@ -252,7 +309,10 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
           borderRadius: AppRadius.xlRadius,
           onTap: () => _openFanLevels(fan),
           child: Container(
-            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.md,
+            ),
             decoration: BoxDecoration(
               borderRadius: AppRadius.xlRadius,
               border: Border.all(color: fanTheme.border),
@@ -324,7 +384,10 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
           borderRadius: AppRadius.xlRadius,
           onTap: _openDailyChallenge,
           child: Container(
-            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.md,
+            ),
             decoration: BoxDecoration(
               color: palette.surface,
               borderRadius: AppRadius.xlRadius,

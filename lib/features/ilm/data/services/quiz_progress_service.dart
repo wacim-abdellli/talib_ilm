@@ -291,6 +291,64 @@ class QuizProgressService {
       });
 
   static const String _keySessionPrefix = 'quiz_active_session_';
+  static const String _keyWrongQuestionIds = 'quiz_wrong_question_ids';
+
+  /// Records whether a question was answered correctly so missed questions
+  /// accumulate in a persistent Mistakes Bank and clear automatically once mastered.
+  Future<void> recordQuestionOutcome(
+    String questionId, {
+    required bool isCorrect,
+  }) =>
+      _lock.synchronized(() async {
+        final current =
+            (_prefs.getStringList(_keyWrongQuestionIds) ?? const []).toList();
+        if (isCorrect) {
+          if (current.remove(questionId)) {
+            await _prefs.setStringList(_keyWrongQuestionIds, current);
+          }
+        } else if (!current.contains(questionId)) {
+          current.add(questionId);
+          await _prefs.setStringList(_keyWrongQuestionIds, current);
+        }
+      });
+
+  /// Returns saved missed question IDs, optionally scoped to [fanId].
+  List<String> getWrongQuestionIds({String? fanId}) {
+    final ids = _prefs.getStringList(_keyWrongQuestionIds) ?? const [];
+    if (ids.isEmpty || fanId == null) return List.unmodifiable(ids);
+
+    final fan = IslamicQuizCatalog.getFan(fanId);
+    if (fan == null) return const [];
+    final fanQuestionIds = <String>{
+      for (final level in fan.levels)
+        for (final q in level.questions) q.id,
+    };
+    return ids.where(fanQuestionIds.contains).toList(growable: false);
+  }
+
+  /// Resolves saved missed questions into live [QuizQuestion] items, optionally scoped to [fanId].
+  List<QuizQuestion> getWrongQuestions({String? fanId}) {
+    final wrongIds = _prefs.getStringList(_keyWrongQuestionIds) ?? const [];
+    if (wrongIds.isEmpty) return const [];
+    final wrongSet = wrongIds.toSet();
+    final fan = fanId != null ? IslamicQuizCatalog.getFan(fanId) : null;
+    final founoun = fanId != null
+        ? (fan != null ? [fan] : const <FanQuiz>[])
+        : IslamicQuizCatalog.founoun;
+
+    final resolved = <QuizQuestion>[];
+    final seen = <String>{};
+    for (final fan in founoun) {
+      for (final level in fan.levels) {
+        for (final q in level.questions) {
+          if (wrongSet.contains(q.id) && seen.add(q.id)) {
+            resolved.add(q);
+          }
+        }
+      }
+    }
+    return resolved;
+  }
 
   /// Saves the active progress of a quiz session so the user can resume where they left off.
   Future<void> saveActiveSession(
@@ -334,6 +392,7 @@ class QuizActiveSession {
   final List<int?> userAnswers;
   final String? sessionId;
   final int catalogVersion;
+  final int? shuffleSeed;
 
   const QuizActiveSession({
     required this.currentIndex,
@@ -343,6 +402,7 @@ class QuizActiveSession {
     required this.userAnswers,
     this.sessionId,
     this.catalogVersion = 1,
+    this.shuffleSeed,
   });
 
   Map<String, dynamic> toJson() => {
@@ -353,6 +413,7 @@ class QuizActiveSession {
         'userAnswers': userAnswers,
         'sessionId': sessionId,
         'catalogVersion': catalogVersion,
+        if (shuffleSeed != null) 'shuffleSeed': shuffleSeed,
       };
 
   factory QuizActiveSession.fromJson(Map<String, dynamic> json) {
@@ -367,6 +428,7 @@ class QuizActiveSession {
           [],
       sessionId: json['sessionId'] as String?,
       catalogVersion: json['catalogVersion'] as int? ?? 1,
+      shuffleSeed: json['shuffleSeed'] as int?,
     );
   }
 }
