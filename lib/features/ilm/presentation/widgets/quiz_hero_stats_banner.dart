@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_palette.dart';
+import '../../../../shared/widgets/app_progress.dart';
 import '../../data/catalogs/islamic_quiz_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 
-/// Hero banner displaying the student's Islamic scholarly rank, XP, and mastery stats.
+/// Hero banner displaying the student's Islamic scholarly rank, points, and mastery stats.
 class QuizHeroStatsBanner extends StatelessWidget {
   final UserQuizStats? stats;
 
@@ -34,7 +35,7 @@ class QuizHeroStatsBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: AppRadius.xlRadius,
-        border: Border.all(color: palette.gold.withAlpha(70), width: 1.2),
+        border: Border.all(color: palette.gold.withValues(alpha: 0.35)),
         boxShadow: palette.shadow,
       ),
       child: Column(
@@ -43,15 +44,14 @@ class QuizHeroStatsBanner extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: AppSpace.xxl * 1.4,
-                height: AppSpace.xxl * 1.4,
+                width: AppSize.tap,
+                height: AppSize.tap,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: palette.goldSoft,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: palette.gold.withAlpha(100),
-                    width: 1.5,
+                    color: palette.gold.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Icon(
@@ -67,44 +67,53 @@ class QuizHeroStatsBanner extends StatelessWidget {
                   children: [
                     Text(
                       'رتبة طالب العلم المنهجي',
-                      style: textTheme.caption.copyWith(color: palette.textSubtle),
+                      style: textTheme.caption.copyWith(
+                        color: palette.textSubtle,
+                      ),
                     ),
                     const SizedBox(height: AppSpace.xxs),
-                    Text(
-                      rank,
-                      style: textTheme.titleSmall.copyWith(
-                        color: palette.text,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.sm,
-                  vertical: AppSpace.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.goldSoft,
-                  borderRadius: AppRadius.pillRadius,
-                  border: Border.all(
-                    color: palette.gold.withAlpha(80),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.stars_rounded,
-                      color: palette.gold,
-                      size: AppIcon.xs,
-                    ),
-                    const SizedBox(width: AppSpace.xxs),
-                    Text(
-                      '$xp XP',
-                      style: textTheme.caption.copyWith(
-                        color: palette.gold,
-                      ),
+                    Wrap(
+                      spacing: AppSpace.sm,
+                      runSpacing: AppSpace.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          rank,
+                          style: textTheme.titleSmall.copyWith(
+                            color: palette.text,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.goldSoft,
+                            borderRadius: AppRadius.pillRadius,
+                            border: Border.all(
+                              color: palette.gold.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.stars_rounded,
+                                color: palette.gold,
+                                size: AppIcon.xs,
+                              ),
+                              const SizedBox(width: AppSpace.xxs),
+                              Text(
+                                '$xp نقطة',
+                                style: textTheme.captionBold.copyWith(
+                                  color: palette.gold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -112,14 +121,9 @@ class QuizHeroStatsBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.md),
-          ClipRRect(
-            borderRadius: AppRadius.pillRadius,
-            child: LinearProgressIndicator(
-              value: masteryProgress,
-              backgroundColor: palette.progressTrack,
-              color: palette.gold,
-              minHeight: 4,
-            ),
+          AppProgress(
+            progress: masteryProgress,
+            color: palette.gold,
           ),
           const SizedBox(height: AppSpace.md),
           Container(
@@ -132,44 +136,50 @@ class QuizHeroStatsBanner extends StatelessWidget {
               borderRadius: AppRadius.lgRadius,
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildMetric(
-                  icon: Icons.star_rounded,
-                  iconColor: palette.gold,
-                  primaryText: '$stars',
-                  secondaryText: '',
-                  label: 'نجوم الإتقان',
-                  palette: palette,
-                  textTheme: textTheme,
+                Expanded(
+                  child: _buildMetric(
+                    icon: Icons.star_rounded,
+                    iconColor: palette.gold,
+                    primaryText: '$stars',
+                    secondaryText: '',
+                    label: 'نجوم الإتقان',
+                    palette: palette,
+                    textTheme: textTheme,
+                  ),
                 ),
                 Container(
                   width: 1,
                   height: AppSpace.xl,
                   color: palette.border,
                 ),
-                _buildMetric(
-                  icon: Icons.military_tech_rounded,
-                  iconColor: palette.primary,
-                  primaryText: '$completed',
-                  secondaryText: ' من $totalLevels',
-                  label: 'المستويات المتقنة',
-                  palette: palette,
-                  textTheme: textTheme,
+                Expanded(
+                  child: _buildMetric(
+                    icon: Icons.military_tech_rounded,
+                    iconColor: palette.primary,
+                    primaryText: '$completed',
+                    secondaryText: ' من $totalLevels',
+                    label: 'المستويات المتقنة',
+                    palette: palette,
+                    textTheme: textTheme,
+                  ),
                 ),
                 Container(
                   width: 1,
                   height: AppSpace.xl,
                   color: palette.border,
                 ),
-                _buildMetric(
-                  icon: Icons.verified_rounded,
-                  iconColor: palette.primary,
-                  primaryText: '${stats?.totalCorrectAnswers ?? 0}',
-                  secondaryText: '',
-                  label: 'إجابة صحيحة',
-                  palette: palette,
-                  textTheme: textTheme,
+                Expanded(
+                  child: _buildMetric(
+                    icon: Icons.verified_rounded,
+                    iconColor: palette.primary,
+                    primaryText: '${stats?.totalCorrectAnswers ?? 0}',
+                    secondaryText: '',
+                    label: 'إجابة صحيحة',
+                    palette: palette,
+                    textTheme: textTheme,
+                  ),
                 ),
               ],
             ),
@@ -191,33 +201,33 @@ class QuizHeroStatsBanner extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          textDirection: TextDirection.rtl,
-          children: [
-            Icon(icon, color: iconColor, size: AppIcon.sm),
-            const SizedBox(width: AppSpace.xxs),
-            Text(
-              primaryText,
-              style: textTheme.label.copyWith(
-                color: palette.text,
-              ),
-            ),
-            if (secondaryText.isNotEmpty)
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            textDirection: TextDirection.rtl,
+            children: [
+              Icon(icon, color: iconColor, size: AppIcon.sm),
+              const SizedBox(width: AppSpace.xxs),
               Text(
-                secondaryText,
-                style: textTheme.caption.copyWith(
-                  color: palette.textSubtle,
-                ),
+                primaryText,
+                style: textTheme.labelBold.copyWith(color: palette.text),
               ),
-          ],
+              if (secondaryText.isNotEmpty)
+                Text(
+                  secondaryText,
+                  style: textTheme.caption.copyWith(color: palette.textSubtle),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpace.xxs),
         Text(
           label,
-          style: textTheme.caption.copyWith(
-            color: palette.textSubtle,
-          ),
+          style: textTheme.caption.copyWith(color: palette.textSubtle),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

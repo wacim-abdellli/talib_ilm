@@ -4,11 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/theme/app_palette.dart';
 import '../../../core/models/favorite_item.dart';
-import '../../../shared/animations/fade_scale_animation.dart';
-import '../../../shared/animations/staggered_entrance.dart';
 import '../../../core/services/asset_service.dart';
 import '../../../core/services/favorites_service.dart';
 import '../../../core/services/last_activity_service.dart';
+import '../../../shared/animations/fade_scale_animation.dart';
 import '../../../shared/navigation/fade_page_route.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../data/catalogs/mutun_digital_catalog.dart';
@@ -26,23 +25,22 @@ import 'pages/book_view_page.dart';
 import 'pages/fan_quiz_levels_page.dart';
 import 'pages/islamic_quiz_hub_page.dart';
 import 'pages/shamela_reader_page.dart';
-import 'widgets/ilm_category_chips.dart';
-import 'widgets/ilm_discipline_section.dart';
+import 'services/ilm_navigation_coordinator.dart';
 import 'widgets/ilm_header.dart';
+import 'widgets/ilm_library_pillar_view.dart';
 import 'widgets/ilm_loading_view.dart';
-import 'widgets/ilm_mutun_section_view.dart';
+import 'widgets/ilm_mutun_pillar_view.dart';
+import 'widgets/ilm_pillar_bar.dart';
 import 'widgets/ilm_search_bar.dart';
 import 'widgets/ilm_search_results_view.dart';
-import 'widgets/maktaba_shamela_view.dart';
-import 'services/ilm_navigation_coordinator.dart';
 import 'widgets/motivation_widgets.dart';
 import 'widgets/offline_downloads_hub_sheet.dart';
 import 'widgets/offline_status_banner.dart';
 import 'widgets/shamela_shuruh_sheet.dart';
-import 'widgets/study_resume_pill.dart';
 
-/// The unified Ilm screen for Islamic knowledge, partitioned into clear scholarly categories
-/// adhering strictly to the Calm Scholar design system and dynamic data.
+/// Unified Ilm screen structured into three clear Calm Scholar pillars:
+/// [IlmPillar.mutun] (curriculum), [IlmPillar.library] (257-book archive),
+/// and [IlmPillar.quizzes] (disciplines & daily challenges).
 class IlmPage extends StatefulWidget {
   const IlmPage({super.key});
 
@@ -51,7 +49,6 @@ class IlmPage extends StatefulWidget {
 }
 
 class _IlmPageState extends State<IlmPage> {
-  final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
   BookProgressService? _progressService;
@@ -59,9 +56,8 @@ class _IlmPageState extends State<IlmPage> {
   MotivationService? _motivationService;
 
   bool _isLoading = true;
-  String _selectedCategory = 'all';
-  String? _selectedMutunLevel; // null means all levels in mutun section
-  int? _selectedDisciplineLevel; // null means all levels in discipline section
+  IlmPillar _activePillar = IlmPillar.mutun;
+  String? _selectedMutunLevel;
   String _searchQuery = '';
 
   List<IlmBook> _allBooks = [];
@@ -79,9 +75,14 @@ class _IlmPageState extends State<IlmPage> {
   late String _dailyMicrocopy;
 
   static const List<String> _scholarlyQuotes = [
-    'العلم يؤتى ولا يأتي', 'من أدمن الطرق ولج', 'قليل دائم خير من كثير منقطع',
-    'العلم صيد والكتابة قيد', 'زكاة العلم تعليمه', 'إنما العلم بالتعلم',
-    'بداية الغيث قطرة', 'العلماء ورثة الأنبياء',
+    'العلم يؤتى ولا يأتي',
+    'من أدمن الطرق ولج',
+    'قليل دائم خير من كثير منقطع',
+    'العلم صيد والكتابة قيد',
+    'زكاة العلم تعليمه',
+    'إنما العلم بالتعلم',
+    'بداية الغيث قطرة',
+    'العلماء ورثة الأنبياء',
   ];
 
   int get _completedBooksCount =>
@@ -121,10 +122,10 @@ class _IlmPageState extends State<IlmPage> {
     setState(() => _isLoading = true);
 
     try {
-      // Fire all non-dependent async I/O concurrently
       final dumpFuture = QuizDumpService.instance.loadDump();
       final programFuture = AssetService.loadMutunProgram();
-      final favoritesFuture = FavoritesService().getIdsByType(FavoriteType.book);
+      final favoritesFuture =
+          FavoritesService().getIdsByType(FavoriteType.book);
       final lastActivityFuture = LastActivityService().getLastActivity();
       final downloadedFuture = ShamelaService.getDownloadedBooksMap();
 
@@ -148,8 +149,7 @@ class _IlmPageState extends State<IlmPage> {
 
       final catalogTotals = {
         for (final book in _allBooks)
-          book.id:
-              MutunDigitalCatalog.getEntry(book.id)?.totalPages ??
+          book.id: MutunDigitalCatalog.getEntry(book.id)?.totalPages ??
               (book.totalPages > 0 ? book.totalPages : 1),
       };
       await _progressService?.auditAndHealCatalogProgress(catalogTotals);
@@ -169,7 +169,8 @@ class _IlmPageState extends State<IlmPage> {
       );
 
       final lastActivity = await lastActivityFuture;
-      if (lastActivity != null && _bookCatalog.containsKey(lastActivity.bookId)) {
+      if (lastActivity != null &&
+          _bookCatalog.containsKey(lastActivity.bookId)) {
         final existingProgress = _progressById[lastActivity.bookId];
         if (existingProgress != null) {
           _continueReadingBook = existingProgress;
@@ -179,7 +180,8 @@ class _IlmPageState extends State<IlmPage> {
             bookId: book.id,
             bookTitle: book.title,
             level: book.level,
-            totalPages: lastActivity.total ?? (book.totalPages > 0 ? book.totalPages : 1),
+            totalPages:
+                lastActivity.total ?? (book.totalPages > 0 ? book.totalPages : 1),
             currentPage: lastActivity.page ?? 1,
             lastReadDate: DateTime.now(),
             startedDate: DateTime.now(),
@@ -272,9 +274,13 @@ class _IlmPageState extends State<IlmPage> {
 
   void _openShamelaReader(ShamelaBook book) async {
     HapticFeedback.selectionClick();
-    await Navigator.of(
-      context,
-    ).push(buildFadeRoute(page: ShamelaReaderPage(book: book)));
+    final lastPage = await ShamelaService.getLastReadPage(book.id);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      buildFadeRoute(
+        page: ShamelaReaderPage(book: book, initialPage: lastPage),
+      ),
+    );
     await _loadData();
   }
 
@@ -283,15 +289,6 @@ class _IlmPageState extends State<IlmPage> {
     await Navigator.push(
       context,
       buildFadeRoute(page: FanQuizLevelsPage(fan: fan)),
-    );
-    await _loadData();
-  }
-
-  void _openCurriculumQuiz() async {
-    HapticFeedback.selectionClick();
-    await Navigator.push(
-      context,
-      buildFadeRoute(page: const IslamicQuizHubPage(showAppBar: true)),
     );
     await _loadData();
   }
@@ -413,7 +410,6 @@ class _IlmPageState extends State<IlmPage> {
 
   @override
   void dispose() {
-    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -424,13 +420,15 @@ class _IlmPageState extends State<IlmPage> {
 
     if (_isLoading) return const IlmLoadingView();
 
+    final showSearch = _activePillar != IlmPillar.quizzes;
+    final isSearching = showSearch && _searchQuery.isNotEmpty;
+
     return Scaffold(
       backgroundColor: palette.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // ── 1. Native Calm Scholar Header ───────────────────────
             IlmHeader(
               dailyMicrocopy: _dailyMicrocopy,
               totalBooksCount: _totalLibraryBooksCount,
@@ -438,47 +436,39 @@ class _IlmPageState extends State<IlmPage> {
               onStatsTap: _showReadingProgressSheet,
               onDownloadsTap: _showOfflineDownloadsHub,
             ),
-
-            // ── 2. Offline Status Banner (Auto-detects) ─────────────
             OfflineStatusBanner(
               onOpenDownloadsHub: _showOfflineDownloadsHub,
             ),
-
             const SizedBox(height: AppSpace.sm),
-
-            // ── 3. Unified Minimalist Search Bar ────────────────────
-            if (_selectedCategory != 'shamela') ...[
+            IlmPillarBar(
+              selectedPillar: _activePillar,
+              onPillarChanged: (pillar) {
+                setState(() {
+                  _activePillar = pillar;
+                  if (pillar == IlmPillar.quizzes && _searchQuery.isNotEmpty) {
+                    _searchController.clear();
+                    _searchQuery = '';
+                  }
+                });
+              },
+            ),
+            if (showSearch) ...[
+              const SizedBox(height: AppSpace.sm),
               IlmSearchBar(
                 controller: _searchController,
                 onSearchChanged: _onSearchChanged,
                 onClear: _onClearSearch,
               ),
-              const SizedBox(height: AppSpace.sm),
             ],
-
-            // ── 4. Categorized Partition Chips ──────────────────────
-            IlmCategoryChips(
-              selectedCategoryId: _selectedCategory,
-              onCategorySelected: (catId) {
-                setState(() {
-                  _selectedCategory = catId;
-                  if (catId != 'mutun') _selectedMutunLevel = null;
-                  _selectedDisciplineLevel = null;
-                });
-              },
-            ),
-
             const SizedBox(height: AppSpace.sm),
-
-            // ── 4. Partitioned Content Body ─────────────────────────
             Expanded(
               child: AppSectionSwitcher(
                 sectionKey: ValueKey(
-                  'ilm_${_selectedCategory}_${_selectedMutunLevel}_${_selectedDisciplineLevel}_${_searchQuery.isNotEmpty}',
+                  'ilm_${_activePillar.name}_${_selectedMutunLevel}_$isSearching',
                 ),
-                child: _selectedCategory == 'shamela'
-                    ? const MaktabaShamelaView(key: ValueKey('maktaba_section'))
-                    : _buildScrollablePartitions(context, palette),
+                child: isSearching
+                    ? _buildSearchResultsView()
+                    : _buildPillarBody(),
               ),
             ),
           ],
@@ -487,104 +477,42 @@ class _IlmPageState extends State<IlmPage> {
     );
   }
 
-  Widget _buildScrollablePartitions(BuildContext context, AppPalette palette) {
-    final isSearching = _searchQuery.isNotEmpty;
-
-    if (isSearching) {
-      return _buildSearchResultsView(palette);
-    }
-
-    return CustomScrollView(
-      controller: _scrollController,
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+  Widget _buildPillarBody() {
+    return switch (_activePillar) {
+      IlmPillar.mutun => IlmMutunPillarView(
+        allBooks: _allBooks,
+        sortedLevels: _sortedLevels,
+        progressById: _progressById,
+        favoriteBookIds: _favoriteBookIds,
+        bookCatalog: _bookCatalog,
+        continueReadingBook: _continueReadingBook,
+        recommendedFirstBook: _recommendedFirstBook,
+        dailyGoal: _dailyGoal,
+        pagesReadToday: _pagesReadToday,
+        currentStreak: _currentStreak,
+        selectedMutunLevel: _selectedMutunLevel,
+        onSelectLevel: (lvl) => setState(() => _selectedMutunLevel = lvl),
+        onNavigateToBook: _navigateToBook,
+        onOpenBookId: _openBookFromTracker,
+        onToggleFavorite: _toggleFavorite,
+        onOpenQuizzes: () => setState(() => _activePillar = IlmPillar.quizzes),
       ),
-      slivers: [
-        // Continue Reading Resume Hero
-        if (_continueReadingBook != null && _selectedCategory == 'all')
-          SliverToBoxAdapter(
-            child: StaggeredEntrance(
-              index: 0,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpace.lg, 0, AppSpace.lg, AppSpace.md),
-                child: StudyResumePill(
-                  continueReadingBook: _continueReadingBook,
-                  recommendedFirstBook: _recommendedFirstBook,
-                  bookCatalog: _bookCatalog,
-                  dailyGoal: _dailyGoal,
-                  pagesReadToday: _pagesReadToday,
-                  currentStreak: _currentStreak,
-                  onNavigateToBook: _navigateToBook,
-                  onOpenBookId: _openBookFromTracker,
-                ),
-              ),
-            ),
-          ),
-
-        // Section 1: Mutun Taleb Al-Ilm
-        if (_selectedCategory == 'all' || _selectedCategory == 'mutun')
-          ...IlmMutunSectionView.buildSlivers(
-            context: context,
-            palette: palette,
-            allBooks: _allBooks,
-            sortedLevels: _sortedLevels,
-            progressById: _progressById,
-            favoriteBookIds: _favoriteBookIds,
-            isFocused: _selectedCategory == 'mutun',
-            selectedMutunLevel: _selectedMutunLevel,
-            onSelectLevel: (lvl) => setState(() => _selectedMutunLevel = lvl),
-            onViewAll: () => setState(() => _selectedCategory = 'mutun'),
-            onBackToAll: () => setState(() {
-              _selectedCategory = 'all';
-              _selectedMutunLevel = null;
-            }),
-            onNavigateToBook: _navigateToBook,
-            onToggleFavorite: _toggleFavorite,
-            onOpenCurriculumQuiz: _openCurriculumQuiz,
-          ),
-
-        // Disciplines (Aqidah, Hadith, Fiqh, Adab, Tafsir, Seerah, Arabic)
-        for (final d in IlmDisciplineSection.disciplines)
-          if (_selectedCategory == 'all' || _selectedCategory == d.key)
-            ...IlmDisciplineSection.buildSlivers(
-              context: context,
-              palette: palette,
-              title: d.title,
-              subtitle: d.subtitle,
-              books: d.books,
-              categoryKey: d.key,
-              isFocused: _selectedCategory == d.key,
-              fan: d.fan,
-              selectedLevel: _selectedDisciplineLevel,
-              onSelectLevel: (lvl) =>
-                  setState(() => _selectedDisciplineLevel = lvl),
-              onOpenBook: _openShamelaReader,
-              onOpenShuruh: _openShuruhSheet,
-              downloadedMap: _downloadedMap,
-              downloadProgress: _downloadProgress,
-              onDownloadBook: _downloadShamelaBook,
-              onViewAll: () => setState(() {
-                _selectedCategory = d.key;
-                _selectedDisciplineLevel = null;
-              }),
-              onBackToAll: () => setState(() {
-                _selectedCategory = 'all';
-                _selectedDisciplineLevel = null;
-              }),
-              onOpenQuiz: _openDisciplineQuiz,
-            ),
-
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: AppSize.navClearance(context) + AppSpace.xxxl,
-          ),
-        ),
-      ],
-    );
+      IlmPillar.library => IlmLibraryPillarView(
+        downloadedMap: _downloadedMap,
+        downloadProgress: _downloadProgress,
+        onOpenBook: _openShamelaReader,
+        onDownloadBook: _downloadShamelaBook,
+        onOpenShuruh: _openShuruhSheet,
+        onOpenQuiz: _openDisciplineQuiz,
+      ),
+      IlmPillar.quizzes => const IslamicQuizHubPage(
+        key: ValueKey('ilm_quizzes_pillar'),
+        showAppBar: false,
+      ),
+    };
   }
 
-  Widget _buildSearchResultsView(AppPalette palette) {
+  Widget _buildSearchResultsView() {
     return IlmSearchResultsView(
       searchQuery: _searchQuery,
       allBooks: _allBooks,

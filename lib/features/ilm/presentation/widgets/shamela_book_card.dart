@@ -109,7 +109,10 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: AppSpace.xs,
+                          runSpacing: AppSpace.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             // Clean, minimalist level indicator (No emojis)
                             Container(
@@ -132,8 +135,7 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                                 ),
                               ),
                             ),
-                            if (isDownloaded) ...[
-                              const SizedBox(width: AppSpace.xs),
+                            if (isDownloaded)
                               Container(
                                 padding: const EdgeInsetsDirectional.symmetric(
                                   horizontal: AppSpace.sm,
@@ -150,13 +152,13 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                                   ),
                                 ),
                               ),
-                            ],
-                            if (hasAudio) ...[
-                              const SizedBox(width: AppSpace.xs),
+                            if (hasAudio)
                               Builder(
                                 builder: (_) {
                                   final entry =
-                                      MutunAudioCatalog.getShamelaEntry(book.id);
+                                      MutunAudioCatalog.getShamelaEntry(
+                                        book.id,
+                                      );
                                   final voiceCount = entry?.sources.length ?? 1;
                                   final badgeText = voiceCount > 1
                                       ? 'صوتي · $voiceCount'
@@ -164,9 +166,9 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                                   return Container(
                                     padding:
                                         const EdgeInsetsDirectional.symmetric(
-                                      horizontal: AppSpace.sm,
-                                      vertical: AppSpace.xxs,
-                                    ),
+                                          horizontal: AppSpace.sm,
+                                          vertical: AppSpace.xxs,
+                                        ),
                                     decoration: BoxDecoration(
                                       color: palette.goldSoft,
                                       borderRadius: AppRadius.pillRadius,
@@ -184,40 +186,31 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                                           badgeText,
                                           style:
                                               textTheme.captionBold.copyWith(
-                                            color: palette.onPrimarySoft,
-                                          ),
+                                                color: palette.onPrimarySoft,
+                                              ),
                                         ),
                                       ],
                                     ),
                                   );
                                 },
                               ),
-                            ],
-                            const SizedBox(width: AppSpace.xs),
                             // Category Pill
-                            Expanded(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: Container(
-                                  padding: const EdgeInsetsDirectional.symmetric(
-                                    horizontal: AppSpace.sm,
-                                    vertical: AppSpace.xxs,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: palette.surfaceMuted,
-                                    borderRadius: AppRadius.pillRadius,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      book.category,
-                                      style: textTheme.caption.copyWith(
-                                        color: palette.textMuted,
-                                      ),
-                                      maxLines: 1,
-                                    ),
-                                  ),
+                            Container(
+                              padding: const EdgeInsetsDirectional.symmetric(
+                                horizontal: AppSpace.sm,
+                                vertical: AppSpace.xxs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: palette.surfaceMuted,
+                                borderRadius: AppRadius.pillRadius,
+                              ),
+                              child: Text(
+                                book.category,
+                                style: textTheme.caption.copyWith(
+                                  color: palette.textMuted,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -361,39 +354,53 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                 '${ShamelaService.getEffectiveTotalPages(book.id, book.totalPages)} صفحة',
                 style: textTheme.caption.copyWith(color: palette.textMuted),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (widget.downloadProgress != null) ...[
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        value: widget.downloadProgress,
-                        color: palette.primary,
-                        strokeWidth: 2,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Text(
-                      'جاري التحميل ${(widget.downloadProgress! * 100).toInt()}%',
-                      style: textTheme.caption.copyWith(color: palette.primary),
-                    ),
-                  ] else if (isDownloaded) ...[
-                    Icon(
-                      Icons.offline_pin_rounded,
-                      color: palette.success,
-                      size: AppIcon.sm,
-                    ),
-                    const SizedBox(width: AppSpace.xxs),
-                    Text(
-                      'محمّل للقراءة بدون إنترنت',
-                      style: textTheme.caption.copyWith(
-                        color: palette.success,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ] else ...[
+                  if (widget.downloadProgress != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            value: widget.downloadProgress,
+                            color: palette.primary,
+                            strokeWidth: 2,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.xs),
+                        Text(
+                          'جاري التحميل ${(widget.downloadProgress! * 100).toInt()}%',
+                          style: textTheme.caption.copyWith(
+                            color: palette.primary,
+                          ),
+                        ),
+                      ],
+                    )
+                  else if (isDownloaded)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.offline_pin_rounded,
+                          color: palette.success,
+                          size: AppIcon.sm,
+                        ),
+                        const SizedBox(width: AppSpace.xxs),
+                        Text(
+                          'محمّل للقراءة بدون إنترنت',
+                          style: textTheme.caption.copyWith(
+                            color: palette.success,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
                     TextButton.icon(
                       onPressed: widget.onDownload,
                       icon: Icon(
@@ -409,8 +416,6 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                         ),
                       ),
                     ),
-                  ],
-                  const SizedBox(width: AppSpace.sm),
                   AppButton(
                     size: AppButtonSize.sm,
                     label: 'قراءة الكتاب',

@@ -106,6 +106,7 @@ void main() {
       final widget = HomeQuickActions(
         onOpenQuran: () {},
         onOpenIlm: () {},
+        onOpenQuizzes: () {},
         onOpenAdhkar: () {},
         onOpenQibla: () {},
       );

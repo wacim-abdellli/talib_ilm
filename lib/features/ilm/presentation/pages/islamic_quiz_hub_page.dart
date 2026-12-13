@@ -9,11 +9,25 @@ import '../../data/catalogs/islamic_quiz_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/services/quiz_dump_service.dart';
 import '../../data/services/quiz_progress_service.dart';
+import '../widgets/quiz_fan_card.dart';
 import '../widgets/quiz_hero_stats_banner.dart';
 import 'fan_quiz_levels_page.dart';
 import 'quiz_session_page.dart';
 
-/// The central competitive hub for all Islamic quizzes, tests, and knowledge competitions.
+class _QuizFilterGroup {
+  final String id;
+  final String label;
+  final List<String> fanIds;
+
+  const _QuizFilterGroup({
+    required this.id,
+    required this.label,
+    required this.fanIds,
+  });
+}
+
+/// Central hub for Islamic quizzes, daily challenge, active session resume,
+/// and grouped knowledge assessments.
 class IslamicQuizHubPage extends StatefulWidget {
   final bool showAppBar;
 
@@ -30,7 +44,31 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
   QuizProgressService? _progressService;
   UserQuizStats? _userStats;
   bool _isLoading = true;
-  String _selectedCategory = 'all';
+  String _selectedGroup = 'all';
+
+  static const List<_QuizFilterGroup> _groups = [
+    _QuizFilterGroup(id: 'all', label: 'الكل', fanIds: []),
+    _QuizFilterGroup(
+      id: 'quran_group',
+      label: 'القرآن والتجويد',
+      fanIds: ['quran', 'tajweed'],
+    ),
+    _QuizFilterGroup(
+      id: 'aqidah_hadith',
+      label: 'العقيدة والحديث',
+      fanIds: ['aqidah', 'hadith'],
+    ),
+    _QuizFilterGroup(
+      id: 'fiqh_usul',
+      label: 'الفقه وأصوله',
+      fanIds: ['fiqh', 'usul'],
+    ),
+    _QuizFilterGroup(
+      id: 'seerah_adab',
+      label: 'السيرة والآداب واللغة',
+      fanIds: ['seerah', 'sahaba', 'prophets_names', 'adab', 'arabic'],
+    ),
+  ];
 
   @override
   void initState() {
@@ -75,12 +113,25 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
   void _openFanLevels(FanQuiz fan) async {
     HapticFeedback.selectionClick();
     await Navigator.of(context).push(
-      buildFadeRoute(
-        page: FanQuizLevelsPage(fan: fan),
-      ),
+      buildFadeRoute(page: FanQuizLevelsPage(fan: fan)),
     );
 
     await _loadStats();
+  }
+
+  ({FanQuiz fan, QuizLevel level, QuizActiveSession session})?
+      _findFirstPausedSession(List<FanQuiz> founoun) {
+    for (final fan in founoun) {
+      for (final level in fan.levels) {
+        final active = _progressService?.getActiveSession(level.id);
+        if (active != null &&
+            active.currentIndex > 0 &&
+            active.currentIndex < level.totalQuestions) {
+          return (fan: fan, level: level, session: active);
+        }
+      }
+    }
+    return null;
   }
 
   @override
@@ -89,9 +140,15 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
     final textTheme = context.text;
 
     final allFounoun = IslamicQuizCatalog.founoun;
-    final filteredFounoun = _selectedCategory == 'all'
+    final activeGroup = _groups.firstWhere(
+      (g) => g.id == _selectedGroup,
+      orElse: () => _groups.first,
+    );
+    final filteredFounoun = activeGroup.fanIds.isEmpty
         ? allFounoun
-        : allFounoun.where((f) => f.id == _selectedCategory).toList();
+        : allFounoun.where((f) => activeGroup.fanIds.contains(f.id)).toList();
+
+    final pausedResume = _findFirstPausedSession(allFounoun);
 
     final content = _isLoading
         ? Center(child: CircularProgressIndicator(color: palette.primary))
@@ -101,21 +158,31 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               vertical: AppSpace.md,
             ),
             children: [
-              // Scholarly Rank & Stats Hero Banner
               QuizHeroStatsBanner(stats: _userStats),
               const SizedBox(height: AppSpace.md),
 
-              // Daily Challenge Card
-              _buildDailyChallengeCard(palette: palette, textTheme: textTheme),
+              if (pausedResume != null) ...[
+                _buildResumeActiveQuizCard(
+                  palette: palette,
+                  fan: pausedResume.fan,
+                  level: pausedResume.level,
+                  session: pausedResume.session,
+                ),
+                const SizedBox(height: AppSpace.md),
+              ],
+
+              _buildDailyChallengeCard(palette: palette),
               const SizedBox(height: AppSpace.lg),
 
-              // Section Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: AppSpace.sm,
+                runSpacing: AppSpace.xxs,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'فنون العلم الشرعي المنهجية',
-                    style: textTheme.titleSmall,
+                    style: textTheme.titleSmall.copyWith(color: palette.text),
                   ),
                   Text(
                     '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
@@ -125,21 +192,16 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               ),
               const SizedBox(height: AppSpace.sm),
 
-              // Discipline Filter Chips
-              _buildCategoryFilter(palette: palette, textTheme: textTheme),
+              _buildGroupFilter(palette: palette),
               const SizedBox(height: AppSpace.md),
 
-              // Founoun List
-              ...filteredFounoun.map((fan) {
-                return Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: AppSpace.md),
-                  child: _buildFanCard(
-                    fan: fan,
-                    palette: palette,
-                    textTheme: textTheme,
+              for (final fan in filteredFounoun)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: AppSpace.md,
                   ),
-                );
-              }),
+                  child: _buildFanCardItem(fan),
+                ),
 
               SizedBox(height: AppSize.navClearance(context)),
             ],
@@ -162,8 +224,8 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
           leading: const AppBackButton(),
           centerTitle: true,
           title: Text(
-            'المسابقات والمنهج العلمي',
-            style: textTheme.titleSmall,
+            'الاختبارات العلمية',
+            style: textTheme.titleSmall.copyWith(color: palette.text),
           ),
         ),
         body: content,
@@ -171,185 +233,262 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
     );
   }
 
-  Widget _buildDailyChallengeCard({
+  Widget _buildResumeActiveQuizCard({
     required AppPalette palette,
-    required dynamic textTheme,
+    required FanQuiz fan,
+    required QuizLevel level,
+    required QuizActiveSession session,
   }) {
-    final isDone = _progressService?.isDailyChallengeCompletedToday() ?? false;
+    final textTheme = context.text;
+    final fanTheme = palette.fanColor(fan.id);
 
-    return Material(
-      color: palette.surface,
-      borderRadius: AppRadius.xlRadius,
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: 'استئناف اختبار ${fan.title}',
+      child: Material(
+        color: fanTheme.softBg,
         borderRadius: AppRadius.xlRadius,
-        onTap: _openDailyChallenge,
-        child: Container(
-          padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: AppRadius.xlRadius,
-            border: Border.all(
-              color: isDone
-                  ? palette.primary.withAlpha(90)
-                  : palette.gold.withAlpha(100),
-              width: 1.2,
+        child: InkWell(
+          borderRadius: AppRadius.xlRadius,
+          onTap: () => _openFanLevels(fan),
+          child: Container(
+            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xlRadius,
+              border: Border.all(color: fanTheme.border),
             ),
-            boxShadow: palette.shadow,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: AppSpace.xxl * 1.3,
-                height: AppSpace.xxl * 1.3,
-                decoration: BoxDecoration(
-                  color: isDone ? palette.primarySoft : palette.goldSoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isDone
-                        ? palette.primary.withAlpha(80)
-                        : palette.gold.withAlpha(90),
+            child: Row(
+              children: [
+                Container(
+                  width: AppSize.tap,
+                  height: AppSize.tap,
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: fanTheme.border),
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: fanTheme.primary,
+                    size: AppIcon.md,
                   ),
                 ),
-                child: Icon(
-                  isDone ? Icons.check_circle_rounded : Icons.bolt_rounded,
-                  color: isDone ? palette.primary : palette.gold,
-                  size: AppIcon.md,
-                ),
-              ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'التحدي اليومي السريع',
-                          style: textTheme.titleSmall.copyWith(
-                            color: palette.text,
-                          ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'متابعة الاختبار المتوقف',
+                        style: textTheme.captionBold.copyWith(
+                          color: fanTheme.primary,
                         ),
-                        const SizedBox(width: AppSpace.xs),
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.xs,
-                            vertical: AppSpace.xxs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDone ? palette.primarySoft : palette.goldSoft,
-                            borderRadius: AppRadius.pillRadius,
-                          ),
-                          child: Text(
-                            isDone ? 'مكتمل' : '+50 XP',
-                            style: textTheme.caption.copyWith(
-                              color: isDone ? palette.primary : palette.gold,
-                            ),
-                          ),
+                      ),
+                      const SizedBox(height: AppSpace.xxs),
+                      Text(
+                        '${fan.title} · المستوى ${level.levelNumber} (السؤال ${session.currentIndex + 1} من ${level.totalQuestions})',
+                        style: textTheme.titleSmall.copyWith(
+                          color: palette.text,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpace.xxs),
-                    Text(
-                      isDone
-                          ? 'أُنجز تحدي اليوم بحمد الله ✓'
-                          : '10 أسئلة منتقاة يومياً لتثبيت العلم ومدارسته',
-                      style: textTheme.caption.copyWith(color: palette.textMuted),
-                    ),
-                  ],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpace.sm),
-              Container(
-                padding: const EdgeInsetsDirectional.all(AppSpace.xs),
-                decoration: BoxDecoration(
-                  color: palette.surfaceMuted,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: palette.textSubtle,
+                const SizedBox(width: AppSpace.sm),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: fanTheme.primary,
                   size: AppIcon.sm,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCategoryFilter({
-    required AppPalette palette,
-    required dynamic textTheme,
-  }) {
-    final categories = [
-      {'id': 'all', 'label': 'جميع الفنون'},
-      {'id': 'quran', 'label': 'القرآن وعلومه'},
-      {'id': 'tajweed', 'label': 'التجويد'},
-      {'id': 'hadith', 'label': 'الحديث'},
-      {'id': 'aqidah', 'label': 'العقيدة'},
-      {'id': 'fiqh', 'label': 'الفقه'},
-      {'id': 'usul', 'label': 'أصول الفقه'},
-      {'id': 'seerah', 'label': 'السيرة'},
-      {'id': 'sahaba', 'label': 'الصحابة'},
-      {'id': 'prophets_names', 'label': 'الأنبياء والأسماء'},
-      {'id': 'adab', 'label': 'الآداب'},
-      {'id': 'arabic', 'label': 'العربية'},
-    ];
+  Widget _buildDailyChallengeCard({required AppPalette palette}) {
+    final textTheme = context.text;
+    final isDone = _progressService?.isDailyChallengeCompletedToday() ?? false;
 
-    return SizedBox(
-      height: AppSpace.xxl,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        separatorBuilder: (context, index) => const SizedBox(width: AppSpace.xs),
-        itemBuilder: (context, index) {
-          final cat = categories[index];
-          final isSelected = _selectedCategory == cat['id'];
-
-          return Material(
-            color: isSelected ? palette.primary : palette.surface,
-            borderRadius: AppRadius.pillRadius,
-            child: InkWell(
-              borderRadius: AppRadius.pillRadius,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _selectedCategory = cat['id']!);
-              },
-              child: Container(
-                alignment: Alignment.center,
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.md,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: AppRadius.pillRadius,
-                  border: Border.all(
-                    color: isSelected ? palette.primary : palette.border,
-                  ),
-                ),
-                child: Text(
-                  cat['label']!,
-                  style: textTheme.caption.copyWith(
-                    color: isSelected ? palette.onPrimary : palette.textMuted,
-                  ),
-                ),
+    return Semantics(
+      button: true,
+      label: 'التحدي اليومي السريع',
+      child: Material(
+        color: palette.surface,
+        borderRadius: AppRadius.xlRadius,
+        child: InkWell(
+          borderRadius: AppRadius.xlRadius,
+          onTap: _openDailyChallenge,
+          child: Container(
+            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: AppRadius.xlRadius,
+              border: Border.all(
+                color: isDone
+                    ? palette.primary.withValues(alpha: 0.4)
+                    : palette.gold.withValues(alpha: 0.45),
               ),
+              boxShadow: palette.shadow,
             ),
-          );
-        },
+            child: Row(
+              children: [
+                Container(
+                  width: AppSize.tap,
+                  height: AppSize.tap,
+                  decoration: BoxDecoration(
+                    color: isDone ? palette.primarySoft : palette.goldSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDone
+                          ? palette.primary.withValues(alpha: 0.35)
+                          : palette.gold.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Icon(
+                    isDone ? Icons.check_circle_rounded : Icons.bolt_rounded,
+                    color: isDone ? palette.onPrimarySoft : palette.gold,
+                    size: AppIcon.md,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: AppSpace.xs,
+                        runSpacing: AppSpace.xxs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'التحدي اليومي السريع',
+                            style: textTheme.titleSmall.copyWith(
+                              color: palette.text,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDone
+                                  ? palette.primarySoft
+                                  : palette.goldSoft,
+                              borderRadius: AppRadius.pillRadius,
+                            ),
+                            child: Text(
+                              isDone ? 'مكتمل' : '+50 نقطة',
+                              style: textTheme.captionBold.copyWith(
+                                color: isDone
+                                    ? palette.onPrimarySoft
+                                    : palette.gold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpace.xxs),
+                      Text(
+                        isDone
+                            ? 'أُنجز تحدي اليوم بحمد الله'
+                            : '10 أسئلة منتقاة يومياً لتثبيت العلم ومدارسته',
+                        style: textTheme.caption.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: palette.textSubtle,
+                  size: AppIcon.sm,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildFanCard({
-    required FanQuiz fan,
-    required AppPalette palette,
-    required dynamic textTheme,
-  }) {
+  Widget _buildGroupFilter({required AppPalette palette}) {
+    final textTheme = context.text;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (int i = 0; i < _groups.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpace.xs),
+            Builder(
+              builder: (context) {
+                final group = _groups[i];
+                final isSelected = _selectedGroup == group.id;
+
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: group.label,
+                  child: Material(
+                    color: isSelected ? palette.primary : palette.surfaceRaised,
+                    borderRadius: AppRadius.pillRadius,
+                    child: InkWell(
+                      borderRadius: AppRadius.pillRadius,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selectedGroup = group.id);
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: AppSize.tap),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: AppRadius.pillRadius,
+                          border: Border.all(
+                            color: isSelected
+                                ? palette.primary
+                                : palette.border,
+                          ),
+                        ),
+                        child: Text(
+                          group.label,
+                          style: (isSelected
+                                  ? textTheme.captionBold
+                                  : textTheme.caption)
+                              .copyWith(
+                            color: isSelected
+                                ? palette.onPrimary
+                                : palette.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFanCardItem(FanQuiz fan) {
     int fanStars = 0;
     int fanCompletedLevels = 0;
     int totalQuestionsInFan = 0;
-
     QuizActiveSession? fanActiveSession;
     QuizLevel? fanActiveLevel;
 
@@ -372,188 +511,14 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
       }
     }
 
-    final maxStars = fan.levels.length * 3;
-    final progressFraction = fan.levels.isEmpty
-        ? 0.0
-        : (fanCompletedLevels / fan.levels.length).clamp(0.0, 1.0);
-
-    final hasActiveResume = fanActiveSession != null && fanActiveLevel != null;
-    final fanTheme = palette.fanColor(fan.id);
-
-    return Material(
-      color: palette.surface,
-      borderRadius: AppRadius.xlRadius,
-      child: InkWell(
-        borderRadius: AppRadius.xlRadius,
-        onTap: () => _openFanLevels(fan),
-        child: Container(
-          padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.xlRadius,
-            border: Border.all(
-              color: hasActiveResume
-                  ? fanTheme.primary.withValues(alpha: 0.6)
-                  : fanTheme.border.withValues(alpha: 0.45),
-              width: hasActiveResume ? 1.4 : 1.0,
-            ),
-            boxShadow: palette.shadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: AppSpace.xxl * 1.3,
-                    height: AppSpace.xxl * 1.3,
-                    decoration: BoxDecoration(
-                      color: fanTheme.softBg,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: fanTheme.border,
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Icon(
-                      fan.icon,
-                      color: fanTheme.primary,
-                      size: AppIcon.md,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(fan.title, style: textTheme.titleSmall),
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(
-                          fan.subtitle,
-                          style: textTheme.caption.copyWith(color: palette.textMuted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    color: fanTheme.primary.withValues(alpha: 0.7),
-                    size: AppIcon.md,
-                  ),
-                ],
-              ),
-
-              // Active Resume Box on Outside Card (if stopped mid-level)
-              if (hasActiveResume) ...[
-                const SizedBox(height: AppSpace.sm),
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.md,
-                    vertical: AppSpace.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: fanTheme.softBg,
-                    borderRadius: AppRadius.mdRadius,
-                    border: Border.all(
-                      color: fanTheme.border,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.play_circle_fill_rounded,
-                        color: fanTheme.primary,
-                        size: AppIcon.sm,
-                      ),
-                      const SizedBox(width: AppSpace.xs),
-                      Expanded(
-                        child: Text(
-                          'متابعة: المستوى ${fanActiveLevel.levelNumber} (السؤال ${fanActiveSession.currentIndex + 1} من ${fanActiveLevel.totalQuestions})',
-                          style: textTheme.captionBold.copyWith(
-                            color: fanTheme.primary,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.sm,
-                          vertical: AppSpace.xxs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: fanTheme.primary,
-                          borderRadius: AppRadius.pillRadius,
-                        ),
-                        child: Text(
-                          'استئناف',
-                          style: textTheme.caption.copyWith(
-                            color: palette.onPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: AppSpace.sm),
-              ClipRRect(
-                borderRadius: AppRadius.pillRadius,
-                child: LinearProgressIndicator(
-                  value: progressFraction,
-                  backgroundColor: palette.progressTrack,
-                  color: fanTheme.primary,
-                  minHeight: 4,
-                ),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              Row(
-                children: [
-                  Text(
-                    '$fanCompletedLevels من ${fan.levels.length} مستويات',
-                    style: textTheme.caption.copyWith(color: palette.textSubtle),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.sm,
-                      vertical: AppSpace.xxs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: fanTheme.softBg,
-                      borderRadius: AppRadius.pillRadius,
-                    ),
-                    child: Text(
-                      '$totalQuestionsInFan سؤالاً',
-                      style: textTheme.captionBold.copyWith(
-                        color: fanTheme.primary,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.star_rounded,
-                        color: palette.gold,
-                        size: AppIcon.sm,
-                      ),
-                      const SizedBox(width: AppSpace.xxs),
-                      Text(
-                        '$fanStars / $maxStars',
-                        style: textTheme.caption.copyWith(color: palette.gold),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return QuizFanCard(
+      fan: fan,
+      earnedStars: fanStars,
+      completedLevels: fanCompletedLevels,
+      totalQuestions: totalQuestionsInFan,
+      activeSession: fanActiveSession,
+      activeLevel: fanActiveLevel,
+      onTap: () => _openFanLevels(fan),
     );
   }
 }

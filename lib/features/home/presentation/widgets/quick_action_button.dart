@@ -69,20 +69,15 @@ class QuickActionButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpace.sm),
-              Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.xs,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: context.text.labelBold.copyWith(
-                      color: palette.text,
-                    ),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: context.text.labelBold.copyWith(
+                    color: palette.text,
                   ),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

@@ -23,6 +23,7 @@ import 'widgets/prayer_notification_banner.dart';
 
 import '../../ilm/presentation/ilm_page.dart';
 import '../../ilm/presentation/pages/book_view_page.dart';
+import '../../ilm/presentation/pages/islamic_quiz_hub_page.dart';
 
 import '../../prayer/data/models/prayer_models.dart';
 import '../../prayer/presentation/qibla_page.dart';
@@ -426,6 +427,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       child: HomeQuickActions(
                         onOpenQuran: () => _openQuran(context),
                         onOpenIlm: () => _openIlm(context),
+                        onOpenQuizzes: () => _openQuizzes(context),
                         onOpenAdhkar: () => _openAdhkar(context),
                         onOpenQibla: () => _openQibla(context),
                       ),
@@ -506,6 +508,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (!handled) {
       Navigator.push(context, buildFadeRoute(page: const IlmPage()));
     }
+  }
+
+  void _openQuizzes(BuildContext context) {
+    Navigator.push(
+      context,
+      buildFadeRoute(page: const IslamicQuizHubPage(showAppBar: true)),
+    );
   }
 
   void _openQuran(BuildContext context) {
