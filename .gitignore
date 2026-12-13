@@ -45,6 +45,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/.kotlin/
+/android/build/
 
 # Added by Entropy Git Safety Net
 .env*
