@@ -74,7 +74,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
     _stateController = HomeStateController(prayerService: _prayerTimeService);
     _prayerDay = _prayerTimeService.getCachedOrFallbackPrayerTimesDay();
-    _loadNotificationAndIqamaSettings();
     _loadAllData();
 
     // Refresh state and prayer times periodically in real runtime
@@ -166,38 +165,43 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _loadAllData({bool forceRefresh = false}) async {
     try {
-      final prayerFuture = _prayerTimeService.getPrayerTimesDay(forceRefresh: forceRefresh);
-      final continueFuture = _loadContinueData();
-      final prayerDay = await prayerFuture.catchError((_) {
-        return _prayerTimeService.getCachedOrFallbackPrayerTimesDay();
-      });
+      final prayerFuture = _prayerTimeService
+          .getPrayerTimesDay(forceRefresh: forceRefresh)
+          .catchError((_) => _prayerTimeService.getCachedOrFallbackPrayerTimesDay());
+      final continueFuture = _loadContinueData().catchError((_) => null);
+      final settingsFuture = AdhanSettingsService().getSettings();
+
+      final prayerDay = await prayerFuture;
+      final stateFuture = _stateController
+          .initialize(preloadedPrayerDay: prayerDay)
+          .catchError((_) {});
+
+      final results = await Future.wait([
+        continueFuture,
+        settingsFuture,
+        stateFuture,
+      ]);
+
+      final continueData = results[0] as ContinueData?;
+      final settings = results[1] as AdhanSettings;
 
       if (!mounted) return;
       setState(() {
         _prayerDay = prayerDay;
+        _continueData = continueData;
+        _iqamaOverrides = settings.iqamaMinutesAfterAdhan;
+        _isNotificationDisabled = !settings.enabled;
+        _isLoading = false;
       });
-      if (forceRefresh || _isLoading) {
+
+      if (forceRefresh) {
         HomeWidgetService.invalidateCache();
         unawaited(
           HomeWidgetService.updateAllWidgets(prayerDay: prayerDay, force: true),
         );
       }
-
-      final stateFuture = _stateController.initialize(preloadedPrayerDay: prayerDay);
-
-      final results = await Future.wait([
-        continueFuture.catchError((_) => null),
-        stateFuture.catchError((_) {}),
-      ]);
-
-      if (!mounted) return;
-      setState(() {
-        _continueData = results[0] as ContinueData?;
-      });
     } catch (_) {
-      // Graceful fallback: never leave UI in a broken state
-    } finally {
-      if (mounted) {
+      if (mounted && _isLoading) {
         setState(() {
           _isLoading = false;
         });
@@ -319,16 +323,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       extendBody: true,
       body: SafeArea(
         bottom: false,
-        child: ListenableBuilder(
-          listenable: _stateController,
-          builder: (context, child) {
-            return RefreshIndicator(
-              onRefresh: _handlePullRefresh,
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                slivers: [
+        child: RefreshIndicator(
+          onRefresh: _handlePullRefresh,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            slivers: [
                   // App bar
                   SliverToBoxAdapter(
                     child: Padding(
@@ -396,7 +397,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             title: 'زاد طالب العلم',
                             padding: EdgeInsetsDirectional.only(bottom: AppSpace.xs),
                           ),
-                          _buildPresenceMessage(context),
+                          ListenableBuilder(
+                            listenable: _stateController,
+                            builder: (context, _) => _buildPresenceMessage(context),
+                          ),
                         ],
                       ),
                     ),
@@ -495,12 +499,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+            ),
+          ),
+        );
+      }
 
   void _openIlm(BuildContext context) {
     _stateController.recordLearningContinued();

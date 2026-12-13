@@ -12,6 +12,7 @@ import '../../core/services/notification_router.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/prayer_schedule_service.dart';
 import '../../features/adhkar/presentation/after_prayer_athkar_page.dart';
+import '../../features/ilm/data/services/quiz_dump_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/widgets/app_button.dart';
@@ -80,7 +81,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late int _currentIndex;
   final Set<int> _loadedTabs = <int>{};
+  Timer? _prewarmDelayTimer;
   Timer? _prewarmTimer;
+  Timer? _startupDeferTimer;
 
   @override
   void initState() {
@@ -100,24 +103,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     });
   }
 
-  /// Pre-warms remaining bottom navigation tabs during idle frames after startup
-  /// so the first tap on any tab switches at 120fps with zero inflation stutter.
+  /// Waits for the first 2 seconds of interactive Home scrolling before
+  /// gently inflating inactive tabs one at a time in the background.
   void _scheduleIdleTabPrewarm() {
+    _prewarmDelayTimer?.cancel();
     _prewarmTimer?.cancel();
-    _prewarmTimer = Timer.periodic(AppMotion.fast, (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      for (int i = 0; i < 5; i++) {
-        if (!_loadedTabs.contains(i)) {
-          setState(() {
-            _loadedTabs.add(i);
-          });
+    _prewarmDelayTimer = Timer(AppMotion.twoSeconds, () {
+      if (!mounted) return;
+      _prewarmTimer = Timer.periodic(AppMotion.debounce, (timer) {
+        if (!mounted) {
+          timer.cancel();
           return;
         }
-      }
-      timer.cancel();
+        for (int i = 0; i < 5; i++) {
+          if (!_loadedTabs.contains(i)) {
+            setState(() {
+              _loadedTabs.add(i);
+            });
+            return;
+          }
+        }
+        timer.cancel();
+      });
     });
   }
 
@@ -148,16 +155,29 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       if (!prefs.containsKey('adhan_enabled')) {
         await prefs.setBool('adhan_enabled', true);
       }
-      await PrayerScheduleService().refreshSchedulesIfNeeded(force: true);
       _startForegroundIfAppIsActive();
-      unawaited(HomeWidgetService.updateAllWidgets());
-      unawaited(
-        FastingReminderService(notificationService: notif).syncSchedules(),
-      );
-      await FlipToStopService().init();
+      // Defer heavy multi-day alarm scheduling, widget snapshotting, and quiz dump loading
+      // past the first 2 seconds so app entry & immediate scrolling remain 100% smooth.
+      _startupDeferTimer?.cancel();
+      _startupDeferTimer = Timer(AppMotion.twoSeconds, () {
+        if (!mounted) return;
+        unawaited(_runDeferredStartupHousekeeping(notif));
+      });
     } catch (e) {
       debugPrint('AppShell prayer notifications init error: $e');
       _startForegroundIfAppIsActive();
+    }
+  }
+
+  Future<void> _runDeferredStartupHousekeeping(NotificationService notif) async {
+    try {
+      await PrayerScheduleService().refreshSchedulesIfNeeded();
+      unawaited(HomeWidgetService.updateAllWidgets());
+      unawaited(FastingReminderService(notificationService: notif).syncSchedules());
+      unawaited(QuizDumpService.instance.loadDump());
+      await FlipToStopService().init();
+    } catch (e) {
+      debugPrint('AppShell deferred startup housekeeping notice: $e');
     }
   }
 
@@ -182,7 +202,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _prewarmDelayTimer?.cancel();
     _prewarmTimer?.cancel();
+    _startupDeferTimer?.cancel();
     if (AppShell._activeState == this) {
       AppShell._activeState = null;
     }

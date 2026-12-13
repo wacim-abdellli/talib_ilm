@@ -10,7 +10,6 @@ import 'core/services/home_widget_service.dart';
 import 'core/services/local_diagnostics_service.dart';
 import 'core/services/notification_service.dart';
 import 'app/theme/app_colors.dart';
-import 'features/ilm/data/services/quiz_dump_service.dart';
 import 'features/quran/data/services/removed_riwayah_cleanup.dart';
 
 Future<void> main() async {
@@ -59,7 +58,6 @@ Future<void> main() async {
   unawaited(RemovedRiwayahCleanup.run());
   await HomeWidgetService.initBackground();
   unawaited(NotificationService().init());
-  unawaited(QuizDumpService.instance.loadDump());
 
   try {
     await JustAudioBackground.init(

@@ -1,3 +1,19 @@
+## Stage R95 — Zero-Lag First 2 Seconds App Entry (Deferred Inactive Tabs & Batched Home Render) (14 December 2026)
+- **Branch**: `ui/r95-zero-lag-app-entry` (merged fast-forward to `main`) · **Tag**: `ui-r95-done` · **Files changed**: `4`
+- **Root Causes Fixed**:
+  1. **Eager 140ms background tab inflation during first 0.56s ([app_shell.dart](file:///d:/Projects/talib_ilm-main/lib/shared/navigation/app_shell.dart))**:
+     - `AppShell._scheduleIdleTabPrewarm()` previously inflated and initialized all 4 heavy inactive tabs (`PrayerPage`, `IlmPage`, `AdhkarPage`, `MorePage`) every `140ms` right on mount while the user started scrolling `HomePage`. Deferred prewarm start until `AppMotion.twoSeconds` (`2s`) with gentle `AppMotion.debounce` (`500ms`) pacing between tabs.
+  2. **Heavy startup alarm/widget/quiz-dump flood on entry ([app_shell.dart](file:///d:/Projects/talib_ilm-main/lib/shared/navigation/app_shell.dart), [main.dart](file:///d:/Projects/talib_ilm-main/lib/main.dart))**:
+     - Removed `force: true` unconditional 30-alarm rescheduling from `AppShell` startup and deferred `_runDeferredStartupHousekeeping()` (`PrayerScheduleService().refreshSchedulesIfNeeded()`, `HomeWidgetService.updateAllWidgets()`, `FastingReminderService.syncSchedules()`, `QuizDumpService.instance.loadDump()`, `FlipToStopService().init()`) by `AppMotion.twoSeconds` (`2s`), keeping `NotificationService().init()` and notification payload routing immediate.
+  3. **Duplicate `HomePage` full-scroll rebuild cascades ([home_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/home/presentation/home_page.dart))**:
+     - Batched prayer day, continue-learning data, and Adhan settings into a single `setState()` in `_loadAllData()`, and scoped `ListenableBuilder(listenable: _stateController)` tightly around `_buildPresenceMessage(context)` rather than wrapping the entire `CustomScrollView`.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 9.5s)`.
+  - Targeted suites (`notification_router_test.dart`, `code_acceptance_suite_test.dart`, `home_page_hierarchy_test.dart`, `r94_instant_home_startup_test.dart`, `r89_home_ikhtibarat_ilm_ux_test.dart`): `34` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues / skips**: Full `flutter test` across unrelated suites was not run in this stage; only the `5` targeted AppShell/Home/Router test files (`34` tests) were executed.
+
 ## Stage R94 — Smooth First-Entry Scroll & Instant Daily Hadith / Salaf Gem Startup (13 December 2026)
 - **Branch**: `ui/r94-instant-startup-daily-cards` (merged fast-forward to `main`) · **Tag**: `ui-r94-done` · **Files changed**: `8`
 - **Root Causes Fixed**:
