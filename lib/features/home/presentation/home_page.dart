@@ -4,7 +4,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../shared/widgets/location_pre_permission_sheet.dart';
 
-import '../../../core/services/asset_service.dart';
 import '../../../core/services/last_activity_service.dart';
 import '../../../core/services/last_sharh_service.dart';
 import '../../../core/services/progress_service.dart';
@@ -15,15 +14,13 @@ import '../../../core/services/location_service.dart';
 import '../../../shared/navigation/app_shell.dart';
 import '../../../shared/navigation/fade_page_route.dart';
 
+import '../data/home_continue_loader.dart';
 import 'widgets/continue_learning_card.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_quick_actions.dart';
 import 'widgets/home_quran_radio_card.dart';
 import 'widgets/prayer_notification_banner.dart';
 
-import '../../ilm/data/catalogs/mutun_digital_catalog.dart';
-import '../../ilm/data/models/mutun_models.dart';
-import '../../ilm/data/models/sharh_model.dart';
 import '../../ilm/presentation/ilm_page.dart';
 import '../../ilm/presentation/pages/book_view_page.dart';
 
@@ -258,76 +255,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<ContinueData?> _loadContinueData() async {
-    try {
-      final lastActivity = await _lastActivityService.getLastActivity();
-      if (lastActivity == null) return null;
-      final program = await AssetService.loadMutunProgram();
-      final book = _findBook(program, lastActivity.bookId);
-      if (book == null) return null;
-      var tab = lastActivity.tab;
-      if (tab == LastActivityService.tabLessons && book.playlistId == null) {
-        tab = LastActivityService.tabMutn;
-      }
-      if (tab == LastActivityService.tabSharh && book.shuruh.isEmpty) {
-        tab = LastActivityService.tabMutn;
-      }
-      String? sharhFile = lastActivity.sharhFile;
-      if (tab == LastActivityService.tabSharh && sharhFile == null) {
-        sharhFile = await _lastSharhService.get(book.id);
-      }
-      Sharh? sharh;
-      if (tab == LastActivityService.tabSharh && sharhFile != null) {
-        sharh = _findSharhByFile(book, sharhFile);
-      }
-      int? progressPercent;
-      int? safePage = lastActivity.page;
-      final digitalEntry = MutunDigitalCatalog.getEntry(book.id);
-      int? safeTotal = digitalEntry?.totalPages ?? (book.totalPages > 0 ? book.totalPages : lastActivity.total);
-      if (safePage != null && safeTotal != null && safeTotal > 0) {
-        final normalizedTotal = safeTotal < safePage ? safePage : safeTotal;
-        final normalizedPage = safePage.clamp(1, normalizedTotal);
-        safePage = normalizedPage;
-        safeTotal = normalizedTotal;
-        final value = (normalizedPage / normalizedTotal) * 100;
-        progressPercent = value.clamp(0, 100).round();
-      } else {
-        final progress = await _progressService.getProgress(book.id);
-        if (progress != null && progress.totalLessons > 0) {
-          progressPercent = progress.percent.clamp(0, 100).round();
-        }
-      }
-      progressPercent ??= (safePage != null && safeTotal != null && safeTotal > 0)
-          ? ((safePage / safeTotal) * 100).round().clamp(0, 100)
-          : 0;
-      return ContinueData(
-        book: book,
-        tab: tab,
-        sharhFile: sharhFile,
-        sharh: sharh,
-        page: safePage,
-        total: safeTotal,
-        progressPercent: progressPercent,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  IlmBook? _findBook(MutunProgram program, String bookId) {
-    for (final level in program.levels) {
-      for (final book in level.books) {
-        if (book.id == bookId) return book;
-      }
-    }
-    return null;
-  }
-
-  Sharh? _findSharhByFile(IlmBook book, String file) {
-    for (final sharh in book.shuruh) {
-      if (sharh.file == file) return sharh;
-    }
-    return null;
+  Future<ContinueData?> _loadContinueData() {
+    return HomeContinueLoader.load(
+      lastActivityService: _lastActivityService,
+      lastSharhService: _lastSharhService,
+      progressService: _progressService,
+    );
   }
 
   Future<void> _continueLearning(
