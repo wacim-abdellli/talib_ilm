@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.RemoteViews
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 
@@ -51,25 +50,6 @@ class RibbonWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-        if (minWidth > 0 && minHeight > 0) {
-            try {
-                val widgetData = HomeWidgetPlugin.getData(context)
-                widgetData.edit()
-                    .putInt("ribbon_widget_width", minWidth)
-                    .putInt("ribbon_widget_height", minHeight)
-                    .putInt("widget_width", minWidth)
-                    .putInt("widget_height", minHeight)
-                    .apply()
-
-                val backgroundIntent = HomeWidgetBackgroundIntent.getBroadcast(
-                    context,
-                    android.net.Uri.parse("talibilm://resize?provider=ribbon&minWidth=$minWidth&minHeight=$minHeight")
-                )
-                backgroundIntent.send()
-            } catch (_: Exception) {}
-        }
         updateAppWidget(context, appWidgetManager, appWidgetId)
     }
 

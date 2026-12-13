@@ -237,14 +237,15 @@ void main() {
 
       final ribbonXml = File('android/app/src/main/res/xml/widget_ribbon.xml').readAsStringSync();
       expect(ribbonXml, contains('android:minWidth="250dp"'));
-      expect(ribbonXml, contains('android:minResizeWidth="180dp"'));
-      expect(ribbonXml, contains('android:resizeMode="horizontal|vertical"'));
+      expect(ribbonXml, contains('android:minHeight="40dp"'));
+      expect(ribbonXml, contains('android:targetCellHeight="1"'));
+      expect(ribbonXml, contains('android:resizeMode="none"'));
 
       final largeXml = File('android/app/src/main/res/xml/widget_large.xml').readAsStringSync();
       expect(largeXml, contains('android:minWidth="250dp"'));
+      expect(largeXml, contains('android:minHeight="110dp"'));
       expect(largeXml, contains('android:targetCellHeight="2"'));
-      expect(largeXml, contains('android:minResizeWidth="180dp"'));
-      expect(largeXml, contains('android:resizeMode="horizontal|vertical"'));
+      expect(largeXml, contains('android:resizeMode="none"'));
 
       final ribbonLayout = File('android/app/src/main/res/layout/widget_ribbon_layout.xml').readAsStringSync();
       expect(ribbonLayout, contains('@+id/widget_prayers_row'));

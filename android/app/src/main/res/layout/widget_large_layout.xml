@@ -10,10 +10,10 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:layoutDirection="ltr"
-    android:paddingLeft="12dp"
-    android:paddingRight="12dp"
-    android:paddingTop="7dp"
-    android:paddingBottom="7dp"
+    android:paddingLeft="11dp"
+    android:paddingRight="11dp"
+    android:paddingTop="5dp"
+    android:paddingBottom="5dp"
     android:background="@drawable/widget_card_dark">
 
     <!-- Section 1: Top Bar [Left: City Name + Pin] <-> [Right: Hijri Date + Calendar] -->
@@ -249,16 +249,16 @@
 
             <LinearLayout
                 android:id="@+id/widget_hero_icon_box"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_marginLeft="8dp"
                 android:gravity="center"
                 android:background="@drawable/widget_countdown_badge_dark">
 
                 <ImageView
                     android:id="@+id/widget_prayer_icon"
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_prayer_dhuhr"
                     android:contentDescription="@string/large_widget_name" />

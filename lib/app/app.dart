@@ -20,6 +20,13 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 class TalibIlmApp extends StatefulWidget {
   const TalibIlmApp({super.key});
 
+  /// Locks the app's UI chrome typography to [AppSize.fixedAppTextScale] so labels
+  /// never expand or truncate with ellipsis when the phone's OS font size is
+  /// set to Medium, Large, or Extra Large.
+  @visibleForTesting
+  static TextScaler resolveAppTextScaler(MediaQueryData mediaQuery) =>
+      const TextScaler.linear(AppSize.fixedAppTextScale);
+
   /// Dismisses the software keyboard when tapping outside an active text field
   /// without disturbing text selection scopes ([SelectionArea], [SelectableText])
   /// or in-flight selection handles / floating Copy-Paste menus.
@@ -108,13 +115,7 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
 
               builder: (context, child) {
                 final mediaQuery = MediaQuery.of(context);
-                // Respect the user's OS accessibility font scale directly (from 0.85x to 2.0x)
-                // without compounding it with arbitrary screen-width multipliers that cause
-                // oversized text and truncated labels on modern high-res devices.
-                final baseScale = mediaQuery.textScaler.scale(1.0);
-                final scaled = TextScaler.linear(
-                  baseScale.clamp(AppSize.textScaleMin, AppSize.textScaleMax),
-                );
+                final scaled = TalibIlmApp.resolveAppTextScaler(mediaQuery);
 
                 return MediaQuery(
                   data: mediaQuery.copyWith(textScaler: scaled),

@@ -219,16 +219,18 @@ object WidgetChronometerHelper {
             if (maxH > 0) maxH else minH
         }
 
-        // Conservative compact default before first options broadcast so times never clip
+        // Conservative launcher defaults until options bundle arrives
         val widthDp = if (rawW > 0) rawW else 310
-        val heightDp = if (rawH > 0) rawH else (if (isLarge) 130 else 80)
+        val heightDp = if (rawH > 0) rawH else (if (isLarge) 130 else 76)
 
         val isNarrow = widthDp in 1..275
-        val isUltraNarrow = widthDp in 1..235
+        val isUltraNarrow = widthDp in 1..240
         val isShortRibbon = !isLarge && heightDp in 1..104
-        val hideStripIcons = if (isLarge) heightDp in 1..118 else heightDp in 1..72
-        val hideLargeHeader = isLarge && heightDp in 1..104
-        val hideLargeNextLabel = isLarge && heightDp in 1..100
+        // Keep all visual elements shown in canonical fixed layouts across 4x1 & 4x2 grids;
+        // only hide strip icons on extremely cramped emergency cells so prayer times stay clear.
+        val hideStripIcons = if (isLarge) heightDp in 1..92 else heightDp in 1..52
+        val hideLargeHeader = isLarge && heightDp in 1..84
+        val hideLargeNextLabel = false
 
         return WidgetFrameMetrics(
             widthDp = widthDp,
@@ -255,119 +257,111 @@ object WidgetChronometerHelper {
         isLarge: Boolean,
         metrics: WidgetFrameMetrics
     ) {
-        val fontScale = try {
-            context.resources.configuration.fontScale
-        } catch (_: Exception) {
-            1.0f
-        }
-        // Only allow modest scaling when launcher height is generous; clamp on compact cells
-        val gentleScale = if ((isLarge && metrics.heightDp >= 145) || (!isLarge && metrics.heightDp >= 120)) {
-            fontScale.coerceIn(0.95f, 1.08f)
-        } else {
-            1.0f
-        }
-
+        // Ignore the phone's OS fontScale inside widgets so Arabic text & prayer times
+        // keep exact proportional sizing cleanly across every phone model & font setting.
         fun setTextDp(viewId: Int, dp: Float) {
             try {
-                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_DIP, dp * gentleScale)
+                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_DIP, dp)
             } catch (_: Exception) {}
         }
 
-        val hPad = dpToPx(context, if (metrics.isNarrow) 8f else if (isLarge && metrics.heightDp >= 150) 13f else 10f)
+        val hPad = dpToPx(
+            context,
+            when {
+                metrics.isUltraNarrow -> 6f
+                metrics.isNarrow -> 8f
+                isLarge -> 11f
+                else -> 10f
+            }
+        )
         val vPad = dpToPx(
             context,
             when {
-                isLarge && metrics.heightDp in 1..104 -> 4f
-                isLarge && metrics.heightDp < 135 -> 5f
-                isLarge -> 8f
-                metrics.heightDp in 1..72 -> 2f
-                metrics.heightDp < 120 -> 3f
-                else -> 6f
+                isLarge && metrics.heightDp in 1..120 -> 4f
+                isLarge && metrics.heightDp < 142 -> 5f
+                isLarge -> 7f
+                metrics.heightDp in 1..66 -> 2f
+                metrics.heightDp < 84 -> 3f
+                else -> 4.5f
             }
         )
         try {
             views.setViewPadding(R.id.widget_container, hPad, vPad, hPad, vPad)
         } catch (_: Exception) {}
 
+        val isTightLarge = isLarge && metrics.heightDp in 1..126
+        val isTightRibbon = !isLarge && metrics.heightDp in 1..68
+
         val headerSize = when {
-            isLarge -> if (metrics.isNarrow) 10.5f else if (metrics.heightDp >= 96) 11.5f else 11f
-            metrics.isNarrow -> 10f
-            metrics.heightDp >= 120 -> 11.5f
+            isLarge -> if (metrics.isUltraNarrow) 10f else if (metrics.isNarrow || isTightLarge) 10.5f else 11.5f
+            metrics.isUltraNarrow -> 9.5f
+            metrics.isNarrow || isTightRibbon -> 10f
             else -> 10.5f
         }
         val titleSize = when {
-            isLarge && metrics.heightDp >= 155 && !metrics.isNarrow -> 15f
-            isLarge && !metrics.isNarrow -> 13.5f
-            isLarge -> 12f
-            metrics.isNarrow -> 10f
-            metrics.heightDp >= 120 -> 12f
-            else -> 11f
+            isLarge -> if (metrics.isUltraNarrow) 11.5f else if (metrics.isNarrow || isTightLarge) 12.5f else 14f
+            metrics.isUltraNarrow -> 10f
+            metrics.isNarrow || isTightRibbon -> 10.5f
+            else -> 11.5f
         }
         val colNameSize = when {
             metrics.isUltraNarrow -> if (isLarge) 9.5f else 9f
             metrics.isNarrow -> if (isLarge) 10f else 9.5f
-            isLarge && metrics.heightDp >= 150 -> 12f
-            isLarge -> 10.5f
-            metrics.heightDp >= 120 -> 11.5f
-            metrics.heightDp in 1..72 -> 9.5f
+            isLarge -> if (isTightLarge) 10.5f else 11.5f
+            isTightRibbon -> 9.5f
             else -> 10f
         }
         val colTimeSize = when {
             metrics.isUltraNarrow -> if (isLarge) 9.5f else 9f
             metrics.isNarrow -> if (isLarge) 10f else 9.5f
-            isLarge && metrics.heightDp >= 150 -> 11.5f
-            isLarge -> 10.5f
-            metrics.heightDp >= 120 -> 11f
-            metrics.heightDp in 1..72 -> 9.5f
+            isLarge -> if (isTightLarge) 10.5f else 11f
+            isTightRibbon -> 9.5f
             else -> 10f
         }
 
         setTextDp(R.id.widget_hijri_date, headerSize)
         setTextDp(R.id.widget_prayer_title, titleSize)
-        setTextDp(R.id.widget_status_badge, if (metrics.isNarrow) 9.5f else if (isLarge) 11f else 10f)
-        setTextDp(R.id.widget_countdown, if (isLarge) (if (metrics.isNarrow) 12f else 13.5f) else (if (metrics.isNarrow) 9.5f else 10f))
-        setTextDp(R.id.widget_countdown_prefix, if (isLarge) 9.5f else (if (metrics.isNarrow) 9f else 9.5f))
+        setTextDp(
+            R.id.widget_status_badge,
+            if (metrics.isNarrow) 9.5f else if (isLarge) 11f else 10f
+        )
+        setTextDp(
+            R.id.widget_countdown,
+            if (isLarge) (if (metrics.isNarrow || isTightLarge) 12f else 13.5f)
+            else (if (metrics.isNarrow || isTightRibbon) 9.5f else 10f)
+        )
+        setTextDp(
+            R.id.widget_countdown_prefix,
+            if (isLarge) (if (isTightLarge) 9f else 9.5f) else (if (metrics.isNarrow) 8.5f else 9.5f)
+        )
 
         if (isLarge) {
             setTextDp(R.id.widget_city_name, headerSize)
-            setTextDp(R.id.widget_active_prayer_time, if (metrics.isNarrow) 10f else 11f)
-            setTextDp(R.id.widget_next_label, if (metrics.isNarrow) 9.5f else 10.5f)
+            setTextDp(R.id.widget_active_prayer_time, if (metrics.isNarrow || isTightLarge) 10f else 11f)
+            setTextDp(R.id.widget_next_label, if (metrics.isNarrow || isTightLarge) 9.5f else 10.5f)
             val heroH = dpToPx(context, if (metrics.isNarrow) 7f else 10f)
-            val heroV = dpToPx(context, if (metrics.heightDp < 120) 2.5f else 4f)
+            val heroV = dpToPx(context, if (isTightLarge) 2.5f else 4f)
             try {
                 views.setViewPadding(R.id.widget_hero_box, heroH, heroV, heroH, heroV)
-                views.setViewVisibility(
-                    R.id.widget_next_label,
-                    if (metrics.hideLargeNextLabel) View.GONE else View.VISIBLE
-                )
+                views.setViewVisibility(R.id.widget_next_label, View.VISIBLE)
             } catch (_: Exception) {}
         } else {
-            val cdH = dpToPx(context, if (metrics.isNarrow) 5f else 6.5f)
-            val cdV = dpToPx(context, if (metrics.heightDp < 120) 0.5f else 1.5f)
+            val cdH = dpToPx(context, if (metrics.isNarrow) 5f else 6f)
+            val cdV = dpToPx(context, if (isTightRibbon) 0.5f else 1.5f)
             try {
                 views.setViewPadding(R.id.widget_countdown_box, cdH, cdV, cdH, cdV)
             } catch (_: Exception) {}
         }
 
-        val timeHPad = dpToPx(context, if (metrics.isUltraNarrow) 2.5f else if (metrics.isNarrow) 3.5f else if (isLarge) 5.5f else 5f)
-        val timeVPad = dpToPx(
+        val timeHPad = dpToPx(
             context,
-            when {
-                isLarge -> if (metrics.heightDp < 115) 0.5f else 1f
-                metrics.heightDp in 1..72 -> 0.5f
-                metrics.heightDp < 120 -> 1f
-                else -> 1.5f
-            }
+            if (metrics.isUltraNarrow) 2.5f
+            else if (metrics.isNarrow) 3.5f
+            else if (isLarge) 5.5f
+            else 5f
         )
-        val colVPad = dpToPx(
-            context,
-            when {
-                isLarge -> if (metrics.heightDp < 115) 1f else 2f
-                metrics.heightDp in 1..72 -> 0.5f
-                metrics.heightDp < 120 -> 1f
-                else -> 2f
-            }
-        )
+        val timeVPad = dpToPx(context, if (isTightRibbon || isTightLarge) 0.5f else 1f)
+        val colVPad = dpToPx(context, if (isTightRibbon || isTightLarge) 0.5f else 1.5f)
 
         val colPairs = listOf(
             Triple(R.id.col_fajr, R.id.name_fajr, R.id.time_fajr),

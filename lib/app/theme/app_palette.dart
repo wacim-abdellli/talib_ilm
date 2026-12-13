@@ -1171,6 +1171,9 @@ class AppSize {
   static const double textScaleBaseWidth = 360;
   static const double textScaleMin = 0.85;
   static const double textScaleMax = 2.0;
+  /// Fixed compact baseline scale (matches OS "Small") so app chrome never
+  /// bloats or truncates with ellipsis when device font size is Medium/Large.
+  static const double fixedAppTextScale = 0.85;
 
   static const double tap = 48;
   static const double buttonH = 48;
