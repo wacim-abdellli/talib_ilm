@@ -11,9 +11,9 @@ import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_session_ca
 
 void main() {
   group('R92 — Fixed Compact App Font Scale (OS Font Independent)', () {
-    test('TalibIlmApp.resolveAppTextScaler locks every device OS font scale to 0.85', () {
-      expect(AppSize.fixedAppTextScale, 0.85);
-      for (final osScale in [0.85, 1.0, 1.15, 1.3, 1.5, 2.0]) {
+    test('TalibIlmApp.resolveAppTextScaler locks every device OS font scale to 0.80', () {
+      expect(AppSize.fixedAppTextScale, 0.80);
+      for (final osScale in [0.75, 0.80, 0.85, 1.0, 1.15, 1.3, 1.5, 2.0]) {
         final mq = MediaQueryData(
           size: const Size(390, 844),
           textScaler: TextScaler.linear(osScale),
@@ -21,14 +21,14 @@ void main() {
         final resolved = TalibIlmApp.resolveAppTextScaler(mq);
         expect(
           resolved.scale(1.0),
-          closeTo(0.85, 0.001),
-          reason: 'Expected fixed 0.85 scale regardless of OS font scale $osScale',
+          closeTo(0.80, 0.001),
+          reason: 'Expected fixed 0.80 scale regardless of OS font scale $osScale',
         );
       }
     });
 
     testWidgets(
-      'App builder keeps chrome text compact at 0.85 while reader cards keep in-app zoom',
+      'App builder keeps chrome text compact at 0.80 while reader cards keep in-app zoom',
       (tester) async {
         late BuildContext capturedContext;
 
@@ -95,7 +95,7 @@ void main() {
 
         expect(
           MediaQuery.textScalerOf(capturedContext).scale(1.0),
-          closeTo(0.85, 0.001),
+          closeTo(0.80, 0.001),
         );
 
         final arabicText = tester.widget<Text>(
@@ -163,6 +163,7 @@ void main() {
       expect(largeKt, isNot(contains('talibilm://resize')));
       expect(helperKt, isNot(contains('configuration.fontScale')));
       expect(helperKt, contains('val hideLargeNextLabel = false'));
+      expect(helperKt, contains('heightDp in 1..76'));
 
       for (final layout in [ribbonLayout, largeLayout]) {
         for (final colId in ['col_fajr', 'col_dhuhr', 'col_asr', 'col_maghrib', 'col_isha']) {

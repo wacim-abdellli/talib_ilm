@@ -280,7 +280,7 @@ object WidgetChronometerHelper {
                 isLarge && metrics.heightDp in 1..120 -> 4f
                 isLarge && metrics.heightDp < 142 -> 5f
                 isLarge -> 7f
-                metrics.heightDp in 1..66 -> 2f
+                metrics.heightDp in 1..76 -> 2f
                 metrics.heightDp < 84 -> 3f
                 else -> 4.5f
             }
@@ -290,7 +290,7 @@ object WidgetChronometerHelper {
         } catch (_: Exception) {}
 
         val isTightLarge = isLarge && metrics.heightDp in 1..126
-        val isTightRibbon = !isLarge && metrics.heightDp in 1..68
+        val isTightRibbon = !isLarge && metrics.heightDp in 1..76
 
         val headerSize = when {
             isLarge -> if (metrics.isUltraNarrow) 10f else if (metrics.isNarrow || isTightLarge) 10.5f else 11.5f

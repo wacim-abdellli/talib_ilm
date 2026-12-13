@@ -1,3 +1,25 @@
+## Stage R96 — 4×1 Fixed Widget Height Polish & Release Builds v1.3.18 (14 December 2026)
+- **Branch**: `ui/r96-widget-4x1-polish-and-release-v1.3.18` (merged fast-forward to `main`) · **Tags**: `ui-r96-done`, `v1.3.18` · **Files changed**: `4`
+- **Changes Implemented**:
+  1. **4×1 Non-Resizable Widget Polish ([WidgetChronometerHelper.kt](file:///d:/Projects/talib_ilm-main/android/app/src/main/kotlin/com/talibilm/app/WidgetChronometerHelper.kt), [r92_fixed_font_scale_and_widgets_test.dart](file:///d:/Projects/talib_ilm-main/test/r92_fixed_font_scale_and_widgets_test.dart))**:
+     - Widened `isTightRibbon` & `vPad = 2f` compact threshold from `heightDp in 1..68` to `heightDp in 1..76` so all `4×1` launcher grids (`64–76dp` on Pixel/Samsung/One UI up to `~95dp` on HyperOS) render the fixed non-resizable `resizeMode="none"` strip cleanly without bottom clipping.
+  2. **Version Bump & Signed Release Builds ([pubspec.yaml](file:///d:/Projects/talib_ilm-main/pubspec.yaml))**:
+     - Bumped app version from `1.0.7+2011` -> `1.0.8+2012` (`v1.3.18`).
+     - Built & signed production release APKs (verified via `apksigner verify --print-certs`):
+       - All phones (universal): `build/app/outputs/flutter-apk/talib_ilm_all_phones_release.apk` (`140.36 MB`, also synced to `talib_ilm_release_universal.apk`)
+       - Modern phones (`arm64-v8a`): `build/app/outputs/flutter-apk/talib_ilm_modern_phones_release.apk` (`89.89 MB`)
+       - Old phones (`armeabi-v7a`): `build/app/outputs/flutter-apk/talib_ilm_old_phones_release.apk` (`90.93 MB`)
+     - Pushed tag `v1.3.18` to GitHub to trigger `.github/workflows/build_ios.yml` (iOS `.ipa` workflow).
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 8.5s)`.
+  - `python tool/audit_adhkar.py`: `Categories: 32 | Total items: 370 | Errors found: 0`.
+  - `python tool/audit_quizzes.py`: `Total unique verified questions: 1478 | Errors found: 0`.
+  - `python tool/verify_android_signing_fail_closed.py` + `python tool/test_release_readiness_checks.py`: `OK` (`27` tests).
+  - Targeted suites (11 files): `85` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues / skips**: Full `flutter test` across unrelated suites was not run in this stage; only the `11` targeted suites (`85` tests) were executed.
+
 ## Stage R95 — Zero-Lag First 2 Seconds App Entry (Deferred Inactive Tabs & Batched Home Render) (14 December 2026)
 - **Branch**: `ui/r95-zero-lag-app-entry` (merged fast-forward to `main`) · **Tag**: `ui-r95-done` · **Files changed**: `4`
 - **Root Causes Fixed**:
