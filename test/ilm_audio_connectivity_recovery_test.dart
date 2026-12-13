@@ -18,12 +18,15 @@ class _ControllableMutunPlayer implements AudioPlayer {
   final indices = StreamController<int?>.broadcast(sync: true);
 
   bool failOnLoad = false;
+  bool hangOnDispose = false;
+  Completer<void>? pendingPlayCompleter;
   Object? customLoadError;
   bool disposed = false;
   bool playingFlag = false;
   ProcessingState stateFlag = ProcessingState.idle;
   AudioSource? loadedSource;
   final List<String> attemptedUrls = [];
+  int disposeCalls = 0;
 
   @override
   Stream<PlayerState> get playerStateStream => states.stream;
@@ -93,6 +96,9 @@ class _ControllableMutunPlayer implements AudioPlayer {
     playingFlag = true;
     stateFlag = ProcessingState.ready;
     states.add(PlayerState(true, ProcessingState.ready));
+    if (pendingPlayCompleter != null) {
+      return pendingPlayCompleter!.future;
+    }
   }
 
   @override
@@ -113,6 +119,10 @@ class _ControllableMutunPlayer implements AudioPlayer {
 
   @override
   Future<void> dispose() async {
+    disposeCalls++;
+    if (hangOnDispose) {
+      await Completer<void>().future;
+    }
     disposed = true;
     await states.close();
     await events.close();
@@ -286,6 +296,85 @@ void main() {
       );
       expect(restoredRes.usedFallback, isFalse);
       expect(resetPlayer.attemptedUrls.first, equals(primaryUrl));
+    });
+
+    test('Wedged dispose and long-lived play() future never block playback or require app restart', () async {
+      final stuckPlayer = _ControllableMutunPlayer()
+        ..failOnLoad = true
+        ..hangOnDispose = true;
+      final healthyPlayCompleter = Completer<void>();
+      final healthyPlayer = _ControllableMutunPlayer()
+        ..failOnLoad = false
+        ..pendingPlayCompleter = healthyPlayCompleter;
+
+      var created = 0;
+      final service = MutunAudioService.forTesting(
+        player: stuckPlayer,
+        playerFactory: () {
+          created++;
+          return healthyPlayer;
+        },
+      );
+
+      OfflineConnectivityService.setOverrideForTesting(false);
+      // Even though stuckPlayer fails AND hangs on dispose(), loadWithFallback recreates
+      // cleanly, retries once on healthyPlayer, and starts non-blocking play() immediately!
+      await service.playMatnAudio(
+        bookId: 'bk_usool_thalathah',
+        audioUrl: 'https://files.a-alqasim.com/audio/Mutoon/AbdulAzizAsSini/02AlUsoolAthThalaathah_AbdulAzizAsSini.mp3',
+      );
+
+      expect(created, greaterThanOrEqualTo(1));
+      expect(stuckPlayer.disposeCalls, greaterThanOrEqualTo(1));
+      expect(service.isLoadingNotifier.value, isFalse);
+      expect(service.isPlayingNotifier.value, isTrue);
+      expect(service.playbackErrorNotifier.value, isNull);
+
+      healthyPlayCompleter.complete();
+    });
+
+    test('Dual stream errors (playerStateStream + playbackEventStream) coalesce into one recovery while online', () async {
+      final players = <_ControllableMutunPlayer>[];
+      final initialPlayer = _ControllableMutunPlayer();
+      players.add(initialPlayer);
+
+      final service = MutunAudioService.forTesting(
+        player: initialPlayer,
+        playerFactory: () {
+          final p = _ControllableMutunPlayer();
+          players.add(p);
+          return p;
+        },
+      );
+
+      OfflineConnectivityService.setOverrideForTesting(false);
+      await service.playMatnAudio(
+        bookId: 'bk_adhkar_adab',
+        audioUrl: 'https://files.a-alqasim.com/audio/Mutoon/AbdulAzizAsSini/0101AlAthkaar_AbdulAzizAsSini.mp3',
+      );
+      expect(service.isPlayingNotifier.value, isTrue);
+      final countBefore = players.length;
+
+      // Simulate ExoPlayer emitting the same error on BOTH streams simultaneously
+      initialPlayer.states.addError(Exception('Transient source glitch'));
+      initialPlayer.events.addError(Exception('Transient source glitch'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Coalesced into a single recovery player without showing an offline/internet error
+      expect(players.length, equals(countBefore + 1));
+      expect(service.playbackErrorNotifier.value, isNull);
+      expect(service.isPlayingNotifier.value, isTrue);
+    });
+
+    test('resolveErrorMessage distinguishes genuinely offline vs online server outage', () async {
+      final loader = MutunAudioSourceLoader();
+      OfflineConnectivityService.setOverrideForTesting(true);
+      expect(await loader.resolveErrorMessage(), contains('لا يوجد اتصال بالإنترنت'));
+
+      OfflineConnectivityService.setOverrideForTesting(false);
+      final onlineMsg = await loader.resolveErrorMessage();
+      expect(onlineMsg, isNot(contains('التحقق من الاتصال بالإنترنت')));
+      expect(onlineMsg, contains('أعد المحاولة'));
     });
   });
 }

@@ -1,3 +1,17 @@
+## Stage R93 — Mutun Audio Recovery Fix (Non-Blocking Play, Wedged Player Recreation & Retry) (13 December 2026)
+- **Branch**: `ui/r93-mutun-audio-connectivity-recovery-fix` (merged fast-forward to `main`) · **Tag**: `ui-r93-done` · **Files changed**: `4`
+- **Root Causes Fixed ([mutun_audio_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/mutun_audio_service.dart), [mutun_audio_source_loader.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/mutun_audio_source_loader.dart))**:
+  1. **Blocking `await _player.play()` holding `_isLoadingInFlight = true`**: In `just_audio`, `play()` resolves on completion/pause/stop/error rather than playback start; awaiting it blocked `playMatnAudio()`, `seekToChapter()`, `togglePlayPause()`, and `resume()`, suppressing mid-stream error recovery and triggering bogus connection errors. Switched to non-blocking `_startPlayerPlayback(op)` (`unawaited(_player.play().catchError(...))`) after updating state, wrapped `playMatnAudio` in `try/finally`, and released `AudioCoordinator.releaseFocus(AudioStreamType.mutun)` on failure.
+  2. **Deadlocked `_recreatePlayer()` & hung `stop()`**: `await prev.dispose()` previously blocked `_recreatingFuture` when Android `ExoPlayer` wedged in background. Now `_player` swaps cleanly and disposes `prev` asynchronously without blocking (`unawaited(prev.dispose().catchError((_) {}))`), while in-flight `stop()` calls use `AppPolicy.networkFast` timeout (`3s`) and `stop()` stops without timers.
+  3. **Duplicate stream error races & single-source retry**: Coalesced simultaneous `just_audio` `playerStateStream` + `playbackEventStream` error emissions (`_isRecoveringError`), enabled one clean automatic retry on multi-chapter drops, increased load timeout from `15s` to `AppPolicy.networkMedium` (`20s`) for slow `archive.org`/`anchor.fm` redirects, and added fresh-player single retry in `loadWithFallback` for transient non-TLS failures even when no alternate mirror URL exists.
+  4. **Accurate online error copy**: Updated `resolveErrorMessage()` to distinguish offline (`لا يوجد اتصال بالإنترنت...`) from online server hiccups (`تعذر تشغيل المقطع الصوتي حالياً. أعد المحاولة`).
+- **Tests & Verification ([ilm_audio_connectivity_recovery_test.dart](file:///d:/Projects/talib_ilm-main/test/ilm_audio_connectivity_recovery_test.dart))**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 6.3s)`.
+  - Targeted suites (`ilm_audio_connectivity_recovery_test.dart`, `book_audio_mini_player_test.dart`, `mutun_audio_catalog_ui_test.dart`, `mutun_curriculum_reader_test.dart`, `scholarly_reader_ui_test.dart`, `quran_audio_service_test.dart`): `76` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues / skips**: Full `flutter test` across unrelated non-audio/non-Ilm suites was not run in this stage; only the `6` targeted suites (`76` tests) were executed.
+
 ## Stage R92 — Fixed Compact App Font Scale & Fixed-Size Universal Prayer Widgets (13 December 2026)
 - **Branch**: `ui/r92-fixed-font-scale-and-fixed-widgets` (merged fast-forward to `main`) · **Tag**: `ui-r92-done` · **Files changed**: `15`
 - **Changes Implemented**:

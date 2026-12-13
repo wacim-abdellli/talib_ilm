@@ -28,11 +28,13 @@ class MutunLoadedAudioResult {
 /// Persistence & resilient streaming loader for [MutunAudioService].
 class MutunAudioSourceLoader {
   final Map<String, DateTime> _untrustedTlsHosts = <String, DateTime>{};
+  bool _lastLoadWasTlsError = false;
 
   /// Clears any cached host bypasses (e.g. when network connectivity is restored
   /// or when the user explicitly retries audio playback).
   void resetTransientFailures() {
     _untrustedTlsHosts.clear();
+    _lastLoadWasTlsError = false;
   }
 
   bool _isHostTemporarilyBypassed(String host) {
@@ -150,6 +152,7 @@ class MutunAudioSourceLoader {
     Duration? initialPosition,
     bool isFallbackAttempt = false,
   }) async {
+    _lastLoadWasTlsError = false;
     final sourceMeta =
         MutunAudioCatalog.getSource(bookId, reciterId: reciter.id);
     final fallbackCandidate = sourceMeta?.fallbackUrl;
@@ -203,7 +206,7 @@ class MutunAudioSourceLoader {
               initialIndex: startChapter,
               initialPosition: initialPosition,
             )
-            .timeout(AppPolicy.networkTimeout);
+            .timeout(AppPolicy.networkMedium);
         OfflineConnectivityService().reportOnline();
         return MutunLoadedAudioResult(
           loaded: true,
@@ -215,6 +218,9 @@ class MutunAudioSourceLoader {
         );
       } catch (playlistErr) {
         debugPrint('Multi-chapter playlist failed: $playlistErr');
+        try {
+          await player.stop().timeout(AppPolicy.networkFast);
+        } catch (_) {}
         if (startChapter >= 0 && startChapter < chapters.length) {
           effectiveUrl = chapters[startChapter].audioUrl;
         }
@@ -229,7 +235,7 @@ class MutunAudioSourceLoader {
         ? chapters[startChapter].fallbackUrl
         : null;
     final resolvedFallback = chapterFallback ?? fallbackCandidate;
-    final attemptTimeout = AppPolicy.networkTimeout;
+    final attemptTimeout = AppPolicy.networkMedium;
 
     try {
       final tag = MediaItem(
@@ -261,6 +267,7 @@ class MutunAudioSourceLoader {
           !effectiveIsFallback &&
           resolvedFallback != null &&
           _isTlsCertificateError(sourceErr)) {
+        _lastLoadWasTlsError = true;
         _untrustedTlsHosts[effectiveHost] = DateTime.now();
         LocalDiagnosticsService().record(
           category: 'audio',
@@ -279,7 +286,9 @@ class MutunAudioSourceLoader {
         );
       }
       try {
-        await player.stop();
+        try {
+          await player.stop().timeout(AppPolicy.networkFast);
+        } catch (_) {}
         final dur = await player
             .setUrl(effectiveUrl, initialPosition: initialPosition)
             .timeout(attemptTimeout);
@@ -300,11 +309,12 @@ class MutunAudioSourceLoader {
           message: 'Book audio load failed for ${effectiveHost ?? effectiveUrl}',
           error: urlErr,
         );
-        if (effectiveHost != null &&
-            resolvedFallback != null &&
-            (_isTlsCertificateError(sourceErr) ||
-                _isTlsCertificateError(urlErr))) {
-          _untrustedTlsHosts[effectiveHost] = DateTime.now();
+        if (_isTlsCertificateError(sourceErr) ||
+            _isTlsCertificateError(urlErr)) {
+          _lastLoadWasTlsError = true;
+          if (effectiveHost != null && resolvedFallback != null) {
+            _untrustedTlsHosts[effectiveHost] = DateTime.now();
+          }
         }
       }
     }
@@ -362,17 +372,34 @@ class MutunAudioSourceLoader {
       first.effectiveUrl,
       chapterIndex: first.startChapter,
     );
-    if (fallbackUrl == null) return first;
-    await recreatePlayer();
-    return loadIntoPlayer(
-      player: getPlayer(),
-      bookId: bookId,
-      requestedUrl: fallbackUrl,
-      reciter: reciter,
-      initialChapterIndex: first.startChapter,
-      initialPosition: initialPosition,
-      isFallbackAttempt: true,
-    );
+    if (fallbackUrl != null) {
+      await recreatePlayer();
+      return loadIntoPlayer(
+        player: getPlayer(),
+        bookId: bookId,
+        requestedUrl: fallbackUrl,
+        reciter: reciter,
+        initialChapterIndex: first.startChapter,
+        initialPosition: initialPosition,
+        isFallbackAttempt: true,
+      );
+    }
+    // When no alternate mirror exists and failure wasn't a TLS error, recreate a
+    // fresh player instance (clearing stale ExoPlayer/keep-alive socket state)
+    // and retry once automatically instead of forcing an app restart.
+    if (!_lastLoadWasTlsError) {
+      await recreatePlayer();
+      return loadIntoPlayer(
+        player: getPlayer(),
+        bookId: bookId,
+        requestedUrl: first.effectiveUrl,
+        reciter: reciter,
+        initialChapterIndex: first.startChapter,
+        initialPosition: initialPosition,
+        isFallbackAttempt: isFallbackAttempt,
+      );
+    }
+    return first;
   }
 
   /// Resolves the preferred reciter for [bookId] from saved preferences or defaults.
@@ -423,6 +450,6 @@ class MutunAudioSourceLoader {
     final isOffline = await OfflineConnectivityService().checkConnectivity();
     return isOffline
         ? 'لا يوجد اتصال بالإنترنت. اضغط تشغيل عند عودة الشبكة'
-        : 'تعذر تشغيل الصوت. يرجى التحقق من الاتصال بالإنترنت';
+        : 'تعذر تشغيل المقطع الصوتي حالياً. أعد المحاولة';
   }
 }

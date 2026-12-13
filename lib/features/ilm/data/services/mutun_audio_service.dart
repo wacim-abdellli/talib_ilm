@@ -36,6 +36,8 @@ class MutunAudioService {
   Future<void>? _recreatingFuture;
   bool _isLoadingInFlight = false;
   bool _lastLoadFailed = false;
+  bool _isRecoveringError = false;
+  bool _hasRetriedAsyncError = false;
   int _loadOp = 0;
 
   void _onConnectivityChanged() {
@@ -57,18 +59,17 @@ class MutunAudioService {
     if (_recreatingFuture != null) return _recreatingFuture!;
     final completer = Completer<void>();
     _recreatingFuture = completer.future;
-    () async {
-      try {
-        _cancelSubscriptions();
-        final prev = _player;
-        _player = _playerFactory();
-        _initAudioListener();
-        try { await prev.dispose(); } catch (_) {}
-      } finally {
-        _recreatingFuture = null;
-        if (!completer.isCompleted) completer.complete();
-      }
-    }();
+    try {
+      _cancelSubscriptions();
+      final prev = _player;
+      _player = _playerFactory();
+      _initAudioListener();
+      // Never block playback waiting for a wedged ExoPlayer.dispose() call.
+      unawaited(prev.dispose().catchError((_) {}));
+    } finally {
+      _recreatingFuture = null;
+      if (!completer.isCompleted) completer.complete();
+    }
     return completer.future;
   }
 
@@ -103,25 +104,13 @@ class MutunAudioService {
   int _totalParagraphs = 1;
   bool _isMultiChapterActive = false;
 
-  List<MutunReciter> getAvailableRecitersForBook(String? bookId) =>
-      MutunAudioCatalog.getRecitersForBook(bookId);
-
-  MutunReciter effectiveReciterForBook(String? bookId) =>
-      _loader.effectiveReciterForBook(bookId, _selectedReciter);
-
-  MatnAudioSource? getSourceForBook(String? bookId, {String? reciterId}) {
-    if (bookId == null) return null;
-    final effectiveId = reciterId ?? effectiveReciterForBook(bookId).id;
-    return MutunAudioCatalog.getSource(bookId, reciterId: effectiveId);
-  }
-
+  List<MutunReciter> getAvailableRecitersForBook(String? bookId) => MutunAudioCatalog.getRecitersForBook(bookId);
+  MutunReciter effectiveReciterForBook(String? bookId) => _loader.effectiveReciterForBook(bookId, _selectedReciter);
+  MatnAudioSource? getSourceForBook(String? bookId, {String? reciterId}) =>
+      bookId == null ? null : MutunAudioCatalog.getSource(bookId, reciterId: reciterId ?? effectiveReciterForBook(bookId).id);
   List<BookAudioChapter> getChaptersForBook(String? bookId, {String? reciterId}) =>
-      getSourceForBook(bookId, reciterId: reciterId)?.chapters ??
-      const <BookAudioChapter>[];
-
-  bool get hasAudio =>
-      activeBookIdNotifier.value != null &&
-      MutunAudioCatalog.hasAudio(activeBookIdNotifier.value!);
+      getSourceForBook(bookId, reciterId: reciterId)?.chapters ?? const <BookAudioChapter>[];
+  bool get hasAudio => activeBookIdNotifier.value != null && MutunAudioCatalog.hasAudio(activeBookIdNotifier.value!);
 
   void _initAudioListener() {
     AudioCoordinator.onPauseMutun = pause;
@@ -139,13 +128,13 @@ class MutunAudioService {
       if (state.processingState == ProcessingState.completed) _handleTrackCompletion();
     }, onError: (Object err) {
       debugPrint('Audio player state error: $err');
-      if (_isLoadingInFlight) return;
+      if (_isLoadingInFlight || _isRecoveringError) return;
       unawaited(_handleAsyncStreamError());
     });
 
     _playbackEventSub = _player.playbackEventStream.listen((_) {}, onError: (Object err) {
       debugPrint('Audio playback error: $err');
-      if (_isLoadingInFlight) return;
+      if (_isLoadingInFlight || _isRecoveringError) return;
       unawaited(_handleAsyncStreamError());
     });
 
@@ -171,27 +160,56 @@ class MutunAudioService {
   }
 
   Future<void> _handleAsyncStreamError() async {
-    final wasPlaying = isPlayingNotifier.value;
-    final bookId = activeBookIdNotifier.value;
-    await _recreatePlayer();
-    final isOffline = await OfflineConnectivityService().checkConnectivity();
-    if (!isOffline && wasPlaying && bookId != null && !_isMultiChapterActive) {
-      await _reloadBook(bookId, keepPosition: true, isFallback: true);
-      return;
+    if (_isRecoveringError || _isLoadingInFlight) return;
+    _isRecoveringError = true;
+    try {
+      final wasPlaying = isPlayingNotifier.value;
+      final bookId = activeBookIdNotifier.value;
+      final chapterIdx = _isMultiChapterActive ? activeChapterIndexNotifier.value : null;
+      await _recreatePlayer();
+      final isOffline = await OfflineConnectivityService().checkConnectivity();
+      if (!isOffline && wasPlaying && bookId != null && !_hasRetriedAsyncError) {
+        _hasRetriedAsyncError = true;
+        _isRecoveringError = false;
+        await _reloadBook(bookId, keepPosition: true, chapterIndex: chapterIdx, isFallback: true);
+        return;
+      }
+      _lastLoadFailed = true;
+      _currentAudioUrl = null;
+      isLoadingNotifier.value = false;
+      isPlayingNotifier.value = false;
+      AudioCoordinator.releaseFocus(AudioStreamType.mutun);
+      playbackErrorNotifier.value = await _loader.resolveErrorMessage();
+    } finally {
+      _isRecoveringError = false;
     }
-    _lastLoadFailed = true;
-    _currentAudioUrl = null;
-    isLoadingNotifier.value = false;
-    isPlayingNotifier.value = false;
-    playbackErrorNotifier.value = await _loader.resolveErrorMessage();
   }
 
-  Future<void> _reloadBook(String bookId, {bool keepPosition = true, bool isFallback = false}) async {
+  void _startPlayerPlayback(int op) {
+    // just_audio's play() resolves on pause/stop/completion/error — never await
+    // it synchronously while holding _isLoadingInFlight = true.
+    unawaited(
+      _player.play().catchError((Object playErr) async {
+        debugPrint('Player async play error: $playErr');
+        if (op == _loadOp && !_isLoadingInFlight && !_isRecoveringError) {
+          await _handleAsyncStreamError();
+        }
+      }),
+    );
+  }
+
+  Future<void> _reloadBook(
+    String bookId, {
+    bool keepPosition = true,
+    int? chapterIndex,
+    bool isFallback = false,
+  }) async {
     await playMatnAudio(
       bookId: bookId,
       audioUrl: _urlForBook(bookId),
       paragraphIndex: keepPosition ? (activeParagraphNotifier.value ?? 1) : 1,
       totalParagraphs: MutunAudioCatalog.getTotalParagraphs(bookId, reciterId: _selectedReciter.id),
+      initialChapterIndex: chapterIndex,
       initialPosition: keepPosition && positionNotifier.value > Duration.zero ? positionNotifier.value : null,
       isFallbackAttempt: isFallback,
     );
@@ -336,6 +354,8 @@ class MutunAudioService {
 
     final op = ++_loadOp;
     _isLoadingInFlight = true;
+    _isRecoveringError = false;
+    _hasRetriedAsyncError = isFallbackAttempt;
     final switchingBook = activeBookIdNotifier.value != bookId;
     if (switchingBook || _lastLoadFailed || initialPosition == null) {
       durationNotifier.value = Duration.zero;
@@ -353,66 +373,73 @@ class MutunAudioService {
     isLoadingNotifier.value = true;
     playbackErrorNotifier.value = null;
 
-    if (!isFallbackAttempt) _loader.resetTransientFailures();
-    await AudioCoordinator.acquireFocus(AudioStreamType.mutun);
-    if (_recreatingFuture != null) await _recreatingFuture;
-    if (op != _loadOp) return;
+    try {
+      if (!isFallbackAttempt) _loader.resetTransientFailures();
+      await AudioCoordinator.acquireFocus(AudioStreamType.mutun);
+      if (_recreatingFuture != null) await _recreatingFuture;
+      if (op != _loadOp) return;
 
-    if (hadPreviousFailure) {
-      await _recreatePlayer();
-    } else {
-      try {
-        await _player.stop();
-      } catch (_) {
+      if (hadPreviousFailure) {
         await _recreatePlayer();
+      } else if (_player.audioSource != null ||
+          _player.processingState != ProcessingState.idle) {
+        try {
+          await _player.stop().timeout(AppPolicy.networkFast);
+        } catch (_) {
+          await _recreatePlayer();
+        }
       }
-    }
-    if (op != _loadOp) return;
+      if (op != _loadOp) return;
 
-    final res = await _loader.loadWithFallback(
-      getPlayer: () => _player,
-      recreatePlayer: _recreatePlayer,
-      bookId: bookId,
-      requestedUrl: audioUrl,
-      reciter: _selectedReciter,
-      initialChapterIndex: initialChapterIndex,
-      initialPosition: initialPosition,
-      isFallbackAttempt: isFallbackAttempt,
-    );
-    if (op != _loadOp) return;
+      final res = await _loader.loadWithFallback(
+        getPlayer: () => _player,
+        recreatePlayer: _recreatePlayer,
+        bookId: bookId,
+        requestedUrl: audioUrl,
+        reciter: _selectedReciter,
+        initialChapterIndex: initialChapterIndex,
+        initialPosition: initialPosition,
+        isFallbackAttempt: isFallbackAttempt,
+      );
+      if (op != _loadOp) return;
 
-    _isMultiChapterActive = res.isMultiChapter;
-    if (res.isMultiChapter) {
-      activeChapterIndexNotifier.value = res.startChapter;
-      _applyLoopMode(repeatModeNotifier.value);
-    }
+      _isMultiChapterActive = res.isMultiChapter;
+      if (res.isMultiChapter) {
+        activeChapterIndexNotifier.value = res.startChapter;
+        _applyLoopMode(repeatModeNotifier.value);
+      }
 
-    if (res.loaded) {
-      _currentAudioUrl = res.effectiveUrl;
-      _lastLoadFailed = false;
-      try {
-        if (res.duration != null) durationNotifier.value = res.duration!;
-        await _player.setSpeed(speedNotifier.value);
-        await _player.play();
-        if (op == _loadOp) {
+      if (res.loaded) {
+        _currentAudioUrl = res.effectiveUrl;
+        _lastLoadFailed = false;
+        try {
+          if (res.duration != null) durationNotifier.value = res.duration!;
+          await _player.setSpeed(speedNotifier.value);
+          if (op != _loadOp) return;
           _isLoadingInFlight = false;
           isLoadingNotifier.value = false;
           isPlayingNotifier.value = true;
+          _startPlayerPlayback(op);
+          return;
+        } catch (playErr) {
+          debugPrint('Player play error (${res.effectiveUrl}): $playErr');
         }
-        return;
-      } catch (playErr) {
-        debugPrint('Player play error (${res.effectiveUrl}): $playErr');
       }
-    }
 
-    if (op == _loadOp) {
-      _currentAudioUrl = null;
-      _lastLoadFailed = true;
-      _isLoadingInFlight = false;
-      isLoadingNotifier.value = false;
-      isPlayingNotifier.value = false;
-      final msg = await _loader.resolveErrorMessage();
-      if (op == _loadOp) playbackErrorNotifier.value = msg;
+      if (op == _loadOp) {
+        _currentAudioUrl = null;
+        _lastLoadFailed = true;
+        isLoadingNotifier.value = false;
+        isPlayingNotifier.value = false;
+        AudioCoordinator.releaseFocus(AudioStreamType.mutun);
+        final msg = await _loader.resolveErrorMessage();
+        if (op == _loadOp) playbackErrorNotifier.value = msg;
+      }
+    } finally {
+      if (op == _loadOp) {
+        _isLoadingInFlight = false;
+        if (!isPlayingNotifier.value) isLoadingNotifier.value = false;
+      }
     }
   }
 
@@ -432,54 +459,35 @@ class MutunAudioService {
         _player.processingState != ProcessingState.idle;
     if (sameActivePlaylist) {
       try {
-        await _player.seek(Duration.zero, index: clamped);
-        if (!_player.playing) await _player.play();
+        await _player.seek(Duration.zero, index: clamped).timeout(AppPolicy.networkFast);
+        if (!_player.playing) {
+          await AudioCoordinator.acquireFocus(AudioStreamType.mutun);
+          isLoadingNotifier.value = false;
+          isPlayingNotifier.value = true;
+          _startPlayerPlayback(_loadOp);
+        }
         return;
       } catch (_) {}
     }
 
-    final url =
-        MutunAudioCatalog.getAudioUrl(targetBookId, reciterId: _selectedReciter.id) ??
-            chapters[clamped].audioUrl;
-    await playMatnAudio(
-      bookId: targetBookId,
-      audioUrl: url,
-      initialChapterIndex: clamped,
-    );
+    final url = MutunAudioCatalog.getAudioUrl(targetBookId, reciterId: _selectedReciter.id) ?? chapters[clamped].audioUrl;
+    await playMatnAudio(bookId: targetBookId, audioUrl: url, initialChapterIndex: clamped);
   }
 
   Future<void> nextChapter({String? bookId}) async {
-    final id = bookId ?? activeBookIdNotifier.value;
-    final chapters = getChaptersForBook(id);
-    if (chapters.length > 1 && activeChapterIndexNotifier.value + 1 < chapters.length) {
-      await seekToChapter(activeChapterIndexNotifier.value + 1, bookId: id);
-    }
+    final id = bookId ?? activeBookIdNotifier.value, ch = getChaptersForBook(id);
+    if (ch.length > 1 && activeChapterIndexNotifier.value + 1 < ch.length) await seekToChapter(activeChapterIndexNotifier.value + 1, bookId: id);
   }
 
   Future<void> previousChapter({String? bookId}) async {
     final id = bookId ?? activeBookIdNotifier.value;
-    if (getChaptersForBook(id).length > 1 && activeChapterIndexNotifier.value > 0) {
-      await seekToChapter(activeChapterIndexNotifier.value - 1, bookId: id);
-    }
+    if (getChaptersForBook(id).length > 1 && activeChapterIndexNotifier.value > 0) await seekToChapter(activeChapterIndexNotifier.value - 1, bookId: id);
   }
 
   Future<void> seekToParagraph(int index, {String? bookId}) async => activeParagraphNotifier.value = index;
-
-  Future<void> seek(Duration position) async {
-    await _player.seek(position);
-    _updateActiveParagraph(position);
-  }
-
-  Future<void> seekForward5s() async {
-    final dur = durationNotifier.value, target = _player.position + AppPolicy.seekStep;
-    await seek(dur > Duration.zero && target > dur ? dur : target);
-  }
-
-  Future<void> seekBackward5s() async {
-    final target = _player.position - AppPolicy.seekStep;
-    await seek(target < Duration.zero ? Duration.zero : target);
-  }
-
+  Future<void> seek(Duration position) async { await _player.seek(position); _updateActiveParagraph(position); }
+  Future<void> seekForward5s() async { final d = durationNotifier.value, t = _player.position + AppPolicy.seekStep; await seek(d > Duration.zero && t > d ? d : t); }
+  Future<void> seekBackward5s() async { final t = _player.position - AppPolicy.seekStep; await seek(t < Duration.zero ? Duration.zero : t); }
   void clearActiveParagraph() => activeParagraphNotifier.value = null;
   void nextParagraph() { if ((activeParagraphNotifier.value ?? 1) < _totalParagraphs) activeParagraphNotifier.value = (activeParagraphNotifier.value ?? 1) + 1; }
   void previousParagraph() { if ((activeParagraphNotifier.value ?? 1) > 1) activeParagraphNotifier.value = (activeParagraphNotifier.value ?? 1) - 1; }
@@ -534,9 +542,10 @@ class MutunAudioService {
       if (_player.processingState == ProcessingState.completed) await _player.seek(Duration.zero);
 
       try {
-        await _player.play();
+        await AudioCoordinator.acquireFocus(AudioStreamType.mutun);
         isPlayingNotifier.value = true;
         isLoadingNotifier.value = false;
+        _startPlayerPlayback(_loadOp);
       } catch (_) {
         _loader.resetTransientFailures();
         await _recreatePlayer();
@@ -567,8 +576,8 @@ class MutunAudioService {
     try {
       _ensurePlayerActive();
       await AudioCoordinator.acquireFocus(AudioStreamType.mutun);
-      await _player.play();
       isPlayingNotifier.value = true;
+      _startPlayerPlayback(_loadOp);
     } catch (_) {
       await togglePlayPause();
     }
@@ -577,6 +586,8 @@ class MutunAudioService {
   Future<void> stop() async {
     ++_loadOp;
     _isLoadingInFlight = false;
+    _isRecoveringError = false;
+    _hasRetriedAsyncError = false;
     _lastLoadFailed = false;
     _currentAudioUrl = null;
     playbackErrorNotifier.value = null;
@@ -589,7 +600,7 @@ class MutunAudioService {
     AudioCoordinator.releaseFocus(AudioStreamType.mutun);
     try {
       _ensurePlayerActive();
-      await _player.stop();
+      unawaited(_player.stop().catchError((_) {}));
     } catch (_) {}
   }
 
