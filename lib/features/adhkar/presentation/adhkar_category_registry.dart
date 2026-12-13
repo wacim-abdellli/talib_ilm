@@ -102,11 +102,13 @@ class AdhkarCategoryRegistry {
     AdhkarTierSpec(
       tier: AdhkarPriorityTier.dailyMoments,
       title: 'أحوال اليوم والآداب',
-      subtitle: 'الاستيقاظ والوضوء والمنزل والطعام والسفر والمجالس',
+      subtitle: 'الاستيقاظ والوضوء والمنزل واللباس والطعام والسفر والمجالس',
       categoryIds: [
         'waking',
+        'night_waking_dreams',
         'wudu_taharah',
         'home',
+        'clothing_adornment',
         'food_drink',
         'travel',
         'social_manners',
@@ -116,10 +118,12 @@ class AdhkarCategoryRegistry {
     AdhkarTierSpec(
       tier: AdhkarPriorityTier.duasOccasions,
       title: 'جوامع الدعاء والمناسبات',
-      subtitle: 'أدعية القرآن والسنة والصيام والحج والجنائز',
+      subtitle: 'الصلاة على النبي ﷺ وأدعية القرآن والسنة والأسرة والصيام والحج',
       categoryIds: [
+        'salawat_nabi',
         'prophetic_duas',
         'quranic_duas',
+        'marriage_family',
         'fasting_adhkar',
         'hajj_umrah',
         'funerals_graves',
@@ -242,8 +246,10 @@ class AdhkarCategoryRegistry {
       case 'daily_moments':
         const ids = {
           'waking',
+          'night_waking_dreams',
           'wudu_taharah',
           'home',
+          'clothing_adornment',
           'food_drink',
           'travel',
           'social_manners',
@@ -256,8 +262,10 @@ class AdhkarCategoryRegistry {
         break;
       case 'duas_occasions':
         const ids = {
+          'salawat_nabi',
           'prophetic_duas',
           'quranic_duas',
+          'marriage_family',
           'fasting_adhkar',
           'hajj_umrah',
           'funerals_graves',
@@ -361,6 +369,7 @@ class AdhkarCategoryRegistry {
   static String countLabel(String id, int total) {
     if (id == 'tasbeeh') return 'تسبيح';
     if (id == 'istighfar') return 'استغفار';
+    if (id == 'salawat_nabi') return '$total صلاة';
     if (id == 'duas' || id == 'quranic_duas' || id == 'prophetic_duas') {
       return '$total دعاء';
     }
@@ -450,8 +459,16 @@ class AdhkarCategoryRegistry {
         return 'دعاء الاستخارة وقنوت الوتر';
       case 'waking':
         return 'حمد الله والثناء بعد الانتباه';
+      case 'night_waking_dreams':
+        return 'دعاء التعار من الليل والفزع والرؤيا';
       case 'sleeping':
         return 'آية الكرسي وأدعية الفطرة';
+      case 'clothing_adornment':
+        return 'دعاء الثوب الجديد والمرآة ووضع الثياب';
+      case 'marriage_family':
+        return 'تهنئة المتزوج والمولود وتعويذ الذرية';
+      case 'salawat_nabi':
+        return 'الصيغ المباركة وأجر الصلاة على النبي ﷺ';
       case 'mosque_adhan':
         return 'إجابة المؤذن وآداب المسجد';
       case 'adhan_iqamah':
@@ -504,73 +521,36 @@ class AdhkarCategoryRegistry {
   }
 
   static IconData iconForCategory(String id) {
-    switch (id) {
-      case 'morning':
-        return Icons.wb_sunny_rounded;
-      case 'evening':
-        return Icons.nights_stay_rounded;
-      case 'after_prayer':
-        return Icons.mosque_rounded;
-      case 'prayer_sunan':
-        return Icons.access_time_filled_rounded;
-      case 'prayer_opening':
-        return Icons.auto_awesome_rounded;
-      case 'prayer_rukuh_sujud':
-        return Icons.accessibility_new_rounded;
-      case 'tashahhud_salat':
-        return Icons.favorite_border_rounded;
-      case 'prayer_before_salam':
-        return Icons.mark_chat_read_rounded;
-      case 'witr_istikharah':
-        return Icons.nights_stay_outlined;
-      case 'waking':
-        return Icons.wb_twilight_rounded;
-      case 'sleeping':
-        return Icons.bedtime_rounded;
-      case 'mosque_adhan':
-      case 'adhan_iqamah':
-        return Icons.notifications_active_rounded;
-      case 'mosque_etiquette':
-        return Icons.mosque_rounded;
-      case 'home':
-        return Icons.cottage_rounded;
-      case 'wudu_taharah':
-      case 'wudu_food':
-        return Icons.clean_hands_rounded;
-      case 'food_drink':
-        return Icons.restaurant_rounded;
-      case 'travel':
-        return Icons.explore_rounded;
-      case 'distress':
-      case 'distress_relief':
-        return Icons.shield_rounded;
-      case 'protection_ruqyah':
-        return Icons.verified_user_rounded;
-      case 'sickness_funerals':
-      case 'sickness_ruqyah':
-        return Icons.healing_rounded;
-      case 'funerals_graves':
-        return Icons.hourglass_bottom_rounded;
-      case 'nature_weather':
-        return Icons.cloud_queue_rounded;
-      case 'social_manners':
-        return Icons.diversity_3_rounded;
-      case 'fasting_hajj':
-      case 'fasting_adhkar':
-        return Icons.brightness_medium_rounded;
-      case 'hajj_umrah':
-        return Icons.explore_rounded;
-      case 'tasbeeh':
-        return Icons.fingerprint_rounded;
-      case 'istighfar':
-        return Icons.restart_alt_rounded;
-      case 'quranic_duas':
-        return Icons.menu_book_rounded;
-      case 'prophetic_duas':
-        return Icons.format_quote_rounded;
-      case 'duas':
-      default:
-        return Icons.menu_book_rounded;
-    }
+    return switch (id) {
+      'morning' => Icons.wb_sunny_rounded,
+      'evening' => Icons.nights_stay_rounded,
+      'after_prayer' || 'mosque_etiquette' => Icons.mosque_rounded,
+      'prayer_sunan' => Icons.access_time_filled_rounded,
+      'prayer_opening' || 'salawat_nabi' => Icons.auto_awesome_rounded,
+      'prayer_rukuh_sujud' => Icons.accessibility_new_rounded,
+      'tashahhud_salat' => Icons.favorite_border_rounded,
+      'prayer_before_salam' => Icons.mark_chat_read_rounded,
+      'witr_istikharah' || 'night_waking_dreams' => Icons.nights_stay_outlined,
+      'waking' => Icons.wb_twilight_rounded,
+      'sleeping' => Icons.bedtime_rounded,
+      'clothing_adornment' => Icons.checkroom_rounded,
+      'marriage_family' => Icons.family_restroom_rounded,
+      'mosque_adhan' || 'adhan_iqamah' => Icons.notifications_active_rounded,
+      'home' => Icons.cottage_rounded,
+      'wudu_taharah' || 'wudu_food' => Icons.clean_hands_rounded,
+      'food_drink' => Icons.restaurant_rounded,
+      'travel' || 'hajj_umrah' => Icons.explore_rounded,
+      'distress' || 'distress_relief' => Icons.shield_rounded,
+      'protection_ruqyah' => Icons.verified_user_rounded,
+      'sickness_funerals' || 'sickness_ruqyah' => Icons.healing_rounded,
+      'funerals_graves' => Icons.hourglass_bottom_rounded,
+      'nature_weather' => Icons.cloud_queue_rounded,
+      'social_manners' => Icons.diversity_3_rounded,
+      'fasting_hajj' || 'fasting_adhkar' => Icons.brightness_medium_rounded,
+      'tasbeeh' => Icons.fingerprint_rounded,
+      'istighfar' => Icons.restart_alt_rounded,
+      'prophetic_duas' => Icons.format_quote_rounded,
+      _ => Icons.menu_book_rounded,
+    };
   }
 }

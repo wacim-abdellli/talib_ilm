@@ -11,7 +11,7 @@ import '../../data/models/mutun_models.dart';
 import '../../data/services/mutun_audio_service.dart';
 import 'mutun_rosette_icon.dart';
 
-/// Refined scholarly card for syllabus mutun with reading & recitation audio actions.
+/// Compact, calm scholarly card for syllabus mutun with reading and recitation actions.
 class IlmMutnCard extends StatelessWidget {
   final IlmBook book;
   final BookProgress? progress;
@@ -62,26 +62,27 @@ class IlmMutnCard extends StatelessWidget {
     final isStarted = !isCompleted && currentPage > 1;
     final progressPercent = (progress?.progressPercentage ?? 0).round();
     final hasAudio = MutunAudioCatalog.hasAudio(book.id);
+    final reciters = hasAudio
+        ? MutunAudioCatalog.getRecitersForBook(book.id)
+        : const <MutunReciter>[];
     final isFavorite = isFavoriteOverride ?? (progress?.isFavorite ?? false);
     final levelColors = palette.mutunLevel(book.level);
 
     return AppCard(
       onTap: onOpenReader,
-      padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+      padding: const EdgeInsetsDirectional.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Top Row: Level & Subject Badges + Favorite Action ─────
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Wrap(
                   spacing: AppSpace.xs,
-                  runSpacing: AppSpace.xs,
+                  runSpacing: AppSpace.xxs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    // Rosette + Level Badge
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.sm,
@@ -117,8 +118,6 @@ class IlmMutnCard extends StatelessWidget {
                         ],
                       ),
                     ),
-
-                    // Subject Tag
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: AppSpace.sm,
@@ -136,13 +135,26 @@ class IlmMutnCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (isCompleted)
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.sm,
+                          vertical: AppSpace.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.success.withValues(alpha: 0.12),
+                          borderRadius: AppRadius.pillRadius,
+                        ),
+                        child: Text(
+                          'مُكتمل',
+                          style: textTheme.captionBold.copyWith(
+                            color: palette.success,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
-
-              const SizedBox(width: AppSpace.xs),
-
-              // Favorite Action
               Semantics(
                 button: true,
                 label: isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
@@ -170,106 +182,55 @@ class IlmMutnCard extends StatelessWidget {
               ),
             ],
           ),
-
-          const SizedBox(height: AppSpace.sm),
-
-          // ── Title & Author ─────────────────────────────────────────
           Text(
             book.title,
-            style: textTheme.titleSmall.copyWith(
+            style: textTheme.bodyBold.copyWith(
               color: palette.text,
               fontWeight: FontWeight.bold,
+              height: 1.35,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-
-          const SizedBox(height: AppSpace.xs),
-
-          Row(
-            children: [
-              Icon(
-                Icons.history_edu_rounded,
-                size: AppIcon.sm,
-                color: palette.textMuted,
-              ),
-              const SizedBox(width: AppSpace.xs),
-              Expanded(
-                child: Text(
-                  book.author,
-                  style: textTheme.caption.copyWith(
-                    color: palette.textMuted,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          const SizedBox(height: AppSpace.xxs),
+          Text.rich(
+            TextSpan(
+              text: book.author,
+              style: textTheme.captionBold.copyWith(color: palette.primary),
+              children: [
+                TextSpan(
+                  text: ' · $totalPages صفحة',
+                  style: textTheme.caption.copyWith(color: palette.textSubtle),
                 ),
-              ),
-            ],
+                if (isStarted)
+                  TextSpan(
+                    text: ' · $progressPercent% مكتمل',
+                    style: textTheme.captionBold.copyWith(
+                      color: palette.gold,
+                    ),
+                  ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-
-          // ── Description ───────────────────────────────────────────
           if (book.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.sm),
+            const SizedBox(height: AppSpace.xxs),
             Text(
               book.description,
-              style: textTheme.bodySmall.copyWith(
+              style: textTheme.caption.copyWith(
                 color: palette.textMuted,
-                height: 1.5,
+                height: 1.35,
               ),
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ],
-
-          // ── Audio recitation indicator ────────────────────────────
-          if (hasAudio) ...[
-            const SizedBox(height: AppSpace.sm),
-            Builder(
-              builder: (context) {
-                final reciters = MutunAudioCatalog.getRecitersForBook(book.id);
-                final primaryName = reciters.isNotEmpty
-                    ? reciters.first.name
-                    : 'د. عبد العزيز الصيني';
-                final extraCount = reciters.length - 1;
-                final label = extraCount > 0
-                    ? 'قراءة صوتية: $primaryName (+$extraCount قرّاء)'
-                    : 'قراءة صوتية: $primaryName';
-                return Row(
-                  children: [
-                    Icon(
-                      Icons.graphic_eq_rounded,
-                      size: AppIcon.sm,
-                      color: palette.gold,
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: textTheme.captionBold.copyWith(
-                          color: palette.gold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-
-          const SizedBox(height: AppSpace.md),
-
-          // ── Divider ───────────────────────────────────────────────
-          Divider(color: palette.border, height: 1),
-
           const SizedBox(height: AppSpace.sm),
-
-          // ── Bottom Action Row: Read, Listen, and Progress ──────────
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.sm,
+            spacing: AppSpace.xs,
             runSpacing: AppSpace.xs,
             children: [
               Wrap(
@@ -288,7 +249,9 @@ class IlmMutnCard extends StatelessWidget {
                   ),
                   if (hasAudio)
                     AppButton(
-                      label: 'استماع',
+                      label: reciters.length > 1
+                          ? 'استماع (${reciters.length})'
+                          : 'استماع',
                       icon: Icons.play_arrow_rounded,
                       variant: AppButtonVariant.tonal,
                       size: AppButtonSize.sm,
@@ -296,40 +259,27 @@ class IlmMutnCard extends StatelessWidget {
                     ),
                 ],
               ),
-
-              // Pages or Reading Progress
-              if (isCompleted)
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.sm,
-                    vertical: AppSpace.xxs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.success.withValues(alpha: 0.12),
-                    borderRadius: AppRadius.pillRadius,
-                  ),
-                  child: Text(
-                    'مُكتمل',
-                    style: textTheme.caption.copyWith(
-                      color: palette.success,
-                      fontWeight: FontWeight.bold,
+              if (hasAudio && reciters.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.graphic_eq_rounded,
+                      size: AppIcon.sm,
+                      color: palette.gold,
                     ),
-                  ),
-                )
-              else if (isStarted)
-                Text(
-                  '$progressPercent% مكتمل',
-                  style: textTheme.caption.copyWith(
-                    color: palette.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                )
-              else
-                Text(
-                  '$totalPages صفحة',
-                  style: textTheme.caption.copyWith(
-                    color: palette.textMuted,
-                  ),
+                    const SizedBox(width: AppSpace.xxs),
+                    Flexible(
+                      child: Text(
+                        reciters.first.name,
+                        style: textTheme.captionBold.copyWith(
+                          color: palette.gold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
             ],
           ),

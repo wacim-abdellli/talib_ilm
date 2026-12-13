@@ -290,7 +290,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const CategoryColors(fg: Color(0xFFFB923C), bg: Color(0xFF331606))
           : const CategoryColors(fg: Color(0xFFC2410C), bg: Color(0xFFFFEDD5));
     }
-    if (id == 'sleeping') {
+    if (id == 'sleeping' || id == 'night_waking_dreams') {
       // Celestial Night Indigo
       return isDark
           ? const CategoryColors(fg: Color(0xFF818CF8), bg: Color(0xFF171B36))
@@ -314,7 +314,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const CategoryColors(fg: Color(0xFFFB7185), bg: Color(0xFF331215))
           : const CategoryColors(fg: Color(0xFF991B1B), bg: Color(0xFFFEE2E2));
     }
-    if (id == 'wudu_food' || id == 'wudu_taharah' || id == 'hajj_umrah') {
+    if (id == 'wudu_food' ||
+        id == 'wudu_taharah' ||
+        id == 'hajj_umrah' ||
+        id == 'clothing_adornment') {
       // Pure Water & Barakah Sky Blue
       return isDark
           ? const CategoryColors(fg: Color(0xFF38BDF8), bg: Color(0xFF07273B))
@@ -326,13 +329,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const CategoryColors(fg: Color(0xFF94A3B8), bg: Color(0xFF1A2230))
           : const CategoryColors(fg: Color(0xFF334155), bg: Color(0xFFF1F5F9));
     }
-    if (id == 'duas' || id == 'quranic_duas' || id == 'prophetic_duas') {
+    if (id == 'duas' ||
+        id == 'quranic_duas' ||
+        id == 'prophetic_duas' ||
+        id == 'salawat_nabi') {
       // Sacred Parchment Gold
       return isDark
           ? const CategoryColors(fg: Color(0xFFF59E0B), bg: Color(0xFF2B1B06))
           : const CategoryColors(fg: Color(0xFF92400E), bg: Color(0xFFFEF3C7));
     }
-    if (id == 'tasbeeh') {
+    if (id == 'tasbeeh' || id == 'marriage_family') {
       // Vibrant Glorification Green
       return isDark
           ? const CategoryColors(fg: Color(0xFF34D399), bg: Color(0xFF063321))

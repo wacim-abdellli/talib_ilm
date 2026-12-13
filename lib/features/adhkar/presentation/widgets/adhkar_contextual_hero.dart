@@ -46,6 +46,8 @@ class AdhkarContextualHero extends StatelessWidget {
 
     final cat = catalog.byId(recId) ?? catalog.byId('sleeping');
     final catColors = palette.adhkarCategory(recId);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final itemCount = cat?.items.length ?? 0;
 
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -74,21 +76,45 @@ class AdhkarContextualHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.sm,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: catColors.bg,
-                        borderRadius: AppRadius.smRadius,
-                      ),
-                      child: Text(
-                        'أذكار الوقت الحالي',
-                        style: context.text.captionHeavy.copyWith(
-                          color: catColors.fg,
+                    Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: catColors.bg,
+                            borderRadius: AppRadius.smRadius,
+                          ),
+                          child: Text(
+                            'أذكار الوقت الحالي',
+                            style: context.text.captionHeavy.copyWith(
+                              color: catColors.fg,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (itemCount > 0)
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.surfaceMuted,
+                              borderRadius: AppRadius.smRadius,
+                            ),
+                            child: Text(
+                              '$itemCount ذكراً',
+                              style: context.text.captionBold.copyWith(
+                                color: palette.textMuted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: AppSpace.xs),
                     Text(
@@ -111,15 +137,18 @@ class AdhkarContextualHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpace.md),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: AppIcon.md,
-                color: catColors.fg,
+              Transform.flip(
+                flipX: isRtl,
+                child: Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: AppIcon.md,
+                  color: catColors.fg,
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

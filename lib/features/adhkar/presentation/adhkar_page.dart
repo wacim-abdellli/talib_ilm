@@ -8,7 +8,6 @@ import '../../../shared/animations/fade_scale_animation.dart';
 import '../../../shared/animations/staggered_entrance.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_states.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../../quran/data/services/reading_stats_service.dart';
 import '../data/adhkar_models.dart';
 import '../data/adhkar_service.dart';
@@ -224,7 +223,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
         .whereType<AthkarCategoryData>()
         .toList();
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final gridAspectRatio = textScale > 1.3 ? 0.74 : 0.86;
+    final gridAspectRatio = textScale > 1.3 ? 0.70 : 0.86;
 
     return AppSectionSwitcher(
       sectionKey: const ValueKey('adhkar_cat_all_tiered'),
@@ -245,15 +244,10 @@ class _AdhkarPageState extends State<AdhkarPage> {
               ),
             ),
             if (recentCats.isNotEmpty) ...[
-              const SliverToBoxAdapter(
-                child: SectionHeader(
+              SliverToBoxAdapter(
+                child: _buildTierHeader(
+                  context,
                   title: 'الأخيرة',
-                  padding: EdgeInsetsDirectional.only(
-                    top: AppSpace.lg,
-                    bottom: AppSpace.sm,
-                    start: AppSpace.lg,
-                    end: AppSpace.lg,
-                  ),
                 ),
               ),
               SliverToBoxAdapter(
@@ -283,14 +277,11 @@ class _AdhkarPageState extends State<AdhkarPage> {
             ],
             for (final group in sections) ...[
               SliverToBoxAdapter(
-                child: SectionHeader(
+                child: _buildTierHeader(
+                  context,
                   title: group.spec.title,
-                  padding: const EdgeInsetsDirectional.only(
-                    top: AppSpace.lg,
-                    bottom: AppSpace.sm,
-                    start: AppSpace.lg,
-                    end: AppSpace.lg,
-                  ),
+                  subtitle: group.spec.subtitle,
+                  count: group.categories.length,
                 ),
               ),
               if (group.spec.isPrimaryGrid)
@@ -374,7 +365,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
     );
     final isDailyCoreGrid = _selectedCategory == 'daily_core';
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final gridAspectRatio = textScale > 1.3 ? 0.74 : 0.86;
+    final gridAspectRatio = textScale > 1.3 ? 0.70 : 0.86;
 
     return AppSectionSwitcher(
       sectionKey: ValueKey('adhkar_cat_$_selectedCategory'),
@@ -387,14 +378,11 @@ class _AdhkarPageState extends State<AdhkarPage> {
           slivers: [
             if (spec != null)
               SliverToBoxAdapter(
-                child: SectionHeader(
+                child: _buildTierHeader(
+                  context,
                   title: spec.title,
-                  padding: const EdgeInsetsDirectional.only(
-                    top: AppSpace.md,
-                    bottom: AppSpace.sm,
-                    start: AppSpace.lg,
-                    end: AppSpace.lg,
-                  ),
+                  subtitle: spec.subtitle,
+                  count: filteredCats.length,
                 ),
               ),
             if (isDailyCoreGrid)
@@ -483,6 +471,65 @@ class _AdhkarPageState extends State<AdhkarPage> {
       icon: AdhkarCategoryRegistry.iconForCategory(cat.id),
       showProgress: isMorning || isEvening,
       onTap: () => _openCategoryWithHistory(context, cat),
+    );
+  }
+
+  Widget _buildTierHeader(
+    BuildContext context, {
+    required String title,
+    String? subtitle,
+    int? count,
+  }) {
+    final palette = context.palette;
+    final textTheme = context.text;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        top: AppSpace.lg,
+        bottom: AppSpace.sm,
+        start: AppSpace.lg,
+        end: AppSpace.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: textTheme.titleSmall.copyWith(color: palette.text),
+                ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: AppSpace.sm),
+                Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted,
+                    borderRadius: AppRadius.pillRadius,
+                  ),
+                  child: Text(
+                    '$count أبواب',
+                    style: textTheme.captionBold.copyWith(
+                      color: palette.textSubtle,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (subtitle != null && subtitle.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xxs),
+            Text(
+              subtitle,
+              style: textTheme.caption.copyWith(color: palette.textMuted),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

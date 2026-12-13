@@ -34,9 +34,13 @@ enum AdhkarCategory {
   funeralsGraves,
   natureWeather,
   socialManners,
+  clothingAdornment,
+  marriageFamily,
   fastingHajj,
   fastingAdhkar,
   hajjUmrah,
+  salawatNabi,
+  nightWakingDreams,
   quranicDuas,
   propheticDuas,
 }
@@ -106,12 +110,20 @@ extension AdhkarCategoryLabel on AdhkarCategory {
         return 'أذكار المطر والظواهر';
       case AdhkarCategory.socialManners:
         return 'أذكار المجالس والآداب';
+      case AdhkarCategory.clothingAdornment:
+        return 'أذكار اللباس والزينة والمرآة';
+      case AdhkarCategory.marriageFamily:
+        return 'أذكار الزواج والأسرة والذرية';
       case AdhkarCategory.fastingHajj:
         return 'أذكار الصيام والحج';
       case AdhkarCategory.fastingAdhkar:
         return 'أذكار الصيام والإفطار ورمضان';
       case AdhkarCategory.hajjUmrah:
         return 'أذكار الحج والعمرة والمناسك';
+      case AdhkarCategory.salawatNabi:
+        return 'الصلاة على النبي ﷺ وفضائلها';
+      case AdhkarCategory.nightWakingDreams:
+        return 'أذكار التقلّب ليلاً والأرق والرؤيا';
       case AdhkarCategory.quranicDuas:
         return 'أدعية القرآن الكريم';
       case AdhkarCategory.propheticDuas:
@@ -211,6 +223,12 @@ AdhkarCategory? adhkarCategoryFromId(String id) {
     case 'social_manners':
     case 'socialManners':
       return AdhkarCategory.socialManners;
+    case 'clothing_adornment':
+    case 'clothingAdornment':
+      return AdhkarCategory.clothingAdornment;
+    case 'marriage_family':
+    case 'marriageFamily':
+      return AdhkarCategory.marriageFamily;
     case 'fasting_hajj':
     case 'fastingHajj':
       return AdhkarCategory.fastingHajj;
@@ -220,6 +238,12 @@ AdhkarCategory? adhkarCategoryFromId(String id) {
     case 'hajj_umrah':
     case 'hajjUmrah':
       return AdhkarCategory.hajjUmrah;
+    case 'salawat_nabi':
+    case 'salawatNabi':
+      return AdhkarCategory.salawatNabi;
+    case 'night_waking_dreams':
+    case 'nightWakingDreams':
+      return AdhkarCategory.nightWakingDreams;
     case 'quranic_duas':
     case 'quranicDuas':
       return AdhkarCategory.quranicDuas;

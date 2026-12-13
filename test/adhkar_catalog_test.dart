@@ -98,10 +98,24 @@ void main() {
       expect(sleepingIds.contains('sleeping_dua_al_fitrah'), isTrue);
     });
 
-    test('verifies all 28 scholarly categories and enriched Sunan structure', () async {
+    test('verifies all 32 scholarly categories, 4 new sections, and enriched Sunan structure', () async {
       final catalog = await service.loadCatalog();
 
-      expect(catalog.categories.length, equals(28));
+      expect(catalog.categories.length, equals(32));
+
+      // New authentic categories added in R91 audit
+      expect(catalog.byId('night_waking_dreams'), isNotNull);
+      expect(catalog.byId('clothing_adornment'), isNotNull);
+      expect(catalog.byId('salawat_nabi'), isNotNull);
+      expect(catalog.byId('marriage_family'), isNotNull);
+
+      // Deduplicated sleeping category (removed 9 repeated Hisn items + 1 misplaced waking item)
+      final sleeping = catalog.byId('sleeping')!;
+      expect(sleeping.items.length, equals(14));
+      final sleepNorms = sleeping.items
+          .map((e) => e.arabic.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640\s]'), ''))
+          .toSet();
+      expect(sleepNorms.length, equals(sleeping.items.length));
 
       // Granular Prayer stages
       final prayerOpening = catalog.byId('prayer_opening');

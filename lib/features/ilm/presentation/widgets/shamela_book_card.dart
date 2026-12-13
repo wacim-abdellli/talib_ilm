@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_ui.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/catalogs/mutun_audio_catalog.dart';
 import '../../data/models/shamela_models.dart';
 import '../../data/services/shamela_service.dart';
 
-/// Minimalist, scholarly book card for Maktaba Shamela with clean level indicator
-/// and integrated parent-child commentary link.
+/// Compact, scannable book card for Maktaba Shamela with concise level/category
+/// badges, unified author-page metadata, and streamlined read/download/shuruh actions.
 class ShamelaBookCard extends StatefulWidget {
   final ShamelaBook book;
   final bool isDownloaded;
   final double? downloadProgress;
   final VoidCallback onOpen;
   final VoidCallback onDownload;
-  final void Function(ShamelaBook parent, List<ShamelaBook> shuruh) onOpenShuruh;
+  final void Function(ShamelaBook parent, List<ShamelaBook> shuruh)
+      onOpenShuruh;
 
   const ShamelaBookCard({
     super.key,
@@ -73,6 +73,8 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
     final parentBook = book.parentBookId != null
         ? ShamelaService.getParentBook(book.parentBookId!)
         : null;
+    final effectivePages =
+        ShamelaService.getEffectiveTotalPages(book.id, book.totalPages);
 
     return FutureBuilder<bool>(
       future: _isDownloadedFuture,
@@ -90,8 +92,8 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: AppIcon.hero,
-                    height: AppIcon.hero,
+                    width: AppIcon.xl,
+                    height: AppIcon.xl,
                     decoration: BoxDecoration(
                       color: palette.surfaceMuted,
                       borderRadius: AppRadius.smRadius,
@@ -104,125 +106,64 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                       size: AppIcon.sm,
                     ),
                   ),
-                  const SizedBox(width: AppSpace.md),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Wrap(
                           spacing: AppSpace.xs,
-                          runSpacing: AppSpace.xs,
+                          runSpacing: AppSpace.xxs,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            // Clean, minimalist level indicator (No emojis)
-                            Container(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AppSpace.sm,
-                                vertical: AppSpace.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: palette.surfaceRaised,
-                                borderRadius: AppRadius.pillRadius,
-                                border: Border.all(
-                                  color: palette.border,
-                                  width: 0.7,
-                                ),
-                              ),
-                              child: Text(
-                                ShamelaBookCard.levelLabel(book.level),
-                                style: textTheme.captionBold.copyWith(
-                                  color: palette.textMuted,
-                                ),
-                              ),
+                            _CompactTag(
+                              text: ShamelaBookCard.levelLabel(book.level),
+                              bgColor: palette.surfaceRaised,
+                              fgColor: palette.textMuted,
+                              borderColor: palette.border,
                             ),
-                            if (isDownloaded)
-                              Container(
-                                padding: const EdgeInsetsDirectional.symmetric(
-                                  horizontal: AppSpace.sm,
-                                  vertical: AppSpace.xxs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.primarySoft,
-                                  borderRadius: AppRadius.pillRadius,
-                                ),
-                                child: Text(
-                                  'محفوظ',
-                                  style: textTheme.captionBold.copyWith(
-                                    color: palette.onPrimarySoft,
-                                  ),
-                                ),
-                              ),
+                            _CompactTag(
+                              text: book.category,
+                              bgColor: palette.surfaceMuted,
+                              fgColor: palette.textMuted,
+                            ),
                             if (hasAudio)
                               Builder(
                                 builder: (_) {
                                   final entry =
                                       MutunAudioCatalog.getShamelaEntry(
-                                        book.id,
-                                      );
-                                  final voiceCount = entry?.sources.length ?? 1;
+                                    book.id,
+                                  );
+                                  final voiceCount =
+                                      entry?.sources.length ?? 1;
                                   final badgeText = voiceCount > 1
                                       ? 'صوتي · $voiceCount'
                                       : 'صوتي';
-                                  return Container(
-                                    padding:
-                                        const EdgeInsetsDirectional.symmetric(
-                                          horizontal: AppSpace.sm,
-                                          vertical: AppSpace.xxs,
-                                        ),
-                                    decoration: BoxDecoration(
-                                      color: palette.goldSoft,
-                                      borderRadius: AppRadius.pillRadius,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.graphic_eq_rounded,
-                                          size: AppIcon.sm,
-                                          color: palette.onPrimarySoft,
-                                        ),
-                                        const SizedBox(width: AppSpace.xxs),
-                                        Text(
-                                          badgeText,
-                                          style:
-                                              textTheme.captionBold.copyWith(
-                                                color: palette.onPrimarySoft,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
+                                  return _CompactTag(
+                                    text: badgeText,
+                                    icon: Icons.graphic_eq_rounded,
+                                    bgColor: palette.goldSoft,
+                                    fgColor: palette.onPrimarySoft,
                                   );
                                 },
                               ),
-                            // Category Pill
-                            Container(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AppSpace.sm,
-                                vertical: AppSpace.xxs,
+                            if (isDownloaded)
+                              _CompactTag(
+                                text: 'محفوظ',
+                                bgColor: palette.primarySoft,
+                                fgColor: palette.onPrimarySoft,
                               ),
-                              decoration: BoxDecoration(
-                                color: palette.surfaceMuted,
-                                borderRadius: AppRadius.pillRadius,
-                              ),
-                              child: Text(
-                                book.category,
-                                style: textTheme.caption.copyWith(
-                                  color: palette.textMuted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
                           ],
                         ),
-                        const SizedBox(height: AppSpace.xs),
+                        const SizedBox(height: AppSpace.xxs),
                         Text(
                           book.title,
-                          style: textTheme.titleSmall.copyWith(
+                          style: textTheme.bodyBold.copyWith(
                             color: palette.text,
                             fontWeight: FontWeight.bold,
+                            height: 1.35,
                           ),
-                          maxLines: 3,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: AppSpace.xxs),
@@ -233,15 +174,19 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                               color: palette.primary,
                             ),
                             children: [
-                              if (book.authorDeath != null) ...[
-                                const TextSpan(text: ' '),
+                              if (book.authorDeath != null)
                                 TextSpan(
-                                  text: '(${book.authorDeath})',
+                                  text: ' (${book.authorDeath})',
                                   style: textTheme.caption.copyWith(
                                     color: palette.textMuted,
                                   ),
                                 ),
-                              ],
+                              TextSpan(
+                                text: ' · $effectivePages صفحة',
+                                style: textTheme.caption.copyWith(
+                                  color: palette.textSubtle,
+                                ),
+                              ),
                             ],
                           ),
                           maxLines: 1,
@@ -252,183 +197,221 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                   ),
                 ],
               ),
-
-          // If search result is a commentary, indicate parent book cleanly
-          if (parentBook != null) ...[
-            const SizedBox(height: AppSpace.xs),
-            Container(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpace.sm,
-                vertical: AppSpace.xxs,
-              ),
-              decoration: BoxDecoration(
-                color: palette.surfaceMuted,
-                borderRadius: AppRadius.smRadius,
-                border: Border.all(color: palette.border, width: 0.6),
-              ),
-              child: Text(
-                'شرح لمتن: ${parentBook.title}',
-                style: textTheme.captionBold.copyWith(
-                  color: palette.primary,
+              if (parentBook != null) ...[
+                const SizedBox(height: AppSpace.xs),
+                Text(
+                  'شرح لمتن: ${parentBook.title}',
+                  style: textTheme.captionBold.copyWith(color: palette.primary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ),
-          ],
-
-          if (book.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.sm),
-            Text(
-              book.description,
-              style: textTheme.bodySmall.copyWith(
-                color: palette.textMuted,
-                height: 1.4,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-
-          // ── Prominent Shuruh Banner for Parent Books ───────────────────
-          if (shuruh.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.sm),
-            Material(
-              color: palette.goldSoft,
-              borderRadius: AppRadius.smRadius,
-              child: InkWell(
-                borderRadius: AppRadius.smRadius,
-                onTap: () => widget.onOpenShuruh(book, shuruh),
-                child: Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.md,
-                    vertical: AppSpace.xs,
+              ] else if (book.description.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.xs),
+                Text(
+                  book.description,
+                  style: textTheme.caption.copyWith(
+                    color: palette.textMuted,
+                    height: 1.35,
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: AppRadius.smRadius,
-                    border: Border.all(
-                      color: palette.gold.withAlpha(150),
-                      width: 1.1,
-                    ),
-                  ),
-                  child: Row(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: AppSpace.sm),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpace.xs,
+                runSpacing: AppSpace.xs,
+                children: [
+                  Wrap(
+                    spacing: AppSpace.xs,
+                    runSpacing: AppSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(
-                        Icons.auto_stories_rounded,
-                        size: AppIcon.xs,
-                        color: palette.gold,
-                      ),
-                      const SizedBox(width: AppSpace.xs),
-                      Expanded(
-                        child: Text(
-                          'تصفح شروح وتعليقات الكتاب (${shuruh.length} شروح متوفرة)',
-                          style: textTheme.caption.copyWith(
-                            color: palette.gold,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      if (shuruh.isNotEmpty)
+                        _CompactActionChip(
+                          label: 'الشروح (${shuruh.length})',
+                          icon: Icons.layers_outlined,
+                          bgColor: palette.goldSoft,
+                          fgColor: palette.gold,
+                          borderColor: palette.gold.withValues(alpha: 0.4),
+                          onTap: () => widget.onOpenShuruh(book, shuruh),
                         ),
-                      ),
-                      const SizedBox(width: AppSpace.xxs),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: AppIcon.xs,
-                        color: palette.gold,
-                      ),
+                      if (widget.downloadProgress != null)
+                        Container(
+                          constraints:
+                              const BoxConstraints(minHeight: AppSize.tap),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.sm,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: AppIcon.sm,
+                                height: AppIcon.sm,
+                                child: CircularProgressIndicator(
+                                  value: widget.downloadProgress,
+                                  color: palette.primary,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpace.xs),
+                              Text(
+                                '${(widget.downloadProgress! * 100).toInt()}%',
+                                style: textTheme.captionBold.copyWith(
+                                  color: palette.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (isDownloaded)
+                        _CompactTag(
+                          text: 'دون إنترنت',
+                          icon: Icons.offline_pin_rounded,
+                          bgColor: palette.surfaceMuted,
+                          fgColor: palette.success,
+                        )
+                      else
+                        _CompactActionChip(
+                          label: 'تحميل',
+                          tooltip: 'تحميل للقراءة بدون إنترنت',
+                          icon: Icons.cloud_download_outlined,
+                          bgColor: palette.surfaceMuted,
+                          fgColor: palette.primary,
+                          borderColor: palette.border,
+                          onTap: widget.onDownload,
+                        ),
                     ],
                   ),
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: AppSpace.sm),
-          Divider(color: palette.border, height: 1),
-          const SizedBox(height: AppSpace.xs),
-
-          // Actions Bar: Read vs Offline Download
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.sm,
-            runSpacing: AppSpace.xs,
-            children: [
-              Text(
-                '${ShamelaService.getEffectiveTotalPages(book.id, book.totalPages)} صفحة',
-                style: textTheme.caption.copyWith(color: palette.textMuted),
-              ),
-              Wrap(
-                spacing: AppSpace.sm,
-                runSpacing: AppSpace.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (widget.downloadProgress != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            value: widget.downloadProgress,
-                            color: palette.primary,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.xs),
-                        Text(
-                          'جاري التحميل ${(widget.downloadProgress! * 100).toInt()}%',
-                          style: textTheme.caption.copyWith(
-                            color: palette.primary,
-                          ),
-                        ),
-                      ],
-                    )
-                  else if (isDownloaded)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.offline_pin_rounded,
-                          color: palette.success,
-                          size: AppIcon.sm,
-                        ),
-                        const SizedBox(width: AppSpace.xxs),
-                        Text(
-                          'محمّل للقراءة بدون إنترنت',
-                          style: textTheme.caption.copyWith(
-                            color: palette.success,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    TextButton.icon(
-                      onPressed: widget.onDownload,
-                      icon: Icon(
-                        Icons.cloud_download_rounded,
-                        size: AppIcon.sm,
-                        color: palette.primary,
-                      ),
-                      label: Text(
-                        'تحميل للقراءة بدون إنترنت',
-                        style: textTheme.caption.copyWith(
-                          color: palette.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
                   AppButton(
                     size: AppButtonSize.sm,
-                    label: 'قراءة الكتاب',
+                    label: 'قراءة',
+                    icon: Icons.menu_book_rounded,
                     onPressed: widget.onOpen,
                   ),
                 ],
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+class _CompactTag extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final Color bgColor;
+  final Color fgColor;
+  final Color? borderColor;
+
+  const _CompactTag({
+    required this.text,
+    this.icon,
+    required this.bgColor,
+    required this.fgColor,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: AppRadius.pillRadius,
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 0.7)
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: AppIcon.sm, color: fgColor),
+            const SizedBox(width: AppSpace.xxs),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              style: context.text.captionBold.copyWith(color: fgColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );
-  },
-);
+  }
+}
+
+class _CompactActionChip extends StatelessWidget {
+  final String label;
+  final String? tooltip;
+  final IconData icon;
+  final Color bgColor;
+  final Color fgColor;
+  final Color borderColor;
+  final VoidCallback onTap;
+
+  const _CompactActionChip({
+    required this.label,
+    this.tooltip,
+    required this.icon,
+    required this.bgColor,
+    required this.fgColor,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Semantics(
+      button: true,
+      label: tooltip ?? label,
+      child: Material(
+        color: bgColor,
+        borderRadius: AppRadius.mdRadius,
+        child: InkWell(
+          borderRadius: AppRadius.mdRadius,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: AppSize.tap),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.sm,
+              vertical: AppSpace.xs,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.mdRadius,
+              border: Border.all(color: borderColor),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: AppIcon.sm, color: fgColor),
+                const SizedBox(width: AppSpace.xs),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: context.text.captionBold.copyWith(color: fgColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (tooltip == null) return content;
+    return Tooltip(message: tooltip!, child: content);
   }
 }
