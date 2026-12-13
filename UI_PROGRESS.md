@@ -1,3 +1,18 @@
+## Stage R94 — Smooth First-Entry Scroll & Instant Daily Hadith / Salaf Gem Startup (13 December 2026)
+- **Branch**: `ui/r94-instant-startup-daily-cards` (merged fast-forward to `main`) · **Tag**: `ui-r94-done` · **Files changed**: `8`
+- **Root Causes Fixed**:
+  1. **Synchronous 8.9 MB `salaf_gems.json` & 1.35 MB `quiz_questions_dump.json` decoding on main UI thread ([salaf_gems_repository.dart](file:///d:/Projects/talib_ilm-main/lib/features/salaf_gems/data/repositories/salaf_gems_repository.dart), [quiz_dump_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/quiz_dump_service.dart))**:
+     - Offloaded `_parseSalafGemsJson` and `_parseQuizDumpJson` to background isolates via `compute(...)` with shared in-flight future deduplication so scrolling Home immediately after launch no longer freezes the UI thread.
+  2. **Blocking 7.8 MB `hadith_collection.json` spinner & regex overhead ([hadith_models.dart](file:///d:/Projects/talib_ilm-main/lib/features/hadith/data/models/hadith_models.dart), [hadith_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/hadith/data/services/hadith_service.dart), [home_daily_hadith_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/home/presentation/widgets/home_daily_hadith_card.dart), [splash_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/splash/presentation/splash_page.dart))**:
+     - Added precompiled static `RegExp` patterns in `GradedHadith.cleanText`, `HadithService.fallbackHadith` + synchronous `getCachedDailyHadithSync()`, and daily `SharedPreferences` caching (`talib_ilm_daily_hadith_v1`, `talib_ilm_daily_gem_v1`) so subsequent launches resolve daily cards in `< 2 ms` without parsing `16.7 MB` of JSON on Home entry.
+     - Updated `HomeDailyHadithCard` to render immediately on frame 0 without a 180px spinner box, and pre-warmed `getDailyHadith()` / `getDailyGem()` quietly in a post-frame callback during `SplashPage`'s breathing animation.
+- **Verification ([r94_instant_home_startup_test.dart](file:///d:/Projects/talib_ilm-main/test/r94_instant_home_startup_test.dart))**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 8.5s)`.
+  - Targeted suites (`r94_instant_home_startup_test.dart`, `home_page_hierarchy_test.dart`, `hadith_explorer_test.dart`, `salaf_gems_test.dart`, `quiz_dump_preload_test.dart`, `quiz_catalog_and_progress_invariants_test.dart`, `r89_home_ikhtibarat_ilm_ux_test.dart`): `49` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues / skips**: Full `flutter test` across unrelated suites was not run in this stage; only the `7` targeted startup/Home/Hadith/Gems/QuizDump suites (`49` tests) were executed.
+
 ## Stage R93 — Mutun Audio Recovery Fix (Non-Blocking Play, Wedged Player Recreation & Retry) (13 December 2026)
 - **Branch**: `ui/r93-mutun-audio-connectivity-recovery-fix` (merged fast-forward to `main`) · **Tag**: `ui-r93-done` · **Files changed**: `4`
 - **Root Causes Fixed ([mutun_audio_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/mutun_audio_service.dart), [mutun_audio_source_loader.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/services/mutun_audio_source_loader.dart))**:

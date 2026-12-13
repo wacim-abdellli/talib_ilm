@@ -4,6 +4,76 @@ import 'package:flutter/services.dart';
 
 import '../models/islamic_quiz_models.dart';
 
+class _ParsedQuizDump {
+  final Map<String, List<QuizQuestion>> byLevel;
+  final Map<String, List<QuizQuestion>> byFan;
+  final int count;
+  final bool valid;
+
+  const _ParsedQuizDump({
+    required this.byLevel,
+    required this.byFan,
+    required this.count,
+    required this.valid,
+  });
+}
+
+_ParsedQuizDump _parseQuizDumpJson(String jsonString) {
+  try {
+    final dynamic decoded = json.decode(jsonString);
+    if (decoded is! Map<String, dynamic>) {
+      return const _ParsedQuizDump(byLevel: {}, byFan: {}, count: 0, valid: false);
+    }
+    final questionsList = decoded['questions'];
+    if (questionsList is! List<dynamic>) {
+      return const _ParsedQuizDump(byLevel: {}, byFan: {}, count: 0, valid: false);
+    }
+
+    final tempByLevel = <String, List<QuizQuestion>>{};
+    final tempByFan = <String, List<QuizQuestion>>{};
+    final seenIds = <String>{};
+    int loadedCount = 0;
+
+    for (final qJson in questionsList) {
+      if (qJson is! Map<String, dynamic>) {
+        return const _ParsedQuizDump(byLevel: {}, byFan: {}, count: 0, valid: false);
+      }
+      final qText = qJson['question'];
+      final options = qJson['options'];
+      final correctIndex = qJson['correctIndex'];
+      if (qText is! String ||
+          qText.trim().isEmpty ||
+          options is! List ||
+          options.isEmpty ||
+          correctIndex is! int ||
+          correctIndex < 0 ||
+          correctIndex >= options.length) {
+        return const _ParsedQuizDump(byLevel: {}, byFan: {}, count: 0, valid: false);
+      }
+      final question = QuizQuestion.fromJson(qJson);
+      if (!seenIds.add(question.id)) continue;
+
+      final rawLevelId = question.levelId ?? qJson['levelId'] as String? ?? 'general';
+      final levelId = QuizDumpService.normalizeLevelId(rawLevelId);
+      final rawFan = question.fanId ?? qJson['fanId'] as String? ?? levelId.split('_').first;
+      final fanId = QuizDumpService.normalizeFanId(rawFan);
+
+      tempByLevel.putIfAbsent(levelId, () => []).add(question);
+      tempByFan.putIfAbsent(fanId, () => []).add(question);
+      loadedCount++;
+    }
+
+    return _ParsedQuizDump(
+      byLevel: {for (final e in tempByLevel.entries) e.key: List.unmodifiable(e.value)},
+      byFan: {for (final e in tempByFan.entries) e.key: List.unmodifiable(e.value)},
+      count: loadedCount,
+      valid: true,
+    );
+  } catch (_) {
+    return const _ParsedQuizDump(byLevel: {}, byFan: {}, count: 0, valid: false);
+  }
+}
+
 /// Loading status for the offline questions dump.
 enum QuizDumpLoadStatus {
   unloaded,
@@ -146,7 +216,20 @@ class QuizDumpService {
     _status = QuizDumpLoadStatus.loading;
     try {
       final jsonString = await rootBundle.loadString(assetPath);
-      loadFromString(jsonString);
+      final parsed = await compute(_parseQuizDumpJson, jsonString);
+      if (!parsed.valid) {
+        if (_status != QuizDumpLoadStatus.success) {
+          _status = QuizDumpLoadStatus.failed;
+        }
+        return;
+      }
+      _dumpQuestionsByLevel
+        ..clear()
+        ..addAll(parsed.byLevel);
+      _dumpQuestionsByFan
+        ..clear()
+        ..addAll(parsed.byFan);
+      _status = parsed.count > 0 ? QuizDumpLoadStatus.success : QuizDumpLoadStatus.empty;
     } catch (e) {
       debugPrint('QuizDumpService: dump asset load note: $e');
       // On asset load error, mark as failed so future retries are possible

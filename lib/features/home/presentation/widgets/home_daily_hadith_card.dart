@@ -19,34 +19,35 @@ class HomeDailyHadithCard extends StatefulWidget {
 
 class _HomeDailyHadithCardState extends State<HomeDailyHadithCard> {
   final HadithService _service = HadithService();
-  GradedHadith? _hadith;
-  bool _isLoading = true;
+  late GradedHadith _hadith;
+  bool _isRefreshing = false;
 
   @override
   void initState() {
     super.initState();
+    _hadith = _service.getCachedDailyHadithSync() ?? HadithService.fallbackHadith;
     _loadDailyHadith();
   }
 
   Future<void> _loadDailyHadith() async {
     final h = await _service.getDailyHadith();
-    if (!mounted) return;
+    if (!mounted || h == null || h.id == _hadith.id) return;
     setState(() {
       _hadith = h;
-      _isLoading = false;
     });
   }
 
   Future<void> _cycleHadith() async {
+    if (_isRefreshing) return;
     HapticFeedback.lightImpact();
     setState(() {
-      _isLoading = true;
+      _isRefreshing = true;
     });
-    final h = await _service.getRandomHadith(excludeId: _hadith?.id);
+    final h = await _service.getRandomHadith(excludeId: _hadith.id);
     if (!mounted) return;
     setState(() {
-      _hadith = h;
-      _isLoading = false;
+      if (h != null) _hadith = h;
+      _isRefreshing = false;
     });
   }
 
@@ -60,24 +61,6 @@ class _HomeDailyHadithCardState extends State<HomeDailyHadithCard> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-
-    if (_isLoading) {
-      return Container(
-        height: 180,
-        decoration: BoxDecoration(
-          color: palette.surfaceRaised,
-          borderRadius: AppRadius.lgRadius,
-          border: Border.all(color: palette.border),
-        ),
-        alignment: Alignment.center,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: palette.primary,
-        ),
-      );
-    }
-
-    if (_hadith == null) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,7 +174,7 @@ class _HomeDailyHadithCardState extends State<HomeDailyHadithCard> {
 
         // Display the HadithCard
         HadithCard(
-          hadith: _hadith!,
+          hadith: _hadith,
           initiallyExpanded: false,
         ),
       ],

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/hadith_models.dart';
 
 final RegExp _tashkeelRegex = RegExp(r'[\u064B-\u065F\u0670]');
@@ -36,8 +37,52 @@ class HadithService {
   factory HadithService() => _instance;
   HadithService._internal();
 
+  static const String _dailyCacheKey = 'talib_ilm_daily_hadith_v1';
+
+  /// Verified authentic fallback hadith so the Home card renders instantaneously
+  /// on frame 0 without blocking or showing a spinner during cold startup.
+  static const GradedHadith fallbackHadith = GradedHadith(
+    id: 'hadith_fallback_niyyah',
+    number: 1,
+    title: 'الإخلاص وإحضار النية في سائر الأعمال',
+    collection: 'متفق عليه',
+    category: 'الإخلاص والنية',
+    grade: 'صحيح',
+    source: 'صحيح البخاري (1)، وصحيح مسلم (1907)',
+    narrator: 'عمر بن الخطاب رضي الله عنه',
+    matn: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى اللَّهِ وَرَسُولِهِ فَهِجْرَتُهُ إِلَى اللَّهِ وَرَسُولِهِ، وَمَنْ كَانَتْ هِجْرَتُهُ لِدُنْيَا يُصِيبُهَا أَوِ امْرَأَةٍ يَنْكِحُهَا فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.',
+    benefits: 'صحة الأعمال وقبولها عند الله مشروطة بالإخلاص ومتابعة السنة.',
+  );
+
   List<GradedHadith>? _cachedHadiths;
   Future<List<GradedHadith>>? _loadingFuture;
+  GradedHadith? _cachedDailyHadith;
+  String? _cachedDailyDateKey;
+
+  static String _todayDateKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
+  /// Synchronous O(1) lookup for today's hadith if already loaded in memory.
+  GradedHadith? getCachedDailyHadithSync({int dayOffset = 0}) {
+    final all = _cachedHadiths;
+    if (all != null && all.isNotEmpty) {
+      final now = DateTime.now();
+      final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
+      final index = (dayOfYear + dayOffset).abs() % all.length;
+      final selected = all[index];
+      if (dayOffset == 0) {
+        _cachedDailyHadith = selected;
+        _cachedDailyDateKey = _todayDateKey();
+      }
+      return selected;
+    }
+    if (dayOffset == 0 && _cachedDailyDateKey == _todayDateKey()) {
+      return _cachedDailyHadith;
+    }
+    return null;
+  }
 
   /// Loads all graded hadiths via background isolate with zero main-thread hitching
   Future<List<GradedHadith>> getAllHadiths() async {
@@ -64,15 +109,55 @@ class HadithService {
     }
   }
 
-  /// Returns a daily hadith deterministically based on day-of-year
+  /// Returns a daily hadith deterministically based on day-of-year.
+  /// Checks memory and today's persistent cache first to avoid decoding 7.8 MB JSON on startup.
   Future<GradedHadith?> getDailyHadith({int dayOffset = 0}) async {
+    final syncHit = getCachedDailyHadithSync(dayOffset: dayOffset);
+    if (syncHit != null) return syncHit;
+
+    final dateKey = _todayDateKey();
+    if (dayOffset == 0) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_dailyCacheKey);
+        if (raw != null && raw.isNotEmpty) {
+          final map = json.decode(raw);
+          if (map is Map<String, dynamic> &&
+              map['date'] == dateKey &&
+              map['hadith'] is Map<String, dynamic>) {
+            final restored = GradedHadith.fromJson(
+              map['hadith'] as Map<String, dynamic>,
+            );
+            if (restored.matn.isNotEmpty) {
+              _cachedDailyHadith = restored;
+              _cachedDailyDateKey = dateKey;
+              return restored;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
     final all = await getAllHadiths();
     if (all.isEmpty) return null;
 
     final now = DateTime.now();
     final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
     final index = (dayOfYear + dayOffset).abs() % all.length;
-    return all[index];
+    final selected = all[index];
+
+    if (dayOffset == 0) {
+      _cachedDailyHadith = selected;
+      _cachedDailyDateKey = dateKey;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _dailyCacheKey,
+          json.encode({'date': dateKey, 'hadith': selected.toJson()}),
+        );
+      } catch (_) {}
+    }
+    return selected;
   }
 
   /// Returns a random hadith from the collection, optionally avoiding [excludeId]

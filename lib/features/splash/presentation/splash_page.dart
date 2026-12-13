@@ -7,7 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../shared/navigation/app_shell.dart';
 import '../../../shared/navigation/fade_page_route.dart';
+import '../../hadith/data/services/hadith_service.dart';
 import '../../onboarding/presentation/onboarding_page.dart';
+import '../../salaf_gems/data/repositories/salaf_gems_repository.dart';
 
 /// Luxury Islamic landing splash screen with illuminated Basmalah,
 /// sacred 12-point rosette emblem, fluid breathing animation,
@@ -76,6 +78,14 @@ class _SplashPageState extends State<SplashPage>
   }
 
   void _startStartupInitialization() {
+    // Pre-warm daily cards quietly on background isolates during the 1.3s
+    // splash breath so Home renders instantly with smooth first-second scroll.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(HadithService().getDailyHadith());
+      unawaited(SalafGemsRepository.instance.getDailyGem());
+    });
+
     final elapsed = DateTime.now().difference(_startTime ?? DateTime.now());
     final totalSplashDuration =
         AppMotion.oneSecond + AppMotion.slow;

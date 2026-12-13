@@ -6,11 +6,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/salaf_filter_models.dart';
 import '../models/salaf_gem.dart';
 
+List<SalafGem> _parseSalafGemsJson(String jsonString) {
+  final dynamic decoded = json.decode(jsonString);
+  if (decoded is Map<String, dynamic> && decoded['gems'] is List) {
+    final rawList = decoded['gems'] as List;
+    final list = rawList
+        .whereType<Map<String, dynamic>>()
+        .map(SalafGem.fromJson)
+        .where((g) => g.text.isNotEmpty)
+        .toList();
+    // Deterministically mix gems so that every browsing view displays
+    // a rich, diverse mix of sahaba, scholars, and topics.
+    list.shuffle(Random(114));
+    return List<SalafGem>.unmodifiable(list);
+  }
+  return const [];
+}
+
 class SalafGemsRepository {
   SalafGemsRepository._();
   static final SalafGemsRepository instance = SalafGemsRepository._();
 
   static const String _favStorageKey = 'talib_ilm_salaf_gems_favorites_v1';
+  static const String _dailyCacheKey = 'talib_ilm_daily_gem_v1';
   static const String _assetPath = 'assets/data/salaf_gems.json';
 
   static const SalafGem fallbackGem = SalafGem(
@@ -27,19 +45,33 @@ class SalafGemsRepository {
     if (_cachedGems != null && _cachedGems!.isNotEmpty) {
       return _cachedGems!.first;
     }
+    if (_cachedDailyDateKey == _todayDateKey() && _cachedDailyGem != null) {
+      return _cachedDailyGem!;
+    }
     return fallbackGem;
   }
 
   List<SalafGem>? _cachedGems;
+  Future<List<SalafGem>>? _loadingFuture;
+  SalafGem? _cachedDailyGem;
+  String? _cachedDailyDateKey;
   Set<String>? _favoriteIds;
   Map<String, int>? _cachedScholarCounts;
   Map<String, int>? _cachedTopicCounts;
   final Random _random = Random();
 
+  static String _todayDateKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
   /// For testing overrides
   @visibleForTesting
   void setMockGems(List<SalafGem> gems) {
+    _loadingFuture = null;
     _cachedGems = List.unmodifiable(gems);
+    _cachedDailyGem = null;
+    _cachedDailyDateKey = null;
     _cachedScholarCounts = null;
     _cachedTopicCounts = null;
   }
@@ -54,39 +86,57 @@ class SalafGemsRepository {
     if (_cachedGems != null) {
       return _cachedGems!;
     }
+    if (_loadingFuture != null) {
+      return _loadingFuture!;
+    }
+    _loadingFuture = _loadAllGemsInternal();
+    return _loadingFuture!;
+  }
 
+  Future<List<SalafGem>> _loadAllGemsInternal() async {
     try {
       final jsonString = await rootBundle.loadString(_assetPath);
-      final dynamic decoded = json.decode(jsonString);
-      if (decoded is Map<String, dynamic> && decoded['gems'] is List) {
-        final rawList = decoded['gems'] as List;
-        final list = rawList
-            .map((e) => SalafGem.fromJson(e as Map<String, dynamic>))
-            .where((g) => g.text.isNotEmpty)
-            .toList();
-        // Deterministically mix gems so that every browsing view displays
-        // a rich, diverse mix of sahaba, scholars, and topics.
-        list.shuffle(Random(114));
-        _cachedGems = List.unmodifiable(list);
+      final parsed = await compute(_parseSalafGemsJson, jsonString);
+      if (parsed.isNotEmpty) {
+        _cachedGems = parsed;
         return _cachedGems!;
       }
     } catch (_) {
-      _cachedGems = const [
-        SalafGem(
-          id: 'gem_default_01',
-          author: 'عمر بن الخطاب رضي الله عنه',
-          role: 'صحابي جليل',
-          category: 'أقوال الصحابة',
-          topic: 'الصدق والأمانة',
-          text: 'لا تنظروا إلى صيام أحد ولا صلاته، ولكن انظروا إلى صدق حديثه إذا حدث، وأمانته إذا ائتمن.',
-          sourceRef: 'حلية الأولياء لأبي نعيم (3/ 27)',
-        ),
-      ];
+      _cachedGems = const [fallbackGem];
+    } finally {
+      _loadingFuture = null;
     }
-    return _cachedGems!;
+    return _cachedGems ?? const [fallbackGem];
   }
 
   Future<SalafGem> getDailyGem({DateTime? customDate}) async {
+    final existing = _cachedGems;
+    if (existing == null && customDate == null) {
+      final dateKey = _todayDateKey();
+      if (_cachedDailyDateKey == dateKey && _cachedDailyGem != null) {
+        return _cachedDailyGem!;
+      }
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_dailyCacheKey);
+        if (raw != null && raw.isNotEmpty) {
+          final map = json.decode(raw);
+          if (map is Map<String, dynamic> &&
+              map['date'] == dateKey &&
+              map['gem'] is Map<String, dynamic>) {
+            final restored = SalafGem.fromJson(
+              map['gem'] as Map<String, dynamic>,
+            );
+            if (restored.text.isNotEmpty) {
+              _cachedDailyGem = restored;
+              _cachedDailyDateKey = dateKey;
+              return restored;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
     final gems = await getAllGems();
     if (gems.isEmpty) {
       return const SalafGem(
@@ -102,7 +152,21 @@ class SalafGemsRepository {
     final now = customDate ?? DateTime.now();
     final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
     final index = (now.year * 365 + dayOfYear) % gems.length;
-    return gems[index];
+    final selected = gems[index];
+
+    if (customDate == null) {
+      final dateKey = _todayDateKey();
+      _cachedDailyGem = selected;
+      _cachedDailyDateKey = dateKey;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _dailyCacheKey,
+          json.encode({'date': dateKey, 'gem': selected.toJson()}),
+        );
+      } catch (_) {}
+    }
+    return selected;
   }
 
   Future<SalafGem> getRandomGem({String? excludingId}) async {

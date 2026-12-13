@@ -16,6 +16,13 @@ class GradedHadith {
 
   static final RegExp _dotsRegex = RegExp(r'\.{2,}');
   static final RegExp _trailingDotsRegex = RegExp(r'\.+$');
+  static final RegExp _brRegex = RegExp(r'<br\s*/?>', caseSensitive: false);
+  static final RegExp _blockTagRegex = RegExp(
+    r'</?(?:p|div|span|b|i|u|strong|em)[^>]*>',
+    caseSensitive: false,
+  );
+  static final RegExp _anyTagRegex = RegExp(r'<[^>]+>');
+  static final RegExp _multiNewlineRegex = RegExp(r'\n{3,}');
 
   const GradedHadith({
     required this.id,
@@ -62,11 +69,11 @@ class GradedHadith {
   static String cleanText(String text) {
     if (text.isEmpty) return '';
     return text
-        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'</?(?:p|div|span|b|i|u|strong|em)[^>]*>', caseSensitive: false), '')
-        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll(_brRegex, '\n')
+        .replaceAll(_blockTagRegex, '')
+        .replaceAll(_anyTagRegex, '')
         .replaceAll('\r\n', '\n')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .replaceAll(_multiNewlineRegex, '\n\n')
         .trim();
   }
 
