@@ -89,113 +89,104 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    width: AppIcon.xl,
-                    height: AppIcon.xl,
-                    decoration: BoxDecoration(
-                      color: palette.surfaceMuted,
-                      borderRadius: AppRadius.smRadius,
-                      border: Border.all(color: palette.border, width: 0.8),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.auto_stories_outlined,
-                      color: palette.primary,
-                      size: AppIcon.sm,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Wrap(
-                          spacing: AppSpace.xs,
-                          runSpacing: AppSpace.xxs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _CompactTag(
-                              text: ShamelaBookCard.levelLabel(book.level),
-                              bgColor: palette.surfaceRaised,
-                              fgColor: palette.textMuted,
-                              borderColor: palette.border,
-                            ),
-                            _CompactTag(
-                              text: book.category,
-                              bgColor: palette.surfaceMuted,
-                              fgColor: palette.textMuted,
-                            ),
-                            if (hasAudio)
-                              Builder(
-                                builder: (_) {
-                                  final entry =
-                                      MutunAudioCatalog.getShamelaEntry(
-                                    book.id,
-                                  );
-                                  final voiceCount =
-                                      entry?.sources.length ?? 1;
-                                  final badgeText = voiceCount > 1
-                                      ? 'صوتي · $voiceCount'
-                                      : 'صوتي';
-                                  return _CompactTag(
-                                    text: badgeText,
-                                    icon: Icons.graphic_eq_rounded,
-                                    bgColor: palette.goldSoft,
-                                    fgColor: palette.onPrimarySoft,
-                                  );
-                                },
-                              ),
-                            if (isDownloaded)
-                              _CompactTag(
-                                text: 'محفوظ',
-                                bgColor: palette.primarySoft,
-                                fgColor: palette.onPrimarySoft,
-                              ),
-                          ],
+                        Icon(
+                          Icons.menu_book_outlined,
+                          color: palette.primary,
+                          size: AppIcon.sm,
                         ),
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(
-                          book.title,
-                          style: textTheme.bodyBold.copyWith(
-                            color: palette.text,
-                            fontWeight: FontWeight.bold,
-                            height: 1.35,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: AppSpace.xxs),
-                        Text.rich(
-                          TextSpan(
-                            text: book.author,
+                        const SizedBox(width: AppSpace.xs),
+                        Flexible(
+                          child: Text(
+                            '${ShamelaBookCard.levelLabel(book.level)} · ${book.category}',
                             style: textTheme.captionBold.copyWith(
-                              color: palette.primary,
+                              color: palette.textMuted,
                             ),
-                            children: [
-                              if (book.authorDeath != null)
-                                TextSpan(
-                                  text: ' (${book.authorDeath})',
-                                  style: textTheme.caption.copyWith(
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              TextSpan(
-                                text: ' · $effectivePages صفحة',
-                                style: textTheme.caption.copyWith(
-                                  color: palette.textSubtle,
-                                ),
-                              ),
-                            ],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
+                  if (hasAudio || isDownloaded) ...[
+                    const SizedBox(width: AppSpace.xs),
+                    Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (hasAudio)
+                          Builder(
+                            builder: (_) {
+                              final entry = MutunAudioCatalog.getShamelaEntry(
+                                book.id,
+                              );
+                              final voiceCount = entry?.sources.length ?? 1;
+                              final badgeText = voiceCount > 1
+                                  ? 'صوتي · $voiceCount'
+                                  : 'صوتي';
+                              return _CompactTag(
+                                text: badgeText,
+                                icon: Icons.graphic_eq_rounded,
+                                bgColor: palette.goldSoft,
+                                fgColor: palette.onPrimarySoft,
+                              );
+                            },
+                          ),
+                        if (isDownloaded)
+                          _CompactTag(
+                            text: 'محفوظ',
+                            icon: Icons.offline_pin_rounded,
+                            bgColor: palette.primarySoft,
+                            fgColor: palette.onPrimarySoft,
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Text(
+                book.title,
+                style: textTheme.bodyBold.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.bold,
+                  height: 1.35,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpace.xxs),
+              Text.rich(
+                TextSpan(
+                  text: book.author,
+                  style: textTheme.captionBold.copyWith(
+                    color: palette.primary,
+                  ),
+                  children: [
+                    if (book.authorDeath != null)
+                      TextSpan(
+                        text: ' (${book.authorDeath})',
+                        style: textTheme.caption.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    TextSpan(
+                      text: ' · $effectivePages صفحة',
+                      style: textTheme.caption.copyWith(
+                        color: palette.textSubtle,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
               if (parentBook != null) ...[
                 const SizedBox(height: AppSpace.xs),
@@ -211,88 +202,77 @@ class _ShamelaBookCardState extends State<ShamelaBookCard> {
                   book.description,
                   style: textTheme.caption.copyWith(
                     color: palette.textMuted,
-                    height: 1.35,
+                    height: 1.4,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
               const SizedBox(height: AppSpace.sm),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpace.xs,
-                runSpacing: AppSpace.xs,
-                children: [
-                  Wrap(
-                    spacing: AppSpace.xs,
-                    runSpacing: AppSpace.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (shuruh.isNotEmpty)
-                        _CompactActionChip(
-                          label: 'الشروح (${shuruh.length})',
-                          icon: Icons.layers_outlined,
-                          bgColor: palette.goldSoft,
-                          fgColor: palette.gold,
-                          borderColor: palette.gold.withValues(alpha: 0.4),
-                          onTap: () => widget.onOpenShuruh(book, shuruh),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    AppButton(
+                      size: AppButtonSize.sm,
+                      fullWidth: false,
+                      label: 'قراءة',
+                      icon: Icons.menu_book_rounded,
+                      onPressed: widget.onOpen,
+                    ),
+                    if (widget.downloadProgress != null)
+                      Container(
+                        constraints:
+                            const BoxConstraints(minHeight: AppSize.tap),
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.sm,
                         ),
-                      if (widget.downloadProgress != null)
-                        Container(
-                          constraints:
-                              const BoxConstraints(minHeight: AppSize.tap),
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.sm,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: AppIcon.sm,
-                                height: AppIcon.sm,
-                                child: CircularProgressIndicator(
-                                  value: widget.downloadProgress,
-                                  color: palette.primary,
-                                  strokeWidth: 2,
-                                ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: AppIcon.sm,
+                              height: AppIcon.sm,
+                              child: CircularProgressIndicator(
+                                value: widget.downloadProgress,
+                                color: palette.primary,
+                                strokeWidth: 2,
                               ),
-                              const SizedBox(width: AppSpace.xs),
-                              Text(
-                                '${(widget.downloadProgress! * 100).toInt()}%',
-                                style: textTheme.captionBold.copyWith(
-                                  color: palette.primary,
-                                ),
+                            ),
+                            const SizedBox(width: AppSpace.xs),
+                            Text(
+                              '${(widget.downloadProgress! * 100).toInt()}%',
+                              style: textTheme.captionBold.copyWith(
+                                color: palette.primary,
                               ),
-                            ],
-                          ),
-                        )
-                      else if (isDownloaded)
-                        _CompactTag(
-                          text: 'دون إنترنت',
-                          icon: Icons.offline_pin_rounded,
-                          bgColor: palette.surfaceMuted,
-                          fgColor: palette.success,
-                        )
-                      else
-                        _CompactActionChip(
-                          label: 'تحميل',
-                          tooltip: 'تحميل للقراءة بدون إنترنت',
-                          icon: Icons.cloud_download_outlined,
-                          bgColor: palette.surfaceMuted,
-                          fgColor: palette.primary,
-                          borderColor: palette.border,
-                          onTap: widget.onDownload,
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
-                  AppButton(
-                    size: AppButtonSize.sm,
-                    label: 'قراءة',
-                    icon: Icons.menu_book_rounded,
-                    onPressed: widget.onOpen,
-                  ),
-                ],
+                      )
+                    else if (!isDownloaded)
+                      _CompactActionChip(
+                        label: 'تحميل',
+                        tooltip: 'تحميل للقراءة بدون إنترنت',
+                        icon: Icons.cloud_download_outlined,
+                        bgColor: palette.surfaceMuted,
+                        fgColor: palette.primary,
+                        borderColor: palette.border,
+                        onTap: widget.onDownload,
+                      ),
+                    if (shuruh.isNotEmpty)
+                      _CompactActionChip(
+                        label: 'الشروح (${shuruh.length})',
+                        icon: Icons.layers_outlined,
+                        bgColor: palette.goldSoft,
+                        fgColor: palette.onPrimarySoft,
+                        borderColor: palette.gold.withValues(alpha: 0.35),
+                        onTap: () => widget.onOpenShuruh(book, shuruh),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -307,14 +287,12 @@ class _CompactTag extends StatelessWidget {
   final IconData? icon;
   final Color bgColor;
   final Color fgColor;
-  final Color? borderColor;
 
   const _CompactTag({
     required this.text,
     this.icon,
     required this.bgColor,
     required this.fgColor,
-    this.borderColor,
   });
 
   @override
@@ -327,9 +305,6 @@ class _CompactTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: AppRadius.pillRadius,
-        border: borderColor != null
-            ? Border.all(color: borderColor!, width: 0.7)
-            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -377,35 +352,46 @@ class _CompactActionChip extends StatelessWidget {
       button: true,
       label: tooltip ?? label,
       child: Material(
-        color: bgColor,
-        borderRadius: AppRadius.mdRadius,
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: AppRadius.mdRadius,
           onTap: onTap,
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSize.tap),
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpace.sm,
-              vertical: AppSpace.xs,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.mdRadius,
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: AppIcon.sm, color: fgColor),
-                const SizedBox(width: AppSpace.xs),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: context.text.captionBold.copyWith(color: fgColor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppSize.buttonSmallMinHeight,
                 ),
-              ],
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpace.md,
+                  vertical: AppSpace.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: AppRadius.mdRadius,
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: AppIcon.sm, color: fgColor),
+                    const SizedBox(width: AppSpace.xs),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: context.text.captionBold.copyWith(
+                          color: fgColor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -18,6 +18,7 @@ class IlmMutnCard extends StatelessWidget {
   final VoidCallback onOpenReader;
   final VoidCallback onToggleFavorite;
   final bool? isFavoriteOverride;
+  final bool showLevelBadge;
 
   const IlmMutnCard({
     super.key,
@@ -26,6 +27,7 @@ class IlmMutnCard extends StatelessWidget {
     required this.onOpenReader,
     required this.onToggleFavorite,
     this.isFavoriteOverride,
+    this.showLevelBadge = true,
   });
 
   Future<void> _startAudioStream(BuildContext context) async {
@@ -75,83 +77,98 @@ class IlmMutnCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Wrap(
-                  spacing: AppSpace.xs,
-                  runSpacing: AppSpace.xxs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.sm,
-                        vertical: AppSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: levelColors.bg,
-                        borderRadius: AppRadius.pillRadius,
-                        border: Border.all(
-                          color: levelColors.border,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MutunRosetteIcon(
-                            size: AppIcon.xs,
-                            color: levelColors.fg,
-                          ),
-                          const SizedBox(width: AppSpace.xs),
-                          Flexible(
-                            child: Text(
-                              book.level,
-                              style: textTheme.caption.copyWith(
-                                color: levelColors.fg,
-                                fontWeight: FontWeight.bold,
+                    Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (showLevelBadge)
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: levelColors.bg,
+                              borderRadius: AppRadius.pillRadius,
+                              border: Border.all(
+                                color:
+                                    levelColors.border.withValues(alpha: 0.55),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                MutunRosetteIcon(
+                                  size: AppIcon.sm,
+                                  color: levelColors.fg,
+                                ),
+                                const SizedBox(width: AppSpace.xs),
+                                Flexible(
+                                  child: Text(
+                                    book.level,
+                                    style: textTheme.captionBold.copyWith(
+                                      color: levelColors.fg,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.sm,
-                        vertical: AppSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.surfaceRaised,
-                        borderRadius: AppRadius.pillRadius,
-                        border: Border.all(color: palette.border, width: 0.8),
-                      ),
-                      child: Text(
-                        book.subject,
-                        style: textTheme.caption.copyWith(
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    ),
-                    if (isCompleted)
-                      Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.sm,
-                          vertical: AppSpace.xxs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.success.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.pillRadius,
-                        ),
-                        child: Text(
-                          'مُكتمل',
-                          style: textTheme.captionBold.copyWith(
-                            color: palette.success,
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceMuted,
+                            borderRadius: AppRadius.pillRadius,
+                          ),
+                          child: Text(
+                            book.subject,
+                            style: textTheme.captionBold.copyWith(
+                              color: palette.textMuted,
+                            ),
                           ),
                         ),
+                        if (isCompleted)
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.success.withValues(alpha: 0.12),
+                              borderRadius: AppRadius.pillRadius,
+                            ),
+                            child: Text(
+                              'مُكتمل',
+                              style: textTheme.captionBold.copyWith(
+                                color: palette.success,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      book.title,
+                      style: textTheme.bodyBold.copyWith(
+                        color: palette.text,
+                        fontWeight: FontWeight.bold,
+                        height: 1.35,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
@@ -182,17 +199,7 @@ class IlmMutnCard extends StatelessWidget {
               ),
             ],
           ),
-          Text(
-            book.title,
-            style: textTheme.bodyBold.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.bold,
-              height: 1.35,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppSpace.xxs),
+          const SizedBox(height: AppSpace.xs),
           Text.rich(
             TextSpan(
               text: book.author,
@@ -211,77 +218,76 @@ class IlmMutnCard extends StatelessWidget {
                   ),
               ],
             ),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           if (book.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.xxs),
+            const SizedBox(height: AppSpace.xs),
             Text(
               book.description,
               style: textTheme.caption.copyWith(
                 color: palette.textMuted,
-                height: 1.35,
+                height: 1.4,
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],
-          const SizedBox(height: AppSpace.sm),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.xs,
-            runSpacing: AppSpace.xs,
-            children: [
-              Wrap(
-                spacing: AppSpace.xs,
-                runSpacing: AppSpace.xs,
-                children: [
-                  AppButton(
-                    label: 'قراءة المتن',
-                    icon: Icons.menu_book_rounded,
-                    variant: AppButtonVariant.primary,
-                    size: AppButtonSize.sm,
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      onOpenReader();
-                    },
-                  ),
-                  if (hasAudio)
-                    AppButton(
-                      label: reciters.length > 1
-                          ? 'استماع (${reciters.length})'
-                          : 'استماع',
-                      icon: Icons.play_arrow_rounded,
-                      variant: AppButtonVariant.tonal,
-                      size: AppButtonSize.sm,
-                      onPressed: () => _startAudioStream(context),
-                    ),
-                ],
-              ),
-              if (hasAudio && reciters.isNotEmpty)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.graphic_eq_rounded,
-                      size: AppIcon.sm,
-                      color: palette.gold,
-                    ),
-                    const SizedBox(width: AppSpace.xxs),
-                    Flexible(
-                      child: Text(
-                        reciters.first.name,
-                        style: textTheme.captionBold.copyWith(
-                          color: palette.gold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+          if (hasAudio && reciters.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xs),
+            Row(
+              children: [
+                Icon(
+                  Icons.graphic_eq_rounded,
+                  size: AppIcon.sm,
+                  color: palette.gold,
                 ),
-            ],
+                const SizedBox(width: AppSpace.xs),
+                Expanded(
+                  child: Text(
+                    reciters.first.name,
+                    style: textTheme.captionBold.copyWith(
+                      color: palette.textMuted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppButton(
+                  label: 'قراءة المتن',
+                  icon: Icons.menu_book_rounded,
+                  variant: AppButtonVariant.primary,
+                  size: AppButtonSize.sm,
+                  fullWidth: false,
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    onOpenReader();
+                  },
+                ),
+                if (hasAudio)
+                  AppButton(
+                    label: reciters.length > 1
+                        ? 'استماع (${reciters.length})'
+                        : 'استماع',
+                    icon: Icons.play_arrow_rounded,
+                    variant: AppButtonVariant.tonal,
+                    size: AppButtonSize.sm,
+                    fullWidth: false,
+                    onPressed: () => _startAudioStream(context),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

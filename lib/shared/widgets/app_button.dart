@@ -14,6 +14,7 @@ class AppButton extends StatefulWidget {
   final IconData? icon;
   final bool isLoading;
   final double? width;
+  final bool fullWidth;
 
   const AppButton({
     super.key,
@@ -24,6 +25,7 @@ class AppButton extends StatefulWidget {
     this.icon,
     this.isLoading = false,
     this.width,
+    this.fullWidth = true,
   });
 
   const AppButton.tonal({
@@ -34,6 +36,7 @@ class AppButton extends StatefulWidget {
     this.icon,
     this.isLoading = false,
     this.width,
+    this.fullWidth = true,
   }) : variant = AppButtonVariant.tonal;
 
   const AppButton.outline({
@@ -44,6 +47,7 @@ class AppButton extends StatefulWidget {
     this.icon,
     this.isLoading = false,
     this.width,
+    this.fullWidth = true,
   }) : variant = AppButtonVariant.outline;
 
   const AppButton.text({
@@ -54,6 +58,7 @@ class AppButton extends StatefulWidget {
     this.icon,
     this.isLoading = false,
     this.width,
+    this.fullWidth = true,
   }) : variant = AppButtonVariant.text;
 
   @override
@@ -114,6 +119,7 @@ class _AppButtonState extends State<AppButton> {
     final visualH = widget.size == AppButtonSize.sm
         ? AppSize.buttonSmallMinHeight
         : AppSize.buttonH;
+    final isIntrinsic = !widget.fullWidth && widget.width == null;
     final visualButton = AnimatedScale(
       scale: _pressed ? 0.98 : 1.0,
       duration: AppMotion.fast,
@@ -136,6 +142,7 @@ class _AppButtonState extends State<AppButton> {
             vertical: AppSpace.sm,
           ),
           child: Center(
+            widthFactor: isIntrinsic ? 1 : null,
             heightFactor: 1,
             child: widget.isLoading
                 ? SizedBox(
@@ -151,8 +158,19 @@ class _AppButtonState extends State<AppButton> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (widget.icon != null) ...[
-                        Icon(widget.icon, size: AppIcon.md, color: fg),
-                        const SizedBox(width: AppSpace.sm),
+                        Icon(
+                          widget.icon,
+                          size: isIntrinsic && widget.size == AppButtonSize.sm
+                              ? AppIcon.sm
+                              : AppIcon.md,
+                          color: fg,
+                        ),
+                        SizedBox(
+                          width:
+                              isIntrinsic && widget.size == AppButtonSize.sm
+                                  ? AppSpace.xs
+                                  : AppSpace.sm,
+                        ),
                       ],
                       Flexible(
                         child: Text(
@@ -184,7 +202,11 @@ class _AppButtonState extends State<AppButton> {
           alignment: Alignment.center,
           fit: StackFit.passthrough,
           children: [
-            Center(child: visualButton),
+            Center(
+              widthFactor: isIntrinsic ? 1 : null,
+              heightFactor: 1,
+              child: visualButton,
+            ),
             Positioned.fill(
               child: Material(
                 color: Colors.transparent,

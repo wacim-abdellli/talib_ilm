@@ -81,7 +81,7 @@ class _IlmSearchBarState extends State<IlmSearchBar> {
     final palette = context.palette;
 
     return Padding(
-      padding: AppSpace.screenPadding,
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.lg),
       child: TextField(
               onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
         controller: widget.controller,

@@ -9,6 +9,7 @@ import '../../data/catalogs/mutun_audio_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/models/shamela_models.dart';
 import '../../data/services/shamela_service.dart';
+import 'ilm_library_filter_sheet.dart';
 import 'shamela_book_card.dart';
 
 class _LibraryDiscipline {
@@ -137,11 +138,18 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
       _audioOnly ||
       _downloadedOnly;
 
-  List<ShamelaBook> get _filteredBooks {
+  List<ShamelaBook> get _filteredBooks =>
+      _filterBooksFor(_selectedLevel, _audioOnly, _downloadedOnly);
+
+  List<ShamelaBook> _filterBooksFor(
+    int level,
+    bool audioOnly,
+    bool downloadedOnly,
+  ) {
     var list = ShamelaService.curatedClassics.toList();
     final active = _activeDiscipline;
 
-    if (_downloadedOnly) {
+    if (downloadedOnly) {
       list = list.where((b) => widget.downloadedMap[b.id] == true).toList();
     }
     if (_selectedSubCategoryId > 0) {
@@ -151,16 +159,21 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
           .where((b) => active.categoryIds.contains(b.categoryId))
           .toList();
     }
-    if (_selectedLevel > 0) {
-      list = list.where((b) => b.level == _selectedLevel).toList();
+    if (level > 0) {
+      list = list.where((b) => b.level == level).toList();
     }
-    if (_audioOnly) {
+    if (audioOnly) {
       list = list.where((b) => MutunAudioCatalog.hasShamelaAudio(b.id)).toList();
-    } else if (!_downloadedOnly) {
+    } else if (!downloadedOnly) {
       list = list.where((b) => b.parentBookId == null).toList();
     }
     return list;
   }
+
+  int get _secondaryFilterCount =>
+      (_selectedLevel > 0 ? 1 : 0) +
+      (_audioOnly ? 1 : 0) +
+      (_downloadedOnly ? 1 : 0);
 
   void _resetFilters() {
     HapticFeedback.selectionClick();
@@ -249,79 +262,13 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
 
               const SizedBox(height: AppSpace.xs),
 
-              // Row 2: Sullam Levels + Audio/Downloaded Toggles
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.lg,
-                ),
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    for (final lvl in _levels)
-                      _buildChip(
-                        context: context,
-                        palette: palette,
-                        label: lvl.label,
-                        isSelected: _selectedLevel == lvl.id,
-                        tonal: true,
-                        dotColor: switch (lvl.id) {
-                          1 => palette.primary,
-                          2 => palette.gold,
-                          3 => palette.error,
-                          _ => null,
-                        },
-                        onTap: () => setState(() => _selectedLevel = lvl.id),
-                      ),
-                    _buildChip(
-                      context: context,
-                      palette: palette,
-                      icon: Icons.graphic_eq_rounded,
-                      label: 'صوتي ($audioCount)',
-                      isSelected: _audioOnly,
-                      tonal: true,
-                      onTap: () => setState(() {
-                        _audioOnly = !_audioOnly;
-                        if (_audioOnly &&
-                            _filteredBooks.isEmpty &&
-                            audioCount > 0) {
-                          _selectedDisciplineKey = 'all';
-                          _selectedSubCategoryId = 0;
-                          _selectedLevel = 0;
-                        }
-                      }),
-                    ),
-                    _buildChip(
-                      context: context,
-                      palette: palette,
-                      icon: Icons.download_done_rounded,
-                      label: 'محمّل ($downloadedCount)',
-                      isSelected: _downloadedOnly,
-                      tonal: true,
-                      onTap: () => setState(() {
-                        _downloadedOnly = !_downloadedOnly;
-                        if (_downloadedOnly &&
-                            _filteredBooks.isEmpty &&
-                            downloadedCount > 0) {
-                          _selectedDisciplineKey = 'all';
-                          _selectedSubCategoryId = 0;
-                          _selectedLevel = 0;
-                        }
-                      }),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppSpace.sm),
-
-              // Calm Context Strip (Count + Optional Quiz Link + Reset)
+              // Row 2: Calm Context Strip (Count + Quick Audio/Filter Sheet + Quiz)
               Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.lg,
                 ),
                 child: Wrap(
-                  spacing: AppSpace.sm,
+                  spacing: AppSpace.xs,
                   runSpacing: AppSpace.xs,
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -335,7 +282,55 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                     Wrap(
                       spacing: AppSpace.xs,
                       runSpacing: AppSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        _buildActionPill(
+                          context: context,
+                          palette: palette,
+                          icon: Icons.graphic_eq_rounded,
+                          label: 'صوتي ($audioCount)',
+                          fgColor: _audioOnly
+                              ? palette.onPrimarySoft
+                              : palette.textMuted,
+                          bgColor: _audioOnly
+                              ? palette.primarySoft
+                              : palette.surfaceMuted,
+                          borderColor: _audioOnly
+                              ? palette.primary
+                              : palette.border.withValues(alpha: 0.45),
+                          onTap: () => setState(() {
+                            _audioOnly = !_audioOnly;
+                            if (_audioOnly &&
+                                _filteredBooks.isEmpty &&
+                                audioCount > 0) {
+                              _selectedDisciplineKey = 'all';
+                              _selectedSubCategoryId = 0;
+                              _selectedLevel = 0;
+                            }
+                          }),
+                        ),
+                        _buildActionPill(
+                          context: context,
+                          palette: palette,
+                          icon: Icons.tune_rounded,
+                          label: _secondaryFilterCount > 0
+                              ? 'تصفية ($_secondaryFilterCount)'
+                              : 'تصفية',
+                          fgColor: (_selectedLevel > 0 || _downloadedOnly)
+                              ? palette.onPrimarySoft
+                              : palette.textMuted,
+                          bgColor: (_selectedLevel > 0 || _downloadedOnly)
+                              ? palette.primarySoft
+                              : palette.surfaceMuted,
+                          borderColor: (_selectedLevel > 0 || _downloadedOnly)
+                              ? palette.primary
+                              : palette.border.withValues(alpha: 0.45),
+                          onTap: () => _openFilterSheet(
+                            context,
+                            audioCount: audioCount,
+                            downloadedCount: downloadedCount,
+                          ),
+                        ),
                         if (_hasActiveFilters)
                           _buildActionPill(
                             context: context,
@@ -364,7 +359,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                 ),
               ),
 
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.sm),
             ],
           ),
         ),
@@ -422,6 +417,32 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     );
   }
 
+  Future<void> _openFilterSheet(
+    BuildContext context, {
+    required int audioCount,
+    required int downloadedCount,
+  }) {
+    return IlmLibraryFilterSheet.show(
+      context,
+      initialLevel: _selectedLevel,
+      initialAudioOnly: _audioOnly,
+      initialDownloadedOnly: _downloadedOnly,
+      levels: _levels,
+      audioCount: audioCount,
+      downloadedCount: downloadedCount,
+      countMatcher: (level, audioOnly, downloadedOnly) =>
+          _filterBooksFor(level, audioOnly, downloadedOnly).length,
+      onApply: (level, audioOnly, downloadedOnly) {
+        setState(() {
+          _selectedLevel = level;
+          _audioOnly = audioOnly;
+          _downloadedOnly = downloadedOnly;
+        });
+      },
+      onReset: _resetFilters,
+    );
+  }
+
   Widget _buildChip({
     required BuildContext context,
     required AppPalette palette,
@@ -429,16 +450,17 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     required bool isSelected,
     required VoidCallback onTap,
     bool tonal = false,
-    Color? dotColor,
     IconData? icon,
   }) {
     final bgColor = isSelected
         ? (tonal ? palette.primarySoft : palette.primary)
-        : (tonal ? palette.surfaceMuted : palette.surfaceRaised);
+        : palette.surfaceMuted;
     final fgColor = isSelected
         ? (tonal ? palette.onPrimarySoft : palette.onPrimary)
         : palette.textMuted;
-    final borderColor = isSelected ? palette.primary : palette.border;
+    final borderColor = isSelected
+        ? palette.primary
+        : palette.border.withValues(alpha: 0.45);
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpace.xs),
@@ -447,49 +469,45 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
         selected: isSelected,
         label: label,
         child: Material(
-          color: bgColor,
-          borderRadius: AppRadius.pillRadius,
+          color: Colors.transparent,
           child: InkWell(
             borderRadius: AppRadius.pillRadius,
             onTap: () {
               HapticFeedback.selectionClick();
               onTap();
             },
-            child: Container(
+            child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: AppSize.tap),
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpace.md,
-                vertical: AppSpace.xs,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.pillRadius,
-                border: Border.all(color: borderColor),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: AppIcon.sm, color: fgColor),
-                    const SizedBox(width: AppSpace.xs),
-                  ] else if (dotColor != null && !isSelected) ...[
-                    Container(
-                      width: AppSpace.sm,
-                      height: AppSpace.sm,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                  ],
-                  Text(
-                    label,
-                    style: (isSelected
-                            ? context.text.captionBold
-                            : context.text.caption)
-                        .copyWith(color: fgColor),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: AppRadius.pillRadius,
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: AppIcon.sm, color: fgColor),
+                        const SizedBox(width: AppSpace.xs),
+                      ],
+                      Text(
+                        label,
+                        style: (isSelected
+                                ? context.text.captionBold
+                                : context.text.caption)
+                            .copyWith(color: fgColor),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -512,34 +530,40 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
       button: true,
       label: label,
       child: Material(
-        color: bgColor,
-        borderRadius: AppRadius.pillRadius,
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: AppRadius.pillRadius,
           onTap: () {
             HapticFeedback.selectionClick();
             onTap();
           },
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSize.tap),
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpace.md,
-              vertical: AppSpace.xs,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.pillRadius,
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: AppIcon.sm, color: fgColor),
-                const SizedBox(width: AppSpace.xs),
-                Text(
-                  label,
-                  style: context.text.captionBold.copyWith(color: fgColor),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpace.md,
+                  vertical: AppSpace.sm,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: AppRadius.pillRadius,
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: AppIcon.sm, color: fgColor),
+                    const SizedBox(width: AppSpace.xs),
+                    Text(
+                      label,
+                      style: context.text.captionBold.copyWith(color: fgColor),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

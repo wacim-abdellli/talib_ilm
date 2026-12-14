@@ -36,7 +36,11 @@ class IlmHeader extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: palette.surface,
-        border: Border(bottom: BorderSide(color: palette.border, width: 1)),
+        border: Border(
+          bottom: BorderSide(
+            color: palette.border.withValues(alpha: 0.4),
+          ),
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -146,7 +150,7 @@ class IlmHeader extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.download_done_rounded,
-                        size: AppIcon.xs,
+                        size: AppIcon.sm,
                         color: palette.primary,
                       ),
                       if (!compact) ...[
@@ -216,7 +220,7 @@ class IlmHeader extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.collections_bookmark_rounded,
-                        size: AppIcon.xs,
+                        size: AppIcon.sm,
                         color: palette.primary,
                       ),
                       const SizedBox(width: AppSpace.xs),

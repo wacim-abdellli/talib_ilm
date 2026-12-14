@@ -70,7 +70,7 @@ class IlmMutunPillarView extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(
                 start: AppSpace.lg,
                 end: AppSpace.lg,
-                bottom: AppSpace.md,
+                bottom: AppSpace.sm,
               ),
               child: StudyResumePill(
                 continueReadingBook: continueReadingBook,
@@ -96,21 +96,22 @@ class IlmMutunPillarView extends StatelessWidget {
                 ),
                 child: Wrap(
                   spacing: AppSpace.sm,
-                  runSpacing: AppSpace.xs,
+                  runSpacing: AppSpace.xxs,
+                  alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         MutunRosetteIcon(
-                          size: AppIcon.md,
+                          size: AppIcon.sm,
                           color: palette.primary,
                         ),
-                        const SizedBox(width: AppSpace.sm),
+                        const SizedBox(width: AppSpace.xs),
                         Flexible(
                           child: Text(
                             'منهاج متون طالب العلم',
-                            style: context.text.titleSmall.copyWith(
+                            style: context.text.bodyBold.copyWith(
                               color: palette.text,
                               fontWeight: FontWeight.bold,
                             ),
@@ -118,26 +119,16 @@ class IlmMutunPillarView extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.sm,
-                        vertical: AppSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.primarySoft,
-                        borderRadius: AppRadius.pillRadius,
-                      ),
-                      child: Text(
-                        '${sortedLevels.length} مستويات • ${allBooks.length} متناً',
-                        style: context.text.captionBold.copyWith(
-                          color: palette.onPrimarySoft,
-                        ),
+                    Text(
+                      '${sortedLevels.length} مستويات · ${allBooks.length} متناً',
+                      style: context.text.captionBold.copyWith(
+                        color: palette.textSubtle,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.xs),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsetsDirectional.symmetric(
@@ -166,7 +157,7 @@ class IlmMutunPillarView extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.sm),
             ],
           ),
         ),
@@ -184,7 +175,7 @@ class IlmMutunPillarView extends StatelessWidget {
               sliver: SliverList.separated(
                 itemCount: lvl.books.length,
                 separatorBuilder: (_, index) =>
-                    const SizedBox(height: AppSpace.md),
+                    const SizedBox(height: AppSpace.sm),
                 itemBuilder: (context, index) {
                   final book = lvl.books[index];
                   return StaggeredEntrance(
@@ -194,6 +185,7 @@ class IlmMutunPillarView extends StatelessWidget {
                       book: book,
                       progress: progressById[book.id],
                       isFavoriteOverride: favoriteBookIds.contains(book.id),
+                      showLevelBadge: false,
                       onOpenReader: () => onNavigateToBook(book),
                       onToggleFavorite: () => onToggleFavorite(book.id),
                     ),
@@ -301,43 +293,45 @@ class IlmMutunPillarView extends StatelessWidget {
         end: AppSpace.lg,
         bottom: AppSpace.sm,
       ),
-      child: Wrap(
-        spacing: AppSpace.sm,
-        runSpacing: AppSpace.xxs,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpace.sm,
-              vertical: AppSpace.xxs,
-            ),
-            decoration: BoxDecoration(
-              color: levelColors.bg,
-              borderRadius: AppRadius.pillRadius,
-              border: Border.all(color: levelColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                MutunRosetteIcon(
-                  size: AppIcon.xs,
-                  color: levelColors.fg,
-                ),
-                const SizedBox(width: AppSpace.xs),
-                Text(
+          Row(
+            children: [
+              MutunRosetteIcon(
+                size: AppIcon.sm,
+                color: levelColors.fg,
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: Text(
                   lvl.title,
-                  style: context.text.captionBold.copyWith(
-                    color: levelColors.fg,
+                  style: context.text.bodyBold.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ],
-            ),
+              ),
+              Text(
+                '${lvl.books.length} متون',
+                style: context.text.captionBold.copyWith(
+                  color: palette.textSubtle,
+                ),
+              ),
+            ],
           ),
-          if (lvl.description.isNotEmpty)
+          if (lvl.description.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xxs),
             Text(
               lvl.description,
-              style: context.text.caption.copyWith(color: palette.textMuted),
+              style: context.text.caption.copyWith(
+                color: palette.textMuted,
+                height: 1.35,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
+          ],
         ],
       ),
     );
@@ -354,13 +348,13 @@ class IlmMutunPillarView extends StatelessWidget {
     final levelColors = levelKey != null ? palette.mutunLevel(levelKey) : null;
     final bgColor = isSelected
         ? (levelColors?.bg ?? palette.primarySoft)
-        : palette.surfaceRaised;
+        : palette.surfaceMuted;
     final fgColor = isSelected
         ? (levelColors?.fg ?? palette.onPrimarySoft)
         : palette.textMuted;
     final borderColor = isSelected
         ? (levelColors?.border ?? palette.primary)
-        : palette.border;
+        : palette.border.withValues(alpha: 0.45);
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpace.xs),
@@ -369,46 +363,52 @@ class IlmMutunPillarView extends StatelessWidget {
         selected: isSelected,
         label: label,
         child: Material(
-          color: bgColor,
-          borderRadius: AppRadius.pillRadius,
+          color: Colors.transparent,
           child: InkWell(
             borderRadius: AppRadius.pillRadius,
             onTap: () {
               HapticFeedback.selectionClick();
               onTap();
             },
-            child: Container(
+            child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: AppSize.tap),
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpace.md,
-                vertical: AppSpace.xs,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.pillRadius,
-                border: Border.all(color: borderColor),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (levelColors != null && !isSelected) ...[
-                    Container(
-                      width: AppSpace.sm,
-                      height: AppSpace.sm,
-                      decoration: BoxDecoration(
-                        color: levelColors.fg,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                  ],
-                  Text(
-                    label,
-                    style: (isSelected
-                            ? context.text.captionHeavy
-                            : context.text.captionBold)
-                        .copyWith(color: fgColor),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: AppRadius.pillRadius,
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (levelColors != null && !isSelected) ...[
+                        Container(
+                          width: AppSpace.sm,
+                          height: AppSpace.sm,
+                          decoration: BoxDecoration(
+                            color: levelColors.fg,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.xs),
+                      ],
+                      Text(
+                        label,
+                        style: (isSelected
+                                ? context.text.captionHeavy
+                                : context.text.captionBold)
+                            .copyWith(color: fgColor),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
