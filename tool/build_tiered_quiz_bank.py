@@ -1,0 +1,323 @@
+# -*- coding: utf-8 -*-
+"""
+Generates tiered Ahl al-Sunnah Dart catalogs and merges updated fans into
+assets/data/quiz_questions_dump.json.
+
+Usage:
+  python tool/build_tiered_quiz_bank.py --pillar 1
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tool.quiz_banks.common import materialize_fan_bank  # noqa: E402
+from tool.quiz_banks import (  # noqa: E402
+    bank_aqidah,
+    bank_fiqh,
+    bank_hadith,
+    bank_usul,
+)
+
+DUMP_PATH = ROOT / 'assets' / 'data' / 'quiz_questions_dump.json'
+
+
+def dart_str(value: str) -> str:
+    escaped = (
+        value.replace('\\', '\\\\')
+        .replace("'", "\\'")
+        .replace('$', '\\$')
+        .replace('\r', ' ')
+        .replace('\n', ' ')
+    )
+    return f"'{escaped}'"
+
+
+PILLAR_1_SPECS = [
+    {
+        'fan_id': 'aqidah',
+        'dart_prefix': 'aq',
+        'class_name': 'QuizAqidahCatalog',
+        'field_name': 'aqidahFan',
+        'doc': 'Authentic quiz questions and educational lessons for Aqidah and Tawheed.',
+        'title': 'العقيدة والتوحيد',
+        'subtitle': 'أركان الإيمان، أقسام التوحيد، الأسماء والصفات، ومنهج السلف',
+        'icon': 'Icons.shield_outlined',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_aqidah_catalog.dart',
+        'dart_items': bank_aqidah.AQIDAH_DART,
+        'dump_items': bank_aqidah.AQIDAH_DUMP,
+        'levels': [
+            {
+                'id': 'aqidah_l1',
+                'num': 1,
+                'title': 'المستوى الأول: أصول التوحيد والإيمان',
+                'desc': 'أقسام التوحيد الثلاثة، شروط الشهادتين، وأركان الإيمان الستة',
+                'tier': 1,
+            },
+            {
+                'id': 'aqidah_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: توحيد الأسماء والصفات وقواعدها',
+                'desc': 'منهج السلف الصالح في الإثبات بلا تمثيل والتنزيه بلا تعطيل',
+                'tier': 2,
+            },
+            {
+                'id': 'aqidah_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: مسائل القدر واليوم الآخر',
+                'desc': 'مراتب القدر الأربع، أشراط الساعة، والحساب والميزان والجنة والنار',
+                'tier': 3,
+            },
+        ],
+    },
+    {
+        'fan_id': 'fiqh',
+        'dart_prefix': 'fq',
+        'class_name': 'QuizFiqhCatalog',
+        'field_name': 'fiqhFan',
+        'doc': 'Authentic quiz questions and educational lessons for Islamic Fiqh and Jurisprudence.',
+        'title': 'الفقه الإسلامي وأصوله',
+        'subtitle': 'أحكام الطهارة، الصلاة، الزكاة، الصيام، المعاملات، والقواعد الكبرى',
+        'icon': 'Icons.balance_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_fiqh_catalog.dart',
+        'dart_items': bank_fiqh.FIQH_DART,
+        'dump_items': bank_fiqh.FIQH_DUMP,
+        'levels': [
+            {
+                'id': 'fiqh_l1',
+                'num': 1,
+                'title': 'المستوى الأول: فقه الطهارة والوضوء والغسل',
+                'desc': 'أحكام المياه، سنن الفطرة، صفة الوضوء، ونواقض الطهارة وموجبات الغسل',
+                'tier': 1,
+            },
+            {
+                'id': 'fiqh_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: فقه الصلاة وأركانها وشروطها',
+                'desc': 'شروط الصلاة، أركانها، واجباتها، وسننها وآداب الخشوع فيها',
+                'tier': 2,
+            },
+            {
+                'id': 'fiqh_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: سجود السهو وصلاة الجماعة وأهل الأعذار',
+                'desc': 'أحكام سجود السهو، صلاة الجماعة، القصر والجمع، وصلاة الخوف والمريض',
+                'tier': 2,
+            },
+        ],
+    },
+    {
+        'fan_id': 'usul',
+        'dart_prefix': 'us',
+        'class_name': 'QuizUsulCatalog',
+        'field_name': 'usulFan',
+        'doc': 'Authentic quiz questions and educational lessons for Usul al-Fiqh and Maxims.',
+        'title': 'أصول الفقه والقواعد الفقهية',
+        'subtitle': 'قواعد الاستنباط، دلالات الألفاظ، الأدلة الشرعية ومقاصد الشريعة',
+        'icon': 'Icons.account_tree_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_usul_catalog.dart',
+        'dart_items': bank_usul.USUL_DART,
+        'dump_items': bank_usul.USUL_DUMP,
+        'levels': [
+            {
+                'id': 'usul_l1',
+                'num': 1,
+                'title': 'المستوى الأول: مبادئ الأصول والأحكام التكليفية والوضعية',
+                'desc': 'تعريف أصول الفقه، الواجب والمندوب والمحظور والمكروه والمباح والسبب والشرط والمانع',
+                'tier': 1,
+            },
+            {
+                'id': 'usul_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: الأدلة الشرعية المتفق عليها',
+                'desc': 'الكتاب العزيز، السنة النبوية، الإجماع القطعي والظني، والقياس وأركانه',
+                'tier': 2,
+            },
+            {
+                'id': 'usul_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: الأدلة الشرعية المختلف فيها',
+                'desc': 'الاستصحاب، المصالح المرسلة، الاستحسان، سد الذرائع، وعمل أهل المدينة',
+                'tier': 3,
+            },
+        ],
+    },
+    {
+        'fan_id': 'hadith',
+        'dart_prefix': 'hd',
+        'class_name': 'QuizHadithCatalog',
+        'field_name': 'hadithFan',
+        'doc': 'Authentic quiz questions and educational lessons for Hadith and Mustalah.',
+        'title': 'الحديث الشريف وعلومه',
+        'subtitle': 'الأربعين النووية، مصطلح الحديث، رجال الأسانيد، وكتب الصحاح والسنن',
+        'icon': 'Icons.format_quote_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_hadith_catalog.dart',
+        'dart_items': bank_hadith.HADITH_DART,
+        'dump_items': bank_hadith.HADITH_DUMP,
+        'levels': [
+            {
+                'id': 'hadith_l1',
+                'num': 1,
+                'title': 'المستوى الأول: جوامع الكلم والأربعون النووية',
+                'desc': 'الأحاديث الكبرى التي عليها مدار الإسلام وقواعد الأحكام والأخلاق',
+                'tier': 1,
+            },
+            {
+                'id': 'hadith_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: مصطلح الحديث وأقسام الأخبار',
+                'desc': 'الصحيح لذاته ولغيره، الحسن، الضعيف، المتواتر، والآحاد وأقسام السند',
+                'tier': 2,
+            },
+            {
+                'id': 'hadith_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: أئمة الحديث وأصحاب الكتب الستة',
+                'desc': 'الإمام البخاري، مسلم، أبو داود، الترمذي، النسائي، وابن ماجه وتراجمهم ومصنفاتهم',
+                'tier': 3,
+            },
+        ],
+    },
+]
+
+
+def render_dart_catalog(spec: dict, dart_records: list[dict]) -> str:
+    by_level = {}
+    for rec in dart_records:
+        by_level.setdefault(rec['levelId'], []).append(rec)
+
+    lines = [
+        "import 'package:flutter/material.dart';",
+        '',
+        "import '../models/islamic_quiz_models.dart';",
+        '',
+        f"/// {spec['doc']}",
+        f"class {spec['class_name']} {{",
+        f"  {spec['class_name']}._();",
+        '',
+        f"  static const FanQuiz {spec['field_name']} = FanQuiz(",
+        f"    id: {dart_str(spec['fan_id'])},",
+        f"    title: {dart_str(spec['title'])},",
+        f"    subtitle: {dart_str(spec['subtitle'])},",
+        f"    icon: {spec['icon']},",
+        '    levels: [',
+    ]
+
+    for lvl in spec['levels']:
+        lines.extend([
+            '      QuizLevel(',
+            f"        id: {dart_str(lvl['id'])},",
+            f"        levelNumber: {lvl['num']},",
+            f"        title: {dart_str(lvl['title'])},",
+            f"        description: {dart_str(lvl['desc'])},",
+            '        passingPercentage: 70,',
+            f"        difficultyTier: {lvl['tier']},",
+            '        questions: [',
+        ])
+        for q in by_level[lvl['id']]:
+            lines.extend([
+                '          QuizQuestion(',
+                f"            id: {dart_str(q['id'])},",
+                f"            levelId: {dart_str(q['levelId'])},",
+                f"            fanId: {dart_str(q['fanId'])},",
+                f"            question: {dart_str(q['question'])},",
+                '            options: [',
+                *(f"              {dart_str(opt)}," for opt in q['options']),
+                '            ],',
+                f"            correctIndex: {q['correctIndex']},",
+                f"            lesson: {dart_str(q['lesson'])},",
+                f"            evidence: {dart_str(q['evidence'])},",
+                f"            reference: {dart_str(q['reference'])},",
+                f"            difficulty: {q['difficulty']},",
+                f"            cognitiveType: {dart_str(q['cognitiveType'])},",
+                '          ),',
+            ])
+        lines.extend([
+            '        ],',
+            '      ),',
+        ])
+
+    lines.extend([
+        '    ],',
+        '  );',
+        '}',
+        '',
+    ])
+    return '\n'.join(lines)
+
+
+def build_specs(specs: list[dict]) -> None:
+    replaced_fans = {s['fan_id'] for s in specs}
+    new_dump_by_fan: dict[str, list[dict]] = {}
+
+    for spec in specs:
+        dart_records, dump_records = materialize_fan_bank(
+            spec['fan_id'],
+            spec['dart_prefix'],
+            spec['dart_items'],
+            spec['dump_items'],
+        )
+        dart_source = render_dart_catalog(spec, dart_records)
+        spec['out_dart'].write_text(dart_source, encoding='utf-8')
+        new_dump_by_fan[spec['fan_id']] = dump_records
+        print(
+            f"[OK] {spec['fan_id']}: wrote {len(dart_records)} Dart -> {spec['out_dart'].name}, "
+            f"{len(dump_records)} Dump items."
+        )
+
+    existing_payload = json.loads(DUMP_PATH.read_text(encoding='utf-8'))
+    preserved = [
+        q for q in existing_payload.get('questions', [])
+        if q.get('fanId') not in replaced_fans
+    ]
+    # Preserve clean fan grouping ordering in dump
+    fan_order = [
+        'quran', 'prophets_names', 'sahaba', 'seerah',
+        'aqidah', 'fiqh', 'hadith', 'usul', 'tajweed', 'adab', 'arabic',
+    ]
+    by_fan: dict[str, list[dict]] = {f: [] for f in fan_order}
+    for q in preserved:
+        by_fan.setdefault(q['fanId'], []).append(q)
+    for fan_id, lst in new_dump_by_fan.items():
+        by_fan[fan_id] = lst
+
+    merged_questions: list[dict] = []
+    for fan_id in fan_order:
+        merged_questions.extend(by_fan.get(fan_id, []))
+    for fan_id, lst in by_fan.items():
+        if fan_id not in fan_order:
+            merged_questions.extend(lst)
+
+    updated_payload = {
+        'version': '2.2.0',
+        'description': existing_payload.get(
+            'description',
+            'بنك أسئلة الاختبارات الميسرة لطالب العلم وفق منهج أهل السنة والجماعة',
+        ),
+        'questions': merged_questions,
+    }
+    DUMP_PATH.write_text(
+        json.dumps(updated_payload, ensure_ascii=False, indent=2) + '\n',
+        encoding='utf-8',
+    )
+    print(f"[OK] Updated {DUMP_PATH.name}: total dump questions = {len(merged_questions)}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description='Generate tiered Ahl al-Sunnah quiz banks.')
+    parser.add_argument('--pillar', type=int, choices=[1], required=True)
+    args = parser.parse_args()
+
+    if args.pillar == 1:
+        build_specs(PILLAR_1_SPECS)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -339,9 +339,11 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                 children: [
                   Icon(Icons.star_rounded, color: palette.gold, size: AppIcon.sm),
                   const SizedBox(width: AppSpace.xxs),
-                  Text(
-                    '$totalEarnedStars من $maxStars نجوم الإتقان',
-                    style: textTheme.captionBold.copyWith(color: palette.gold),
+                  Flexible(
+                    child: Text(
+                      '$totalEarnedStars من $maxStars نجوم الإتقان',
+                      style: textTheme.captionBold.copyWith(color: palette.gold),
+                    ),
                   ),
                 ],
               ),
@@ -511,9 +513,11 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
             size: AppIcon.sm,
           ),
           const SizedBox(width: AppSpace.xs),
-          Text(
-            stage,
-            style: textTheme.captionBold.copyWith(color: palette.gold),
+          Flexible(
+            child: Text(
+              stage,
+              style: textTheme.captionBold.copyWith(color: palette.gold),
+            ),
           ),
         ],
       ),
