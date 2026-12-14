@@ -288,23 +288,28 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             onTap: selectTab,
             items: const [
               NavBarItem(
-                icon: Icons.home_rounded,
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
                 label: AppStrings.navHome,
               ),
               NavBarItem(
-                icon: Icons.access_time_rounded,
+                icon: Icons.mosque_outlined,
+                activeIcon: Icons.mosque_rounded,
                 label: AppStrings.navPrayer,
               ),
               NavBarItem(
-                icon: Icons.auto_stories_rounded,
+                icon: Icons.auto_stories_outlined,
+                activeIcon: Icons.auto_stories_rounded,
                 label: 'العلم',
               ),
               NavBarItem(
-                icon: Icons.spa_rounded,
+                icon: Icons.spa_outlined,
+                activeIcon: Icons.spa_rounded,
                 label: 'الأذكار',
               ),
               NavBarItem(
-                icon: Icons.dashboard_rounded,
+                icon: Icons.grid_view_outlined,
+                activeIcon: Icons.grid_view_rounded,
                 label: 'المزيد',
               ),
             ],

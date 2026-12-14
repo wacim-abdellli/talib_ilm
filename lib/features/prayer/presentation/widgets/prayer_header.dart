@@ -50,12 +50,12 @@ class PrayerHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpace.xs),
-                AppHeaderCircleAction(
+                AppHeaderIconAction(
                   icon: Icons.explore_outlined,
                   tooltip: 'بوصلة القبلة',
                   onPressed: onOpenQibla,
                 ),
-                AppHeaderCircleAction(
+                AppHeaderIconAction(
                   icon: Icons.tune_rounded,
                   tooltip: 'إعدادات الصلاة والتنبيهات',
                   onPressed: onOpenPrayerSettings ?? onOpenLocationSettings,

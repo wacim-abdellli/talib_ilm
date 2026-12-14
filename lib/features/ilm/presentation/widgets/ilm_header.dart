@@ -54,7 +54,7 @@ class IlmHeader extends StatelessWidget {
           ),
           if (onDownloadsTap != null) ...[
             const SizedBox(width: AppSpace.xs),
-            AppHeaderCircleAction(
+            AppHeaderIconAction(
               icon: Icons.download_done_rounded,
               tooltip: 'الكتب والمتون المحفوظة بدون إنترنت',
               iconColor: palette.primary,

@@ -15,6 +15,7 @@ import 'package:talib_ilm/features/more/presentation/widgets/more_page_header.da
 import 'package:talib_ilm/features/prayer/presentation/widgets/prayer_header.dart';
 import 'package:talib_ilm/shared/widgets/app_button.dart';
 import 'package:talib_ilm/shared/widgets/app_page_header.dart';
+import 'package:talib_ilm/shared/widgets/nav_bar.dart';
 
 Widget _wrapTestApp(
   Widget child, {
@@ -215,6 +216,86 @@ void main() {
           }
         }
       }
+    });
+
+    testWidgets(
+        'HomeHeader removes Search button and keeps single borderless Favorites action >= 48dp; NavBar toggles dual-state icons cleanly',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      int selectedIndex = 1;
+      await tester.pumpWidget(
+        _wrapTestApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: HomeHeader(
+                    city: 'مكة المكرمة',
+                    greeting: 'طاب يومك بذكر الله',
+                    currentDate: DateTime(2026, 12, 14),
+                  ),
+                ),
+                bottomNavigationBar: NavBar(
+                  currentIndex: selectedIndex,
+                  onTap: (idx) => setState(() => selectedIndex = idx),
+                  items: const [
+                    NavBarItem(
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: 'الرئيسية',
+                    ),
+                    NavBarItem(
+                      icon: Icons.mosque_outlined,
+                      activeIcon: Icons.mosque_rounded,
+                      label: 'الصلاة',
+                    ),
+                    NavBarItem(
+                      icon: Icons.auto_stories_outlined,
+                      activeIcon: Icons.auto_stories_rounded,
+                      label: 'العلم',
+                    ),
+                    NavBarItem(
+                      icon: Icons.spa_outlined,
+                      activeIcon: Icons.spa_rounded,
+                      label: 'الأذكار',
+                    ),
+                    NavBarItem(
+                      icon: Icons.grid_view_outlined,
+                      activeIcon: Icons.grid_view_rounded,
+                      label: 'المزيد',
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          wrapInScaffold: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // HomeHeader must not contain Search icon and keeps >= 48dp bookmark action
+      expect(find.byIcon(Icons.search_rounded), findsNothing);
+      expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
+      final bookmarkBox = tester.getSize(find.byType(AppHeaderIconAction));
+      expect(bookmarkBox.width, greaterThanOrEqualTo(48));
+      expect(bookmarkBox.height, greaterThanOrEqualTo(48));
+
+      // Active Prayer tab shows filled mosque icon; inactive Home shows outlined icon
+      expect(find.byIcon(Icons.mosque_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.mosque_outlined), findsNothing);
+      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.home_rounded), findsNothing);
+
+      // Switching to Ilm updates activeIcon cleanly
+      await tester.tap(find.text('العلم'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.auto_stories_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.mosque_outlined), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

@@ -16,7 +16,6 @@ class HomeHeader extends StatelessWidget {
   final String greeting;
   final String? greetingSubtitle;
   final VoidCallback? onLocationTap;
-  final VoidCallback? onSearchTap;
   final VoidCallback? onFavoritesTap;
   final VoidCallback? onQiblaTap;
   final VoidCallback? onEmblemTap;
@@ -30,7 +29,6 @@ class HomeHeader extends StatelessWidget {
     required this.greeting,
     this.greetingSubtitle,
     this.onLocationTap,
-    this.onSearchTap,
     this.onFavoritesTap,
     this.onQiblaTap,
     this.onEmblemTap,
@@ -212,12 +210,7 @@ class HomeHeader extends StatelessWidget {
             ),
             const SizedBox(width: AppSpace.xs),
 
-            AppHeaderCircleAction(
-              icon: Icons.search_rounded,
-              tooltip: 'البحث في المتون والكتب',
-              onPressed: onSearchTap ?? () => AppShell.switchToTab(context, 2),
-            ),
-            AppHeaderCircleAction(
+            AppHeaderIconAction(
               icon: Icons.bookmark_border_rounded,
               tooltip: 'المفضلة والمحفوظات',
               onPressed: onFavoritesTap ?? () {

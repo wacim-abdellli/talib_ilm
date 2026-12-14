@@ -345,7 +345,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         greetingSubtitle: HomeHeroGreetingHelper.getGreetingSubtitle(_effectiveNow),
                         currentDate: widget.currentTime,
                         onLocationTap: () => _openLocationSettings(context),
-                        onSearchTap: () => _openIlm(context),
                       ),
                     ),
                   ),

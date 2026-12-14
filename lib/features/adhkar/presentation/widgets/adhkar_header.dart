@@ -249,18 +249,19 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                   ),
                   const SizedBox(width: AppSpace.xs),
                   if (widget.onNotifications != null)
-                    AppHeaderCircleAction(
+                    AppHeaderIconAction(
                       icon: Icons.notifications_active_outlined,
                       tooltip: 'تنبيهات الأذكار',
                       iconColor: palette.gold,
                       onPressed: widget.onNotifications!,
                     ),
                   if (widget.showSearchButton)
-                    AppHeaderCircleAction(
+                    AppHeaderIconAction(
                       icon: Icons.search_rounded,
                       tooltip: 'بحث في الأذكار',
                       onPressed: () => setState(() => _isSearching = true),
                     ),
+                  const SizedBox(width: AppSpace.xxs),
                   AppHeaderPillChip(
                     icon: Icons.local_fire_department_rounded,
                     label: '${widget.streak}',

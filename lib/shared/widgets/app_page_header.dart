@@ -91,14 +91,14 @@ class AppHeaderBadge extends StatelessWidget {
   }
 }
 
-/// Unified circular action button (<= 48dp accessible hit area) used in page headers.
-class AppHeaderCircleAction extends StatelessWidget {
+/// Clean borderless header icon button (>= 48dp touch area, no white circle border).
+class AppHeaderIconAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
   final Color? iconColor;
 
-  const AppHeaderCircleAction({
+  const AppHeaderIconAction({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -115,38 +115,26 @@ class AppHeaderCircleAction extends StatelessWidget {
       label: tooltip,
       child: Tooltip(
         message: tooltip,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              onPressed();
-            },
-            customBorder: const CircleBorder(),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: AppSize.tap,
-                minHeight: AppSize.tap,
-              ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: AppSize.tap,
+            minHeight: AppSize.tap,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkResponse(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                onPressed();
+              },
+              radius: AppSpace.xxl,
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
-                child: Container(
-                  width: AppSize.buttonSmallMinHeight,
-                  height: AppSize.buttonSmallMinHeight,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceRaised,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: palette.border),
-                    boxShadow: palette.shadow,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      icon,
-                      size: AppIcon.md,
-                      color: iconColor ?? palette.text,
-                    ),
-                  ),
+                child: Icon(
+                  icon,
+                  size: AppIcon.lg,
+                  color: iconColor ?? palette.textMuted,
                 ),
               ),
             ),

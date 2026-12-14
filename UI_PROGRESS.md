@@ -1,3 +1,19 @@
+## Stage R99 — Clean Borderless Header Icons, Streamlined Home Header & Menu Bar Icon Upgrade (14 December 2026)
+- **Branch**: `ui/r99-clean-header-icons-and-navbar` (merged fast-forward to `main`) · **Tag**: `ui-r99-done` · **Files changed**: `16` (`9` Dart files, `6` updated header golden PNGs, `UI_PROGRESS.md`)
+- **Improvements Implemented**:
+  1. **Removed Redundant Search & White Circle Frames Across Headers ([app_page_header.dart](file:///d:/Projects/talib_ilm-main/lib/shared/widgets/app_page_header.dart), [home_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/home/presentation/widgets/home_header.dart), [home_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/home/presentation/home_page.dart), [prayer_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_header.dart), [ilm_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/ilm_header.dart), [adhkar_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_header.dart))**:
+     - Replaced `AppHeaderCircleAction`'s white bordered circular stamp with clean, borderless `AppHeaderIconAction` (`48×48dp` `InkResponse` ripple area with `AppIcon.lg` crisp icon glyph) across Home, Prayer, Ilm, and Adhkar so only leading squircle badges and key status pills retain containers.
+     - Removed the redundant Search button from `HomeHeader` (and `onSearchTap` from `HomePage`), keeping the Favorites/Bookmarks button as Home's single header action.
+  2. **Upgraded Bottom Menu Bar (`NavBar`) Icons ([nav_bar.dart](file:///d:/Projects/talib_ilm-main/lib/shared/widgets/nav_bar.dart), [app_shell.dart](file:///d:/Projects/talib_ilm-main/lib/shared/navigation/app_shell.dart))**:
+     - Added optional `activeIcon` to `NavBarItem` so tabs transition crisply between outlined inactive icons and filled rounded active icons.
+     - Updated `AppShell` navigation items: Home (`home_outlined` / `home_rounded`), Prayer (`mosque_outlined` / `mosque_rounded` replacing generic clock `access_time_rounded`), Ilm (`auto_stories_outlined` / `auto_stories_rounded`), Adhkar (`spa_outlined` / `spa_rounded`), and More (`grid_view_outlined` / `grid_view_rounded` replacing heavy `dashboard_rounded`).
+- **Verification & Visual Review ([r98_unified_headers_and_maktaba_count_test.dart](file:///d:/Projects/talib_ilm-main/test/r98_unified_headers_and_maktaba_count_test.dart))**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 5.7s)`.
+  - Targeted suites (`12` files including NavBar dual-state icon tests, HomeHeader search removal, iPhone/Android dimensions, transitions, Maktaba counts, and 5-header matrix): `74` passed, `0` failed.
+  - Updated & inspected header goldens (`home_header_light_1_0.png`, `home_header_dark_1_5.png`, `prayer_header_light_1_0.png`, `prayer_header_dark_1_5.png`, `adhkar_header_light_1_0.png`, `adhkar_header_dark_1_5.png`): `5` passed, `0` failed.
+- **Open issues / skips**: APK build remains omitted per user's prior `"dont build apk , continue"` instruction; unrelated test suites were not run.
+
 ## Stage R98 — Maktaba Book Count Clarity & Unified 5-Tab Headers (14 December 2026)
 - **Branch**: `ui/r98-unified-headers-and-book-counts` (merged fast-forward to `main`) · **Tag**: `ui-r98-done` · **Files changed**: `18` (`11` Dart files, `6` updated header golden PNGs, `UI_PROGRESS.md`)
 - **Audit & Improvements**:

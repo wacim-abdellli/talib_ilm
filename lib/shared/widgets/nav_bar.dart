@@ -4,9 +4,14 @@ import '../../app/theme/app_palette.dart';
 
 class NavBarItem {
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
 
-  const NavBarItem({required this.icon, required this.label});
+  const NavBarItem({
+    required this.icon,
+    this.activeIcon,
+    required this.label,
+  });
 }
 
 class NavBar extends StatelessWidget {
@@ -164,7 +169,7 @@ class _NavBarItemWidgetState extends State<_NavBarItemWidget>
                     child: ScaleTransition(
                       scale: _scaleAnimation,
                       child: Icon(
-                        item.icon,
+                        isSelected ? (item.activeIcon ?? item.icon) : item.icon,
                         size: AppIcon.lg,
                         color: isSelected
                             ? palette.primary
