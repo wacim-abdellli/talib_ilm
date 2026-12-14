@@ -382,7 +382,7 @@ void main() {
       expect(find.textContaining('أتممت ورد اليوم'), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'تابع القراءة'), findsOneWidget);
 
-      // Verify 2.0x text scale on KhatmahPage renders with zero overflow
+      // Also verify 2.0x text scale on KhatmahPage completes with zero overflow
       await tester.pumpWidget(
         wrapApp(
           KhatmahPage(
@@ -394,6 +394,84 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+    });
+
+    test('Khatma syncs stopping page (5 -> 6 -> 7) and resumes from exact page user stopped on', () async {
+      final created = await KhatmahPlanService.createPlan(
+        title: 'ختمة المتابعة',
+        startPage: 1,
+        pagesPerDay: 5,
+      );
+
+      // Session 1: opened via Khatma at page 5 (after quick jump) and turned 5 -> 6 -> 7 quickly (< 15s)
+      var now = DateTime(2026, 12, 15, 0, 10);
+      final tracker1 = MushafSessionTracker(
+        initialPage: 5,
+        isAppResumed: true,
+        khatmahPlanId: created.id,
+        clock: () => now,
+      );
+      tracker1.onPageChanged(6);
+      now = now.add(const Duration(seconds: 6));
+      tracker1.onPageChanged(7);
+      now = now.add(const Duration(seconds: 4));
+      await tracker1.dispose(currentSurah: 2);
+
+      var plans = await KhatmahPlanService.getPlans();
+      expect(plans.single.currentPage, equals(7));
+      expect(plans.single.nextPage, equals(7));
+      expect(plans.single.completedPageNumbers, containsAll([5, 6]));
+
+      // Unrelated lookup jump far away (Surah Al-Kahf p.293, NOT opened from Khatma)
+      // must NOT overwrite Khatma's saved stop page 7!
+      final unrelatedTracker = MushafSessionTracker(
+        initialPage: 293,
+        isAppResumed: true,
+        clock: () => now,
+      );
+      await unrelatedTracker.dispose(currentSurah: 18);
+
+      plans = await KhatmahPlanService.getPlans();
+      expect(plans.single.nextPage, equals(7));
+
+      // Session 2: user stays > 15s on page 7 then exits still on page 7;
+      // Khatma must STILL resume at page 7 ("start from the last time I stopped in")!
+      final tracker2 = MushafSessionTracker(
+        initialPage: 7,
+        isAppResumed: true,
+        khatmahPlanId: created.id,
+        clock: () => now,
+      );
+      now = now.add(const Duration(seconds: 20));
+      await tracker2.dispose(currentSurah: 2);
+
+      plans = await KhatmahPlanService.getPlans();
+      expect(plans.single.nextPage, equals(7));
+
+      // Session 3: general Mushaf session opening at page 7 (no khatmahPlanId) and advancing 7 -> 8 -> 9
+      final tracker3 = MushafSessionTracker(
+        initialPage: 7,
+        isAppResumed: true,
+        clock: () => now,
+      );
+      tracker3.onPageChanged(8);
+      tracker3.onPageChanged(9);
+      await tracker3.dispose(currentSurah: 2);
+
+      plans = await KhatmahPlanService.getPlans();
+      expect(plans.single.currentPage, equals(9));
+      expect(plans.single.nextPage, equals(9));
+      expect(plans.single.completedPageNumbers, containsAll([5, 6, 7, 8]));
+
+      // Verify JSON serialization round-trip preserves currentPage & handles legacy JSON
+      final jsonRoundTrip = KhatmahPlan.fromJson(plans.single.toJson());
+      expect(jsonRoundTrip.currentPage, equals(9));
+      expect(jsonRoundTrip.nextPage, equals(9));
+
+      final legacyJson = Map<String, dynamic>.from(plans.single.toJson())
+        ..remove('currentPage');
+      final legacyPlan = KhatmahPlan.fromJson(legacyJson);
+      expect(legacyPlan.currentPage, isNull);
     });
   });
 }

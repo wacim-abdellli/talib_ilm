@@ -21,11 +21,13 @@ import 'widgets/khatmah_record_pages_sheet.dart';
 class KhatmahPage extends StatefulWidget {
   final int suggestedStartPage;
   final Future<void> Function(int page) onOpenPage;
+  final Future<void> Function(int page, String? planId)? onOpenKhatmahPage;
 
   const KhatmahPage({
     super.key,
     required this.suggestedStartPage,
     required this.onOpenPage,
+    this.onOpenKhatmahPage,
   });
 
   @override
@@ -211,7 +213,11 @@ class _KhatmahPageState extends State<KhatmahPage> {
   }
 
   Future<void> _startReading(KhatmahPlan plan) async {
-    await widget.onOpenPage(plan.nextPage);
+    if (widget.onOpenKhatmahPage != null) {
+      await widget.onOpenKhatmahPage!(plan.nextPage, plan.id);
+    } else {
+      await widget.onOpenPage(plan.nextPage);
+    }
     await _loadPlans();
   }
 

@@ -4,12 +4,14 @@ import '../../../../app/theme/app_policy.dart';
 import 'khatmah_plan_service.dart';
 import 'reading_stats_service.dart';
 
-/// Tracks active foreground Quran reading duration and per-page Khatmah dwell
-/// while pausing immediately when backgrounded or covered by modal sheets.
+/// Tracks active foreground Quran reading duration and syncs the exact Mushaf
+/// stopping page + per-page Khatmah dwell while pausing when backgrounded.
 class MushafSessionTracker {
   final ReadingStatsService _statsService;
   final DateTime Function() _clock;
+  final String? _khatmahPlanId;
 
+  final List<int> _visitedPages;
   int _trackedPage;
   Duration _trackedPageForegroundTime = Duration.zero;
   DateTime? _pageForegroundStartedAt;
@@ -24,10 +26,13 @@ class MushafSessionTracker {
   MushafSessionTracker({
     required int initialPage,
     required bool isAppResumed,
+    String? khatmahPlanId,
     ReadingStatsService? statsService,
     DateTime Function()? clock,
   }) : _trackedPage = initialPage,
+       _visitedPages = [initialPage],
        _isAppResumed = isAppResumed,
+       _khatmahPlanId = khatmahPlanId,
        _statsService = statsService ?? ReadingStatsService(),
        _clock = clock ?? DateTime.now {
     if (_isAppResumed) {
@@ -37,17 +42,36 @@ class MushafSessionTracker {
     }
   }
 
-  /// Accumulates elapsed dwell for the current page, resetting when [newPage]
-  /// differs from the currently tracked page.
+  /// Accumulates elapsed dwell for the current page, records visited progression,
+  /// and syncs Khatmah stopping position immediately on page change.
   void onPageChanged(int newPage) {
     if (newPage == _trackedPage) return;
     _accumulatePageTime(stop: true);
     _recordTrackedPageIfReadEnough();
     _trackedPage = newPage;
+    if (_visitedPages.isEmpty || _visitedPages.last != newPage) {
+      _visitedPages.add(newPage);
+    }
     _trackedPageForegroundTime = Duration.zero;
     _trackedPageRecorded = false;
     if (_isAppResumed && !_isPageCovered) {
       _pageForegroundStartedAt = _clock();
+    }
+    unawaited(syncKhatmahPosition());
+  }
+
+  /// Persists the current Mushaf stopping page and forward-visited pages into
+  /// matching active [KhatmahPlan]s.
+  Future<void> syncKhatmahPosition() async {
+    try {
+      await KhatmahPlanService.syncSessionPosition(
+        stoppedPage: _trackedPage,
+        visitedPages: List<int>.of(_visitedPages),
+        khatmahPlanId: _khatmahPlanId,
+        date: _clock(),
+      );
+    } catch (_) {
+      // Reading must remain uninterrupted if storage fails.
     }
   }
 
@@ -72,6 +96,7 @@ class MushafSessionTracker {
     _accumulatePageTime(stop: true);
     _recordTrackedPageIfReadEnough();
     _isAppResumed = false;
+    await syncKhatmahPosition();
     return flushActiveReadingSession(currentSurah: currentSurah);
   }
 
@@ -92,10 +117,11 @@ class MushafSessionTracker {
   }
 
   /// Flushes accumulated active foreground reading seconds to [ReadingStatsService]
-  /// and finalizes current page dwell when leaving the Mushaf viewer.
-  Future<int> dispose({required int currentSurah}) {
+  /// and syncs current stopping page when leaving the Mushaf viewer.
+  Future<int> dispose({required int currentSurah}) async {
     _accumulatePageTime(stop: true);
     _recordTrackedPageIfReadEnough();
+    await syncKhatmahPosition();
     return flushActiveReadingSession(currentSurah: currentSurah);
   }
 

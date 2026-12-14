@@ -30,12 +30,14 @@ class MushafPageViewer extends StatefulWidget {
   final int? initialPage;
   final int? initialSurah;
   final int? initialAyah;
+  final String? khatmahPlanId;
 
   const MushafPageViewer({
     super.key,
     this.initialPage,
     this.initialSurah,
     this.initialAyah,
+    this.khatmahPlanId,
   });
 
   @override
@@ -136,6 +138,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _sessionTracker = MushafSessionTracker(
       initialPage: startPage,
       isAppResumed: isAppResumed,
+      khatmahPlanId: widget.khatmahPlanId,
     );
     _pageController = PageController(initialPage: _currentPage - 1);
     _positionNotifier = ValueNotifier(
@@ -498,33 +501,40 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   Widget build(BuildContext context) {
     final bgColor = _getBackgroundColor();
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: SafeArea(
-        child: MushafViewerOverlayStack(
-          showOverlays: _showOverlays,
-          positionNotifier: _positionNotifier,
-          themeMode: _themeMode,
-          audioService: _audioService,
-          onJumpToPage: _jumpToPage,
-          onOpenSettings: _openSettings,
-          onToggleTheme: _toggleTheme,
-          child: MushafPageScrollView(
-            controller: _pageController,
-            audioService: _audioService,
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          unawaited(_sessionTracker.syncKhatmahPosition());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: bgColor,
+        body: SafeArea(
+          child: MushafViewerOverlayStack(
+            showOverlays: _showOverlays,
+            positionNotifier: _positionNotifier,
             themeMode: _themeMode,
-            isTajweedEnabled: _isTajweedEnabled,
-            selectedSurah: _selectedSurah,
-            selectedAyah: _selectedAyah,
-            targetedAyahOpacity: _targetedAyahOpacity,
-            lastReadSurah: _lastReadSurah,
-            lastReadAyah: _lastReadAyah,
-            lastReadOpacity: _lastReadOpacity,
-            bookmarkedAyahs: _bookmarkedAyahs,
-            onPageChanged: _onPageChanged,
-            onToggleOverlays: _toggleOverlays,
-            onWordTap: _handleWordTap,
-            onAyahLongPress: _handleAyahLongPress,
+            audioService: _audioService,
+            onJumpToPage: _jumpToPage,
+            onOpenSettings: _openSettings,
+            onToggleTheme: _toggleTheme,
+            child: MushafPageScrollView(
+              controller: _pageController,
+              audioService: _audioService,
+              themeMode: _themeMode,
+              isTajweedEnabled: _isTajweedEnabled,
+              selectedSurah: _selectedSurah,
+              selectedAyah: _selectedAyah,
+              targetedAyahOpacity: _targetedAyahOpacity,
+              lastReadSurah: _lastReadSurah,
+              lastReadAyah: _lastReadAyah,
+              lastReadOpacity: _lastReadOpacity,
+              bookmarkedAyahs: _bookmarkedAyahs,
+              onPageChanged: _onPageChanged,
+              onToggleOverlays: _toggleOverlays,
+              onWordTap: _handleWordTap,
+              onAyahLongPress: _handleAyahLongPress,
+            ),
           ),
         ),
       ),

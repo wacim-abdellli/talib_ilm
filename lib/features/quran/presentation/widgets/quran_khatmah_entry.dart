@@ -16,11 +16,13 @@ import '../khatmah_page.dart';
 class QuranKhatmahEntry extends StatefulWidget {
   final int suggestedStartPage;
   final Future<void> Function(int page) onOpenPage;
+  final Future<void> Function(int page, String? planId)? onOpenKhatmahPage;
 
   const QuranKhatmahEntry({
     super.key,
     required this.suggestedStartPage,
     required this.onOpenPage,
+    this.onOpenKhatmahPage,
   });
 
   @override
@@ -62,6 +64,7 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
         page: KhatmahPage(
           suggestedStartPage: widget.suggestedStartPage,
           onOpenPage: widget.onOpenPage,
+          onOpenKhatmahPage: widget.onOpenKhatmahPage,
         ),
       ),
     );
@@ -70,7 +73,11 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
 
   Future<void> _startTodayWird(KhatmahPlan plan) async {
     HapticFeedback.lightImpact();
-    await widget.onOpenPage(plan.nextPage);
+    if (widget.onOpenKhatmahPage != null) {
+      await widget.onOpenKhatmahPage!(plan.nextPage, plan.id);
+    } else {
+      await widget.onOpenPage(plan.nextPage);
+    }
     await _loadPlans();
   }
 

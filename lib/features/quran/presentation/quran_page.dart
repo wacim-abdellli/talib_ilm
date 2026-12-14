@@ -286,7 +286,7 @@ class _QuranPageState extends State<QuranPage> {
     _loadData();
   }
 
-  Future<void> _openPage(int pageNumber) async {
+  Future<void> _openPage(int pageNumber, {String? khatmahPlanId}) async {
     await Future.wait([
       QuranRepository.instance.ensureLoaded(604),
       QcfFontLoader.ensureFontLoaded(pageNumber),
@@ -303,7 +303,10 @@ class _QuranPageState extends State<QuranPage> {
     await Navigator.push(
       context,
       buildFadeRoute(
-        page: MushafPageViewer(initialPage: pageNumber),
+        page: MushafPageViewer(
+          initialPage: pageNumber,
+          khatmahPlanId: khatmahPlanId,
+        ),
       ),
     );
 
@@ -454,6 +457,11 @@ class _QuranPageState extends State<QuranPage> {
                                         suggestedStartPage:
                                             effectiveLastRead?.page ?? 1,
                                         onOpenPage: _openPage,
+                                        onOpenKhatmahPage: (page, planId) =>
+                                            _openPage(
+                                              page,
+                                              khatmahPlanId: planId,
+                                            ),
                                       ),
                                     ],
                                   );

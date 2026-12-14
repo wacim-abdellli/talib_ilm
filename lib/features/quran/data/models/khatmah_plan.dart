@@ -4,6 +4,7 @@ class KhatmahPlan {
   final String title;
   final int startPage;
   final int pagesPerDay;
+  final int? currentPage;
   final Set<int> completedPageNumbers;
   final DateTime createdAt;
   final DateTime? targetDate;
@@ -17,6 +18,7 @@ class KhatmahPlan {
     required this.title,
     required this.startPage,
     required this.pagesPerDay,
+    this.currentPage,
     this.completedPageNumbers = const {},
     required this.createdAt,
     this.targetDate,
@@ -53,8 +55,14 @@ class KhatmahPlan {
     return recalculatedDailyPages.clamp(1, remainingPages);
   }
 
-  /// The earliest unread page in this plan's page range.
+  /// The exact page where the reader last stopped (or earliest unread page
+  /// when no stopped anchor has been saved yet).
   int get nextPage {
+    if (isComplete) return mushafPageCount;
+    final bookmark = currentPage;
+    if (bookmark != null && includesPage(bookmark)) {
+      return bookmark;
+    }
     for (var page = startPage; page <= mushafPageCount; page++) {
       if (!completedPageNumbers.contains(page)) return page;
     }
@@ -146,6 +154,8 @@ class KhatmahPlan {
   KhatmahPlan copyWith({
     String? title,
     int? pagesPerDay,
+    int? currentPage,
+    bool clearCurrentPage = false,
     Set<int>? completedPageNumbers,
     DateTime? targetDate,
     bool clearTargetDate = false,
@@ -161,6 +171,7 @@ class KhatmahPlan {
       title: title ?? this.title,
       startPage: startPage,
       pagesPerDay: pagesPerDay ?? this.pagesPerDay,
+      currentPage: clearCurrentPage ? null : currentPage ?? this.currentPage,
       completedPageNumbers: completedPageNumbers ?? this.completedPageNumbers,
       createdAt: createdAt,
       targetDate: clearTargetDate ? null : targetDate ?? this.targetDate,
@@ -176,6 +187,7 @@ class KhatmahPlan {
     'title': title,
     'startPage': startPage,
     'pagesPerDay': pagesPerDay,
+    'currentPage': currentPage,
     'completedPageNumbers': completedPageNumbers.toList()..sort(),
     'createdAt': _dateKey(createdAt),
     'targetDate': targetDate == null ? null : _dateKey(targetDate!),
@@ -259,11 +271,20 @@ class KhatmahPlan {
       throw const FormatException('Invalid Khatmah archive state');
     }
 
+    final rawCurrentPage = json['currentPage'];
+    if (rawCurrentPage != null &&
+        (rawCurrentPage is! int ||
+            rawCurrentPage < startPage ||
+            rawCurrentPage > mushafPageCount)) {
+      throw const FormatException('Invalid Khatmah current page');
+    }
+
     return KhatmahPlan(
       id: id,
       title: cleanTitle,
       startPage: startPage,
       pagesPerDay: pagesPerDay,
+      currentPage: rawCurrentPage as int?,
       completedPageNumbers: completedPageNumbers,
       createdAt: createdAt,
       targetDate: targetDate,

@@ -112,9 +112,105 @@ class KhatmahPlanService {
       }
       final pagesToRecord = current.nextUnreadPages(pages);
       if (pagesToRecord.isEmpty) return current;
-      final updated = _markPagesComplete(current, pagesToRecord, recordedDate);
+      var updated = _markPagesComplete(current, pagesToRecord, recordedDate);
+      if (updated.isComplete) {
+        updated = updated.copyWith(currentPage: KhatmahPlan.mushafPageCount);
+      } else {
+        final highestRecorded = pagesToRecord.reduce((a, b) => a > b ? a : b);
+        var nextStop = highestRecorded + 1;
+        while (nextStop <= KhatmahPlan.mushafPageCount &&
+            updated.completedPageNumbers.contains(nextStop)) {
+          nextStop++;
+        }
+        if (nextStop > KhatmahPlan.mushafPageCount) {
+          nextStop = KhatmahPlan.mushafPageCount;
+          for (var p = updated.startPage; p <= KhatmahPlan.mushafPageCount; p++) {
+            if (!updated.completedPageNumbers.contains(p)) {
+              nextStop = p;
+              break;
+            }
+          }
+        }
+        updated = updated.copyWith(currentPage: nextStop);
+      }
       plans[index] = updated;
       return updated;
+    });
+  }
+
+  /// Syncs active Khatmah plan progress to the exact [stoppedPage] reached in
+  /// the Mushaf, marking any forward-visited pages prior to [stoppedPage] done
+  /// so returning to Khatma always resumes on [stoppedPage].
+  static Future<void> syncSessionPosition({
+    required int stoppedPage,
+    required List<int> visitedPages,
+    String? khatmahPlanId,
+    DateTime? date,
+  }) {
+    if (stoppedPage < 1 || stoppedPage > KhatmahPlan.mushafPageCount) {
+      throw ArgumentError('Stopped page must be between 1 and 604.');
+    }
+
+    final recordedDate = _dateOnly(date ?? DateTime.now());
+    return _lock.synchronized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      final plans = _decodePlans(prefs.getString(_storageKey));
+      var changed = false;
+
+      for (var index = 0; index < plans.length; index++) {
+        final current = plans[index];
+        if (current.isArchived ||
+            current.isPaused ||
+            current.isComplete ||
+            !current.includesPage(stoppedPage)) {
+          continue;
+        }
+
+        final previousAnchor = current.nextPage;
+        final isExplicitTarget =
+            khatmahPlanId != null && current.id == khatmahPlanId;
+        final isConnectedSession = isExplicitTarget ||
+            visitedPages.any(
+              (p) =>
+                  current.includesPage(p) && (p - previousAnchor).abs() <= 2,
+            );
+        if (!isConnectedSession) continue;
+
+        final minTrackStart = isExplicitTarget
+            ? current.startPage
+            : (previousAnchor - 2).clamp(
+                current.startPage,
+                KhatmahPlan.mushafPageCount,
+              );
+        final forwardPassedPages = visitedPages
+            .where((p) => p >= minTrackStart && p < stoppedPage)
+            .toSet();
+
+        var updated = forwardPassedPages.isEmpty
+            ? current
+            : _markPagesComplete(current, forwardPassedPages, recordedDate);
+        final targetCurrentPage = stoppedPage.clamp(
+          updated.startPage,
+          KhatmahPlan.mushafPageCount,
+        );
+        if (updated.currentPage != targetCurrentPage ||
+            !identical(updated, current)) {
+          updated = updated.copyWith(currentPage: targetCurrentPage);
+          plans[index] = updated;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        await prefs.setString(
+          _storageKey,
+          jsonEncode({
+            'version': _schemaVersion,
+            'plans': plans.map((plan) => plan.toJson()).toList(),
+          }),
+        );
+        plansUpdateNotifier.value++;
+      }
     });
   }
 

@@ -1,3 +1,20 @@
+## Stage R108 — Khatma Stop-Page Position Sync & Exact Resume (15 December 2026)
+
+- **Branch / Tag**: `ui/r108-khatma-stop-page-sync` · `ui-r108-done`
+- **Summary**:
+  - Added optional persisted `currentPage` anchor to `KhatmahPlan` ([khatmah_plan.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/data/models/khatmah_plan.dart)) with full JSON round-trip and backwards compatibility for existing plans without `currentPage`, updating `nextPage` to resume on the exact stopping page reached in the Mushaf.
+  - Added `KhatmahPlanService.syncSessionPosition(...)` ([khatmah_plan_service.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/data/services/khatmah_plan_service.dart)) and updated `recordPages(...)` so reading forward (e.g. pages 5 -> 6 -> 7, even without pausing 15 seconds per intermediate page) marks forward-visited prior pages completed and saves the exact stopping page (`currentPage = 7`) whenever launched from Khatma (`khatmahPlanId`) or reading sequentially near the active anchor (`±2` pages), without letting unrelated jumps (such as Surah Al-Kahf on Friday) overwrite the Khatma bookmark.
+  - Updated `MushafSessionTracker` ([mushaf_session_tracker.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/data/services/mushaf_session_tracker.dart)), [mushaf_page_viewer.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/presentation/widgets/mushaf_page_viewer.dart) (`PopScope` + `khatmahPlanId`), [quran_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/presentation/quran_page.dart), [quran_khatmah_entry.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/presentation/widgets/quran_khatmah_entry.dart), and [khatmah_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/quran/presentation/khatmah_page.dart) so leaving the Mushaf always resumes Khatma from the exact last page stopped on.
+  - Added end-to-end Khatma stop-page resume tests (fast swipe `5 -> 6 -> 7`, `>= 15s` stay on stopping page `7`, general sequential `7 -> 8 -> 9`, unrelated Friday Surah Al-Kahf jump isolation, and JSON backwards compatibility) in [r107_quran_timer_ayah_menu_khatma_test.dart](file:///d:/Projects/talib_ilm-main/test/r107_quran_timer_ayah_menu_khatma_test.dart).
+- **Verification**:
+  - `python tool/audit_quizzes.py --strict-difficulty` → `1,499` unique verified questions (`330` Dart + `1,169` Dump across `11` disciplines), `Errors found: 0`.
+  - `flutter analyze --no-pub` → `No issues found! (ran in 9.4s)`.
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - Targeted `15` Quran, Khatma, Stats & Reader test suites → `All tests passed! (+91)`.
+  - `flutter build apk --debug --no-pub` → built `build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues**:
+  - Split release APKs on disk and GitHub tag `v1.3.19` precede R107–R108; unrelated test suites were not re-run in this targeted stage.
+
 ## Stage R107 — Quran-Only Active Reading Timer, Prioritized Ayah Menu & Khatma UX Overhaul (14 December 2026)
 
 - **Branch / Tag**: `ui/r107-quran-timer-ayah-menu-and-khatma` · `ui-r107-done`
