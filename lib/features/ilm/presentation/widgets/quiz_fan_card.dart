@@ -43,18 +43,18 @@ class QuizFanCard extends StatelessWidget {
       label: 'اختبارات ${fan.title}',
       child: Material(
         color: palette.surface,
-        borderRadius: AppRadius.xlRadius,
+        borderRadius: AppRadius.lgRadius,
         child: InkWell(
-          borderRadius: AppRadius.xlRadius,
+          borderRadius: AppRadius.lgRadius,
           onTap: onTap,
           child: Container(
             padding: const EdgeInsetsDirectional.all(AppSpace.lg),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.xlRadius,
+              borderRadius: AppRadius.lgRadius,
               border: Border.all(
                 color: hasActiveResume
-                    ? fanTheme.primary.withValues(alpha: 0.65)
-                    : fanTheme.border.withValues(alpha: 0.5),
+                    ? fanTheme.primary.withValues(alpha: 0.55)
+                    : palette.border,
               ),
               boxShadow: palette.shadow,
             ),
@@ -68,7 +68,7 @@ class QuizFanCard extends StatelessWidget {
                       height: AppSize.tap,
                       decoration: BoxDecoration(
                         color: fanTheme.softBg,
-                        shape: BoxShape.circle,
+                        borderRadius: AppRadius.mdRadius,
                         border: Border.all(color: fanTheme.border),
                       ),
                       child: Icon(
@@ -103,7 +103,7 @@ class QuizFanCard extends StatelessWidget {
                     const SizedBox(width: AppSpace.sm),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: fanTheme.primary,
+                      color: palette.textSubtle,
                       size: AppIcon.sm,
                     ),
                   ],
@@ -124,34 +124,24 @@ class QuizFanCard extends StatelessWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.play_circle_fill_rounded,
+                          Icons.play_circle_outline_rounded,
                           color: fanTheme.primary,
                           size: AppIcon.sm,
                         ),
                         const SizedBox(width: AppSpace.xs),
                         Expanded(
                           child: Text(
-                            'متابعة: المستوى ${activeLevel!.levelNumber} (السؤال ${activeSession!.currentIndex + 1} من ${activeLevel!.totalQuestions})',
+                            'متابعة: المستوى ${activeLevel!.levelNumber} · السؤال ${activeSession!.currentIndex + 1} من ${activeLevel!.totalQuestions}',
                             style: textTheme.captionBold.copyWith(
                               color: fanTheme.primary,
                             ),
                           ),
                         ),
                         const SizedBox(width: AppSpace.xs),
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.sm,
-                            vertical: AppSpace.xxs,
-                          ),
-                          decoration: BoxDecoration(
+                        Text(
+                          'استئناف',
+                          style: textTheme.captionBold.copyWith(
                             color: fanTheme.primary,
-                            borderRadius: AppRadius.pillRadius,
-                          ),
-                          child: Text(
-                            'استئناف',
-                            style: textTheme.captionBold.copyWith(
-                              color: palette.onPrimary,
-                            ),
                           ),
                         ),
                       ],
@@ -159,40 +149,43 @@ class QuizFanCard extends StatelessWidget {
                   ),
                 ],
 
-                const SizedBox(height: AppSpace.sm),
+                const SizedBox(height: AppSpace.md),
                 AppProgress(
                   progress: progressFraction,
                   color: fanTheme.primary,
                 ),
                 const SizedBox(height: AppSpace.sm),
 
-                Wrap(
-                  spacing: AppSpace.sm,
-                  runSpacing: AppSpace.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
-                    Text(
-                      '$completedLevels من ${fan.levels.length} مستويات',
-                      style: textTheme.caption.copyWith(
-                        color: palette.textSubtle,
+                    Expanded(
+                      child: Wrap(
+                        spacing: AppSpace.sm,
+                        runSpacing: AppSpace.xxs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '$completedLevels / ${fan.levels.length} مستويات',
+                            style: textTheme.caption.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
+                          Text(
+                            '·',
+                            style: textTheme.caption.copyWith(
+                              color: palette.textSubtle,
+                            ),
+                          ),
+                          Text(
+                            '$totalQuestions سؤالاً',
+                            style: textTheme.caption.copyWith(
+                              color: palette.textSubtle,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.sm,
-                        vertical: AppSpace.xxs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: fanTheme.softBg,
-                        borderRadius: AppRadius.pillRadius,
-                      ),
-                      child: Text(
-                        '$totalQuestions سؤالاً',
-                        style: textTheme.captionBold.copyWith(
-                          color: fanTheme.primary,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(width: AppSpace.sm),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

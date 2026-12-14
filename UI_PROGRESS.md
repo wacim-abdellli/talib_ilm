@@ -1,3 +1,28 @@
+## Stage R105 — Pillar 2 Rewrite (Quran, Tajweed & Arabic) + Ikhtibarat Calm Scholar UI/UX (14 December 2026)
+
+- **Branch / Tag**: `ui/r105-pillar2-quran-tajweed-arabic-and-ux` · `ui-r105-done`
+- **Summary**:
+  - Extended [tool/build_tiered_quiz_bank.py](file:///d:/Projects/talib_ilm-main/tool/build_tiered_quiz_bank.py) with `--pillar 2` and created Pillar 2 source banks ([bank_quran.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_quran.py), [bank_tajweed.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_tajweed.py), and [bank_arabic.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_arabic.py)).
+  - Rewrote all `514` questions across Pillar 2 with strict Ahl al-Sunnah wal-Jama'ah (Salafi) scholarship, calibrated difficulty (`1..5`), balanced correct-answer positions (`0..3`), `0%` answer-length giveaway bias across all `29` levels, Western Arabic digits (`0–9`), and migrated `tajweed_l1..3` / `arabic_l1..3` level IDs to match strict Manhaj routing:
+    - `quran` (`16` levels, `288` Qs: `30` Dart + `258` Dump) in [quiz_quran_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_quran_catalog.dart)
+    - `tajweed` (`6` levels, `104` Qs: `30` Dart + `74` Dump) in [quiz_tajweed_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_tajweed_catalog.dart)
+    - `arabic` (`7` levels, `122` Qs: `30` Dart + `92` Dump) in [quiz_arabic_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_arabic_catalog.dart)
+  - Merged Pillar 2 cleanly into [quiz_questions_dump.json](file:///d:/Projects/talib_ilm-main/assets/data/quiz_questions_dump.json) (`1,149` dump questions; `1,479` total unique verified questions repo-wide).
+  - Delivered the Calm Scholar Ikhtibarat UI/UX overhaul across `10` screens/widgets (keeping all `<= 597` lines and strict palette tokens): [islamic_quiz_hub_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/islamic_quiz_hub_page.dart), [quiz_hero_stats_banner.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_hero_stats_banner.dart), [quiz_fan_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_fan_card.dart), [ilm_quiz_banner_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/ilm_quiz_banner_card.dart), [fan_quiz_levels_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/fan_quiz_levels_page.dart), [fan_quiz_level_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/fan_quiz_level_card.dart), [quiz_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_session_page.dart), [quiz_lesson_explanation_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_lesson_explanation_card.dart), [custom_quiz_builder_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/custom_quiz_builder_sheet.dart), and [quiz_result_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_result_page.dart).
+  - Added regression & visual verification suites in [r105_pillar2_and_ikhtibarat_ux_test.dart](file:///d:/Projects/talib_ilm-main/test/r105_pillar2_and_ikhtibarat_ux_test.dart) and [ikhtibarat_golden_test.dart](file:///d:/Projects/talib_ilm-main/test/golden/ikhtibarat_golden_test.dart) (`4` golden PNGs visually inspected at Light `1.0x` and Dark `1.5x`; caught and fixed `QuizResultPage` button ellipsis, title centering, and Hub vertical rhythm so the first fan card remains visible above the fold).
+- **Verification**:
+  - `python tool/audit_quizzes.py` → `1,479` unique verified questions (`330` Dart + `1,149` Dump), `Errors found: 0`.
+  - `python tool/audit_quizzes.py --strict-difficulty --fan` on all `7` rewritten Funoon (`aqidah`, `fiqh`, `usul`, `hadith`, `quran`, `tajweed`, `arabic`) → `Errors found: 0`.
+  - `python -m unittest tool/test_audit_quizzes_gates.py` → `4` passed (`OK`).
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub` → `No issues found!`.
+  - `14` Flutter quiz, Ilm, and Ikhtibarat golden suites → `71` passed, `0` failed.
+  - `flutter build apk --debug --no-pub` → built `build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues**:
+  - Stage 4 Funoon (`seerah`, `sahaba`, `prophets_names`, `adab`) remain queued for the next stage (`R106`).
+  - Signed split release APKs (`arm64-v8a` / `armeabi-v7a`) and iOS `.ipa` release tag were intentionally skipped in Stage 3 until Stage 4 completes all `11` Funoon.
+  - Pre-existing pixel drift (`0.01%–0.55%`) in unrelated book/sharh cards under `test/golden/ilm_golden_test.dart` (untouched in R105) and unrelated non-quiz Flutter test suites were not run in this stage.
+
 ## Stage R104 — Pillar 1 Complete Rewrite (Aqidah, Fiqh, Usul & Hadith) on 5-Tier Ahl al-Sunnah Scale (14 December 2026)
 
 - **Branch / Tag**: `ui/r104-tiered-pillar1-aqidah-fiqh-usul-hadith` · `ui-r104-done`

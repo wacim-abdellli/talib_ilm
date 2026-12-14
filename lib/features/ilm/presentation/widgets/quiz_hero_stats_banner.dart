@@ -31,11 +31,11 @@ class QuizHeroStatsBanner extends StatelessWidget {
         : 0.0;
 
     return Container(
-      padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+      padding: const EdgeInsetsDirectional.all(AppSpace.md),
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: AppRadius.xlRadius,
-        border: Border.all(color: palette.gold.withValues(alpha: 0.35)),
+        border: Border.all(color: palette.border),
         boxShadow: palette.shadow,
       ),
       child: Column(
@@ -49,9 +49,9 @@ class QuizHeroStatsBanner extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: palette.goldSoft,
-                  shape: BoxShape.circle,
+                  borderRadius: AppRadius.mdRadius,
                   border: Border.all(
-                    color: palette.gold.withValues(alpha: 0.45),
+                    color: palette.gold.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Icon(
@@ -92,7 +92,7 @@ class QuizHeroStatsBanner extends StatelessWidget {
                             color: palette.goldSoft,
                             borderRadius: AppRadius.pillRadius,
                             border: Border.all(
-                              color: palette.gold.withValues(alpha: 0.35),
+                              color: palette.gold.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
@@ -101,13 +101,15 @@ class QuizHeroStatsBanner extends StatelessWidget {
                               Icon(
                                 Icons.stars_rounded,
                                 color: palette.gold,
-                                size: AppIcon.xs,
+                                size: AppIcon.sm,
                               ),
                               const SizedBox(width: AppSpace.xxs),
-                              Text(
-                                '$xp نقطة',
-                                style: textTheme.captionBold.copyWith(
-                                  color: palette.gold,
+                              Flexible(
+                                child: Text(
+                                  '$xp نقطة',
+                                  style: textTheme.captionBold.copyWith(
+                                    color: palette.gold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -120,23 +122,42 @@ class QuizHeroStatsBanner extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.xxs,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(
+                  'تقدم الإتقان المنهجي',
+                  style: textTheme.caption.copyWith(color: palette.textMuted),
+                ),
+                Text(
+                  '$completed / $totalLevels مستوى',
+                  style: textTheme.captionBold.copyWith(color: palette.text),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.xs),
           AppProgress(
             progress: masteryProgress,
             color: palette.gold,
           ),
-          const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
           Container(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppSpace.sm,
-              vertical: AppSpace.md,
+              vertical: AppSpace.sm,
             ),
             decoration: BoxDecoration(
               color: palette.surfaceMuted,
               borderRadius: AppRadius.lgRadius,
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: _buildMetric(

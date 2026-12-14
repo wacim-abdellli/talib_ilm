@@ -199,51 +199,54 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               ],
 
               _buildDailyChallengeCard(palette: palette),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: AppSpace.sm),
 
-              Wrap(
-                spacing: AppSpace.sm,
-                runSpacing: AppSpace.xs,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'فنون العلم الشرعي المنهجية',
-                        style: textTheme.titleSmall.copyWith(color: palette.text),
-                      ),
-                      Text(
-                        '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
-                        style: textTheme.caption.copyWith(
-                          color: palette.textSubtle,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'فنون العلم الشرعي المنهجية',
+                          style: textTheme.titleSmall.copyWith(color: palette.text),
                         ),
-                      ),
-                    ],
+                        Text(
+                          '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
+                          style: textTheme.caption.copyWith(
+                            color: palette.textSubtle,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Wrap(
-                    spacing: AppSpace.xs,
-                    runSpacing: AppSpace.xs,
-                    children: [
-                      QuizCompactActionPill(
-                        label: 'اختبار حر مخصص',
-                        icon: Icons.tune_rounded,
-                        bgColor: palette.primarySoft,
-                        fgColor: palette.onPrimarySoft,
-                        borderColor: palette.primary.withValues(alpha: 0.3),
-                        onTap: _openCustomBuilder,
-                      ),
-                      if (mistakes.isNotEmpty)
+                  const SizedBox(width: AppSpace.sm),
+                  Flexible(
+                    child: Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xs,
+                      alignment: WrapAlignment.end,
+                      children: [
                         QuizCompactActionPill(
-                          label: 'مراجعة أخطائي (${mistakes.length})',
-                          icon: Icons.history_edu_rounded,
-                          bgColor: palette.goldSoft,
-                          fgColor: palette.gold,
-                          borderColor: palette.gold.withValues(alpha: 0.35),
-                          onTap: () => _openMistakesReview(mistakes),
+                          label: 'اختبار حر مخصص',
+                          icon: Icons.tune_rounded,
+                          bgColor: palette.primarySoft,
+                          fgColor: palette.onPrimarySoft,
+                          borderColor: palette.primary.withValues(alpha: 0.3),
+                          onTap: _openCustomBuilder,
                         ),
-                    ],
+                        if (mistakes.isNotEmpty)
+                          QuizCompactActionPill(
+                            label: 'مراجعة أخطائي (${mistakes.length})',
+                            icon: Icons.history_edu_rounded,
+                            bgColor: palette.goldSoft,
+                            fgColor: palette.gold,
+                            borderColor: palette.gold.withValues(alpha: 0.35),
+                            onTap: () => _openMistakesReview(mistakes),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -254,9 +257,7 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
 
               for (final fan in filteredFounoun)
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    bottom: AppSpace.md,
-                  ),
+                  padding: const EdgeInsetsDirectional.only(bottom: AppSpace.md),
                   child: _buildFanCardItem(fan),
                 ),
 
@@ -280,9 +281,10 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
           elevation: 0,
           leading: const AppBackButton(),
           centerTitle: true,
-          title: Text(
-            'الاختبارات العلمية',
-            style: textTheme.titleSmall.copyWith(color: palette.text),
+          title: Text('الاختبارات العلمية', style: textTheme.titleSmall.copyWith(color: palette.text)),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: palette.border),
           ),
         ),
         body: content,
@@ -303,10 +305,10 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
       button: true,
       label: 'استئناف اختبار ${fan.title}',
       child: Material(
-        color: fanTheme.softBg,
-        borderRadius: AppRadius.xlRadius,
+        color: palette.surface,
+        borderRadius: AppRadius.lgRadius,
         child: InkWell(
-          borderRadius: AppRadius.xlRadius,
+          borderRadius: AppRadius.lgRadius,
           onTap: () => _openFanLevels(fan),
           child: Container(
             padding: const EdgeInsetsDirectional.symmetric(
@@ -314,8 +316,11 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               vertical: AppSpace.md,
             ),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.xlRadius,
-              border: Border.all(color: fanTheme.border),
+              borderRadius: AppRadius.lgRadius,
+              border: Border.all(
+                color: fanTheme.primary.withValues(alpha: 0.45),
+              ),
+              boxShadow: palette.shadow,
             ),
             child: Row(
               children: [
@@ -323,8 +328,8 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                   width: AppSize.tap,
                   height: AppSize.tap,
                   decoration: BoxDecoration(
-                    color: palette.surface,
-                    shape: BoxShape.circle,
+                    color: fanTheme.softBg,
+                    borderRadius: AppRadius.mdRadius,
                     border: Border.all(color: fanTheme.border),
                   ),
                   child: Icon(
@@ -347,7 +352,7 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                       const SizedBox(height: AppSpace.xxs),
                       Text(
                         '${fan.title} · المستوى ${level.levelNumber} (السؤال ${session.currentIndex + 1} من ${level.totalQuestions})',
-                        style: textTheme.titleSmall.copyWith(
+                        style: textTheme.bodyBold.copyWith(
                           color: palette.text,
                         ),
                         maxLines: 2,
@@ -379,9 +384,9 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
       label: 'التحدي اليومي السريع',
       child: Material(
         color: palette.surface,
-        borderRadius: AppRadius.xlRadius,
+        borderRadius: AppRadius.lgRadius,
         child: InkWell(
-          borderRadius: AppRadius.xlRadius,
+          borderRadius: AppRadius.lgRadius,
           onTap: _openDailyChallenge,
           child: Container(
             padding: const EdgeInsetsDirectional.symmetric(
@@ -389,13 +394,8 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               vertical: AppSpace.md,
             ),
             decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: AppRadius.xlRadius,
-              border: Border.all(
-                color: isDone
-                    ? palette.primary.withValues(alpha: 0.4)
-                    : palette.gold.withValues(alpha: 0.45),
-              ),
+              borderRadius: AppRadius.lgRadius,
+              border: Border.all(color: palette.border),
               boxShadow: palette.shadow,
             ),
             child: Row(
@@ -405,11 +405,11 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                   height: AppSize.tap,
                   decoration: BoxDecoration(
                     color: isDone ? palette.primarySoft : palette.goldSoft,
-                    shape: BoxShape.circle,
+                    borderRadius: AppRadius.mdRadius,
                     border: Border.all(
                       color: isDone
-                          ? palette.primary.withValues(alpha: 0.35)
-                          : palette.gold.withValues(alpha: 0.4),
+                          ? palette.primary.withValues(alpha: 0.3)
+                          : palette.gold.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Icon(
@@ -502,7 +502,7 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                   selected: isSelected,
                   label: group.label,
                   child: Material(
-                    color: isSelected ? palette.primary : palette.surfaceRaised,
+                    color: Colors.transparent,
                     borderRadius: AppRadius.pillRadius,
                     child: InkWell(
                       borderRadius: AppRadius.pillRadius,
@@ -510,30 +510,40 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
                         HapticFeedback.selectionClick();
                         setState(() => _selectedGroup = group.id);
                       },
-                      child: Container(
+                      child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: AppSize.tap),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.md,
-                          vertical: AppSpace.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadius.pillRadius,
-                          border: Border.all(
-                            color: isSelected
-                                ? palette.primary
-                                : palette.border,
-                          ),
-                        ),
-                        child: Text(
-                          group.label,
-                          style: (isSelected
-                                  ? textTheme.captionBold
-                                  : textTheme.caption)
-                              .copyWith(
-                            color: isSelected
-                                ? palette.onPrimary
-                                : palette.textMuted,
+                        child: Center(
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minHeight: AppSize.headerPill,
+                            ),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.md,
+                              vertical: AppSpace.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? palette.primary
+                                  : palette.surfaceRaised,
+                              borderRadius: AppRadius.pillRadius,
+                              border: Border.all(
+                                color: isSelected
+                                    ? palette.primary
+                                    : palette.border,
+                              ),
+                            ),
+                            child: Text(
+                              group.label,
+                              style: (isSelected
+                                      ? textTheme.captionBold
+                                      : textTheme.caption)
+                                  .copyWith(
+                                color: isSelected
+                                    ? palette.onPrimary
+                                    : palette.textMuted,
+                              ),
+                            ),
                           ),
                         ),
                       ),

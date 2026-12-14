@@ -174,6 +174,10 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
           leading: const AppBackButton(),
           centerTitle: true,
           title: Text(_currentFan.title, style: textTheme.titleSmall),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: palette.border),
+          ),
         ),
         body: _isLoading
             ? Center(child: CircularProgressIndicator(color: palette.primary))
@@ -283,11 +287,8 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
       padding: const EdgeInsetsDirectional.all(AppSpace.lg),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: AppRadius.xlRadius,
-        border: Border.all(
-          color: fanTheme.border.withValues(alpha: 0.6),
-          width: 1.2,
-        ),
+        borderRadius: AppRadius.lgRadius,
+        border: Border.all(color: palette.border),
         boxShadow: palette.shadow,
       ),
       child: Column(
@@ -299,7 +300,7 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                 height: AppSize.tap,
                 decoration: BoxDecoration(
                   color: fanTheme.softBg,
-                  shape: BoxShape.circle,
+                  borderRadius: AppRadius.mdRadius,
                   border: Border.all(color: fanTheme.border),
                 ),
                 child: Icon(
@@ -387,7 +388,7 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                   selected: selected,
                   label: label,
                   child: Material(
-                    color: selected ? palette.primary : palette.surfaceRaised,
+                    color: Colors.transparent,
                     borderRadius: AppRadius.pillRadius,
                     child: InkWell(
                       borderRadius: AppRadius.pillRadius,
@@ -395,28 +396,40 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
                         HapticFeedback.selectionClick();
                         setState(() => _selectedStage = id);
                       },
-                      child: Container(
+                      child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: AppSize.tap),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.md,
-                          vertical: AppSpace.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadius.pillRadius,
-                          border: Border.all(
-                            color: selected ? palette.primary : palette.border,
-                          ),
-                        ),
-                        child: Text(
-                          label,
-                          style: (selected
-                                  ? textTheme.captionBold
-                                  : textTheme.caption)
-                              .copyWith(
-                            color: selected
-                                ? palette.onPrimary
-                                : palette.textMuted,
+                        child: Center(
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minHeight: AppSize.headerPill,
+                            ),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.md,
+                              vertical: AppSpace.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? palette.primary
+                                  : palette.surfaceRaised,
+                              borderRadius: AppRadius.pillRadius,
+                              border: Border.all(
+                                color: selected
+                                    ? palette.primary
+                                    : palette.border,
+                              ),
+                            ),
+                            child: Text(
+                              label,
+                              style: (selected
+                                      ? textTheme.captionBold
+                                      : textTheme.caption)
+                                  .copyWith(
+                                color: selected
+                                    ? palette.onPrimary
+                                    : palette.textMuted,
+                              ),
+                            ),
                           ),
                         ),
                       ),

@@ -40,15 +40,15 @@ class QuizLessonExplanationCard extends StatelessWidget {
                 isUserCorrect
                     ? Icons.lightbulb_outline_rounded
                     : Icons.menu_book_rounded,
-                color: isUserCorrect ? palette.primary : palette.textMuted,
+                color: isUserCorrect ? palette.onPrimarySoft : palette.textMuted,
                 size: AppIcon.md,
               ),
               const SizedBox(width: AppSpace.xs),
               Expanded(
                 child: Text(
                   'الدرس المستفاد والشرح التوضيحي:',
-                  style: textTheme.label.copyWith(
-                    color: isUserCorrect ? palette.primary : palette.text,
+                  style: textTheme.labelBold.copyWith(
+                    color: isUserCorrect ? palette.onPrimarySoft : palette.text,
                   ),
                 ),
               ),

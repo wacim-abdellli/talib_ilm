@@ -317,14 +317,9 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ],
             ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.grid_view_rounded),
-                tooltip: 'خريطة الأسئلة',
-                onPressed: _openQuestionMap,
-              ),
               if (_currentStreak >= 2)
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: AppSpace.sm),
+                  padding: const EdgeInsetsDirectional.only(end: AppSpace.md),
                   child: Center(
                     child: Container(
                       padding: const EdgeInsetsDirectional.symmetric(
@@ -335,14 +330,25 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                         color: palette.goldSoft,
                         borderRadius: AppRadius.pillRadius,
                         border: Border.all(
-                          color: palette.gold.withValues(alpha: 0.4),
+                          color: palette.gold.withValues(alpha: 0.35),
                         ),
                       ),
-                      child: Text(
-                        '🔥 $_currentStreak',
-                        style: textTheme.labelBold.copyWith(
-                          color: palette.gold,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            color: palette.gold,
+                            size: AppIcon.sm,
+                          ),
+                          const SizedBox(width: AppSpace.xxs),
+                          Text(
+                            '$_currentStreak',
+                            style: textTheme.labelBold.copyWith(
+                              color: palette.gold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -490,45 +496,30 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                 padding: const EdgeInsetsDirectional.all(AppSpace.xl),
                 decoration: BoxDecoration(
                   color: palette.surface,
-                  borderRadius: AppRadius.xlRadius,
-                  border: Border.all(
-                    color: palette.gold.withValues(alpha: 0.35),
-                  ),
+                  borderRadius: AppRadius.lgRadius,
+                  border: Border.all(color: palette.border),
                   boxShadow: palette.shadow,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: AppSpace.sm,
-                              vertical: AppSpace.xxs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: palette.primarySoft,
-                              borderRadius: AppRadius.pillRadius,
-                            ),
-                            child: Text(
-                              widget.title,
-                              style: textTheme.captionBold.copyWith(
-                                color: palette.onPrimarySoft,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
+                    Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpace.sm,
+                        vertical: AppSpace.xxs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.primarySoft,
+                        borderRadius: AppRadius.pillRadius,
+                      ),
+                      child: Text(
+                        widget.title,
+                        style: textTheme.captionBold.copyWith(
+                          color: palette.onPrimarySoft,
                         ),
-                        const SizedBox(width: AppSpace.sm),
-                        Icon(
-                          Icons.stars_rounded,
-                          size: AppIcon.sm,
-                          color: palette.gold,
-                        ),
-                      ],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const SizedBox(height: AppSpace.md),
                     Text(
@@ -536,7 +527,7 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                       style: textTheme.titleSmall.copyWith(
                         color: palette.text,
                         fontWeight: FontWeight.bold,
-                        height: 1.55,
+                        height: 1.6,
                       ),
                       textAlign: TextAlign.start,
                     ),

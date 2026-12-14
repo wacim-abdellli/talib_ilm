@@ -5,6 +5,7 @@ assets/data/quiz_questions_dump.json.
 
 Usage:
   python tool/build_tiered_quiz_bank.py --pillar 1
+  python tool/build_tiered_quiz_bank.py --pillar 2
 """
 from __future__ import annotations
 
@@ -20,8 +21,11 @@ if str(ROOT) not in sys.path:
 from tool.quiz_banks.common import materialize_fan_bank  # noqa: E402
 from tool.quiz_banks import (  # noqa: E402
     bank_aqidah,
+    bank_arabic,
     bank_fiqh,
     bank_hadith,
+    bank_quran,
+    bank_tajweed,
     bank_usul,
 )
 
@@ -186,6 +190,117 @@ PILLAR_1_SPECS = [
     },
 ]
 
+PILLAR_2_SPECS = [
+    {
+        'fan_id': 'quran',
+        'dart_prefix': 'qr',
+        'class_name': 'QuizQuranCatalog',
+        'field_name': 'quranFan',
+        'doc': 'Authentic quiz questions and educational lessons for Quranic Sciences and Tafsir.',
+        'title': 'القرآن الكريم وعلومه',
+        'subtitle': 'فضائل السور، أسباب النزول، أحكام التجويد، وغريب القرآن ومعاني الآيات',
+        'icon': 'Icons.auto_stories_outlined',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_quran_catalog.dart',
+        'dart_items': bank_quran.QURAN_DART,
+        'dump_items': bank_quran.QURAN_DUMP,
+        'levels': [
+            {
+                'id': 'quran_l1',
+                'num': 1,
+                'title': 'المستوى الأول: فضائل سور وآيات القرآن الكريم',
+                'desc': 'أم الكتاب، آية الكرسي، المعوذات، وفضائل سور التنزيل الحكيم',
+                'tier': 1,
+            },
+            {
+                'id': 'quran_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: معاني غريب المفردات القرآنية (1)',
+                'desc': 'معاني الألفاظ المشكلة في جزء عمّ وسور المفصل',
+                'tier': 1,
+            },
+            {
+                'id': 'quran_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: معاني غريب المفردات القرآنية (2)',
+                'desc': 'مفردات السور المتوسطة وغريب الألفاظ والتراكيب القرآنية',
+                'tier': 2,
+            },
+        ],
+    },
+    {
+        'fan_id': 'tajweed',
+        'dart_prefix': 'tj',
+        'class_name': 'QuizTajweedCatalog',
+        'field_name': 'tajweedFan',
+        'doc': 'Authentic quiz questions and educational lessons for Tajweed, Quran Recitation, and Phonetics.',
+        'title': 'علم التجويد وأحكام التلاوة',
+        'subtitle': 'أحكام النون والميم والمدود، مخارج الحروف وصفاتها، والوقف والابتداء',
+        'icon': 'Icons.record_voice_over_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_tajweed_catalog.dart',
+        'dart_items': bank_tajweed.TAJWEED_DART,
+        'dump_items': bank_tajweed.TAJWEED_DUMP,
+        'levels': [
+            {
+                'id': 'tajweed_l1',
+                'num': 1,
+                'title': 'المستوى الأول: أحكام النون الساكنة والتنوين',
+                'desc': 'الإظهار الحلقي، الإدغام بغنة وبغير غنة، الإقلاب، والإخفاء الحقيقي',
+                'tier': 1,
+            },
+            {
+                'id': 'tajweed_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: أحكام الميم الساكنة والنون والميم المشددتين',
+                'desc': 'الإخفاء الشفوي، الإدغام الشفوي، الإظهار الشفوي، وغنة المشددتين',
+                'tier': 2,
+            },
+            {
+                'id': 'tajweed_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: أحكام المدود وأقسامها ومقاديرها',
+                'desc': 'المد الأصلي الطبيعي والفرعي بسبب الهمز أو السكون، وأزمنة المدود',
+                'tier': 3,
+            },
+        ],
+    },
+    {
+        'fan_id': 'arabic',
+        'dart_prefix': 'ar',
+        'class_name': 'QuizArabicCatalog',
+        'field_name': 'arabicFan',
+        'doc': 'Authentic quiz questions and educational lessons for Arabic language sciences (Nahw, Sarf, Balagha).',
+        'title': 'اللغة العربية وعلومها',
+        'subtitle': 'النحو، الصرف، البلاغة ومفتاح فهم الكتاب والسنة',
+        'icon': 'Icons.translate_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_arabic_catalog.dart',
+        'dart_items': bank_arabic.ARABIC_DART,
+        'dump_items': bank_arabic.ARABIC_DUMP,
+        'levels': [
+            {
+                'id': 'arabic_l1',
+                'num': 1,
+                'title': 'المستوى الأول: أقسام الكلمة وعلامات الإعراب الأصلية والفرعية',
+                'desc': 'الاسم والفعل والحرف، علامات الرفع والنصب والجر والجزم في الكلام',
+                'tier': 1,
+            },
+            {
+                'id': 'arabic_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: مرفوعات الأسماء وضوابطها النحوية',
+                'desc': 'الفاعل ونائبه، المبتدأ والخبر، كان وأخواتها، وإن وأخواتها',
+                'tier': 2,
+            },
+            {
+                'id': 'arabic_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: منصوبات الأسماء وتطبيقاتها القرآنية',
+                'desc': 'المفاعيل الخمسة، الحال، التمييز، المستثنى، واسم لا النافية للجنس',
+                'tier': 3,
+            },
+        ],
+    },
+]
+
 
 def render_dart_catalog(spec: dict, dart_records: list[dict]) -> str:
     by_level = {}
@@ -311,11 +426,13 @@ def build_specs(specs: list[dict]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description='Generate tiered Ahl al-Sunnah quiz banks.')
-    parser.add_argument('--pillar', type=int, choices=[1], required=True)
+    parser.add_argument('--pillar', type=int, choices=[1, 2], required=True)
     args = parser.parse_args()
 
     if args.pillar == 1:
         build_specs(PILLAR_1_SPECS)
+    elif args.pillar == 2:
+        build_specs(PILLAR_2_SPECS)
     return 0
 
 

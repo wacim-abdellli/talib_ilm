@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/navigation/fade_page_route.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../data/catalogs/islamic_quiz_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/services/quiz_progress_service.dart';
@@ -111,6 +112,10 @@ class _QuizResultPageState extends State<QuizResultPage> {
             _isReviewing ? 'مراجعة الإجابات والدروس' : 'نتيجة الاختبار',
             style: textTheme.titleSmall,
           ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: palette.border),
+          ),
         ),
         body: _isReviewing
             ? _buildReviewList(palette: palette, textTheme: textTheme)
@@ -142,14 +147,28 @@ class _QuizResultPageState extends State<QuizResultPage> {
           ),
           child: Column(
             children: [
-              Transform.scale(
-                scale: 1.8,
-                child: Text(
-                  _hasPassed ? '🎉' : '📖',
-                  style: textTheme.display,
+              Container(
+                width: AppSpace.xxxl * 2,
+                height: AppSpace.xxxl * 2,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _hasPassed ? palette.goldSoft : palette.primarySoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: _hasPassed
+                        ? palette.gold.withValues(alpha: 0.4)
+                        : palette.border,
+                  ),
+                ),
+                child: Icon(
+                  _hasPassed
+                      ? Icons.workspace_premium_rounded
+                      : Icons.auto_stories_rounded,
+                  color: _hasPassed ? palette.gold : palette.onPrimarySoft,
+                  size: AppIcon.hero,
                 ),
               ),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.md),
               Text(
                 _hasPassed ? 'مبارك! اجتزت الاختبار بنجاح' : 'محاولة طيبة! داوم على الطلب',
                 style: textTheme.title,
@@ -159,6 +178,7 @@ class _QuizResultPageState extends State<QuizResultPage> {
               Text(
                 widget.title,
                 style: textTheme.bodySmall.copyWith(color: palette.textMuted),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpace.lg),
 
@@ -172,17 +192,17 @@ class _QuizResultPageState extends State<QuizResultPage> {
                     child: Icon(
                       active ? Icons.star_rounded : Icons.star_outline_rounded,
                       color: active ? palette.gold : palette.border,
-                      size: AppIcon.hero,
+                      size: AppIcon.xl,
                     ),
                   );
                 }),
               ),
               const SizedBox(height: AppSpace.lg),
 
-              // Score Ring & Breakdown
+              // Score Breakdown
               Container(
                 padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.xl,
+                  horizontal: AppSpace.md,
                   vertical: AppSpace.md,
                 ),
                 decoration: BoxDecoration(
@@ -190,28 +210,33 @@ class _QuizResultPageState extends State<QuizResultPage> {
                   borderRadius: AppRadius.mdRadius,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildStatColumn(
-                      label: 'الدرجة',
-                      value: '${_percentage.toInt()}%',
-                      color: _hasPassed ? palette.primary : palette.error,
-                      palette: palette,
-                      textTheme: textTheme,
+                    Expanded(
+                      child: _buildStatColumn(
+                        label: 'الدرجة',
+                        value: '${_percentage.toInt()}%',
+                        color: _hasPassed ? palette.primary : palette.error,
+                        palette: palette,
+                        textTheme: textTheme,
+                      ),
                     ),
-                    _buildStatColumn(
-                      label: 'الصواب',
-                      value: '${widget.correctCount} / $_total',
-                      color: palette.text,
-                      palette: palette,
-                      textTheme: textTheme,
+                    Expanded(
+                      child: _buildStatColumn(
+                        label: 'الصواب',
+                        value: '${widget.correctCount} / $_total',
+                        color: palette.text,
+                        palette: palette,
+                        textTheme: textTheme,
+                      ),
                     ),
-                    _buildStatColumn(
-                      label: 'النتيجة',
-                      value: _hasPassed ? 'متقن ✓' : 'مستمر',
-                      color: _hasPassed ? palette.primary : palette.textSubtle,
-                      palette: palette,
-                      textTheme: textTheme,
+                    Expanded(
+                      child: _buildStatColumn(
+                        label: 'النتيجة',
+                        value: _hasPassed ? 'متقن' : 'مستمر',
+                        color: _hasPassed ? palette.primary : palette.textSubtle,
+                        palette: palette,
+                        textTheme: textTheme,
+                      ),
                     ),
                   ],
                 ),
@@ -228,9 +253,22 @@ class _QuizResultPageState extends State<QuizResultPage> {
                     color: palette.goldSoft,
                     borderRadius: AppRadius.pillRadius,
                   ),
-                  child: Text(
-                    'أطول سلسلة إجابات صحيحة: ${widget.maxStreak} أسئلة متتالية 🔥',
-                    style: textTheme.caption.copyWith(color: palette.gold),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        color: palette.gold,
+                        size: AppIcon.sm,
+                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      Flexible(
+                        child: Text(
+                          'أطول سلسلة إجابات صحيحة: ${widget.maxStreak} أسئلة متتالية',
+                          style: textTheme.captionBold.copyWith(color: palette.gold),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -246,13 +284,13 @@ class _QuizResultPageState extends State<QuizResultPage> {
             decoration: BoxDecoration(
               color: palette.primarySoft,
               borderRadius: AppRadius.lgRadius,
-              border: Border.all(color: palette.primary.withAlpha(90)),
+              border: Border.all(color: palette.primary.withValues(alpha: 0.35)),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.lock_open_rounded,
-                  color: palette.primary,
+                  color: palette.onPrimarySoft,
                   size: AppIcon.lg,
                 ),
                 const SizedBox(width: AppSpace.md),
@@ -262,7 +300,7 @@ class _QuizResultPageState extends State<QuizResultPage> {
                     children: [
                       Text(
                         'تم فتح المستوى التالي!',
-                        style: textTheme.label.copyWith(color: palette.primary),
+                        style: textTheme.labelBold.copyWith(color: palette.onPrimarySoft),
                       ),
                       if (widget.recordResult?.nextLevelTitle != null)
                         Text(
@@ -279,71 +317,32 @@ class _QuizResultPageState extends State<QuizResultPage> {
 
         const SizedBox(height: AppSpace.xl),
 
-        // Primary Action: Review Questions & Lessons
-        SizedBox(
-          height: AppSize.buttonH,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: palette.primary,
-              foregroundColor: palette.onPrimary,
-              shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
-            ),
-            icon: const Icon(Icons.school_rounded, size: AppIcon.sm),
-            label: Text(
-              'مراجعة الأسئلة والدروس المستفادة',
-              style: textTheme.label.copyWith(color: palette.onPrimary),
-            ),
-            onPressed: () => setState(() => _isReviewing = true),
-          ),
+        AppButton(
+          label: 'مراجعة الأسئلة والدروس',
+          icon: Icons.school_rounded,
+          onPressed: () => setState(() => _isReviewing = true),
         ),
         const SizedBox(height: AppSpace.sm),
 
-        // Secondary Action: Next Level or Retake
         if (nextLevelAvailable) ...[
-          SizedBox(
-            height: AppSize.buttonH,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: palette.primary,
-                side: BorderSide(color: palette.primary),
-                shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
-              ),
-              icon: const Icon(Icons.arrow_forward_rounded, size: AppIcon.sm),
-              label: Text(
-                'بدء المستوى التالي',
-                style: textTheme.label.copyWith(color: palette.primary),
-              ),
-              onPressed: _proceedToNextLevel,
-            ),
+          AppButton.outline(
+            label: 'بدء المستوى التالي',
+            icon: Icons.arrow_forward_rounded,
+            onPressed: _proceedToNextLevel,
           ),
           const SizedBox(height: AppSpace.sm),
         ],
 
-        SizedBox(
-          height: AppSize.buttonH,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: palette.textMuted,
-            ),
-            icon: const Icon(Icons.refresh_rounded, size: AppIcon.sm),
-            label: Text(
-              'إعادة الاختبار لتثبيت المعرفة',
-              style: textTheme.label.copyWith(color: palette.textMuted),
-            ),
-            onPressed: _retakeQuiz,
-          ),
+        AppButton.tonal(
+          label: 'إعادة الاختبار لتثبيت المعرفة',
+          icon: Icons.refresh_rounded,
+          onPressed: _retakeQuiz,
         ),
-
         const SizedBox(height: AppSpace.sm),
-        SizedBox(
-          height: AppSize.buttonH,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'العودة لقائمة المسابقات',
-              style: textTheme.label.copyWith(color: palette.textSubtle),
-            ),
-          ),
+
+        AppButton.text(
+          label: 'العودة لقائمة المسابقات',
+          onPressed: () => Navigator.of(context).pop(),
         ),
 
         SizedBox(height: AppSize.navClearance(context)),
@@ -361,19 +360,21 @@ class _QuizResultPageState extends State<QuizResultPage> {
         vertical: AppSpace.lg,
       ),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.xs,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'مراجعة جميع الأسئلة ($_total)',
               style: textTheme.titleSmall,
             ),
-            TextButton.icon(
-              icon: const Icon(Icons.arrow_forward_rounded, size: AppIcon.sm),
-              label: Text(
-                'العودة للنتيجة',
-                style: textTheme.label.copyWith(color: palette.primary),
-              ),
+            AppButton.text(
+              label: 'العودة للنتيجة',
+              size: AppButtonSize.sm,
+              fullWidth: false,
+              icon: Icons.arrow_forward_rounded,
               onPressed: () => setState(() => _isReviewing = false),
             ),
           ],
@@ -391,7 +392,7 @@ class _QuizResultPageState extends State<QuizResultPage> {
               color: palette.surface,
               borderRadius: AppRadius.lgRadius,
               border: Border.all(
-                color: isCorrect ? palette.primary.withAlpha(90) : palette.error.withAlpha(90),
+                color: isCorrect ? palette.border : palette.error.withValues(alpha: 0.45),
               ),
               boxShadow: palette.shadow,
             ),
@@ -409,11 +410,22 @@ class _QuizResultPageState extends State<QuizResultPage> {
                         color: isCorrect ? palette.primarySoft : palette.errorSoft,
                         borderRadius: AppRadius.pillRadius,
                       ),
-                      child: Text(
-                        isCorrect ? 'إجابة صحيحة ✓' : 'إجابة خاطئة ✗',
-                        style: textTheme.caption.copyWith(
-                          color: isCorrect ? palette.primary : palette.error,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isCorrect ? Icons.check_rounded : Icons.close_rounded,
+                            size: AppIcon.sm,
+                            color: isCorrect ? palette.onPrimarySoft : palette.error,
+                          ),
+                          const SizedBox(width: AppSpace.xxs),
+                          Text(
+                            isCorrect ? 'إجابة صحيحة' : 'إجابة خاطئة',
+                            style: textTheme.captionBold.copyWith(
+                              color: isCorrect ? palette.onPrimarySoft : palette.error,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const Spacer(),

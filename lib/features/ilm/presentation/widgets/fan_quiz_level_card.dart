@@ -51,19 +51,17 @@ class FanQuizLevelCard extends StatelessWidget {
       label: level.title,
       child: Material(
         color: palette.surface,
-        borderRadius: AppRadius.xlRadius,
+        borderRadius: AppRadius.lgRadius,
         child: InkWell(
-          borderRadius: AppRadius.xlRadius,
+          borderRadius: AppRadius.lgRadius,
           onTap: onTap,
           child: Container(
             padding: const EdgeInsetsDirectional.all(AppSpace.lg),
             decoration: BoxDecoration(
-              borderRadius: AppRadius.xlRadius,
+              borderRadius: AppRadius.lgRadius,
               border: Border.all(
                 color: cardBorderColor,
-                width: (hasActiveSession || isCompleted || isRecommended)
-                    ? 1.3
-                    : 1.0,
+                width: (hasActiveSession || isRecommended) ? 1.2 : 1.0,
               ),
               boxShadow: palette.shadow,
             ),
@@ -74,32 +72,31 @@ class FanQuizLevelCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: AppSize.tap,
-                      height: AppSize.tap,
+                      width: AppSize.headerBadge,
+                      height: AppSize.headerBadge,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: hasActiveSession || isCompleted
                             ? fanTheme.softBg
                             : fanTheme.softBg.withValues(alpha: 0.55),
-                        shape: BoxShape.circle,
+                        borderRadius: AppRadius.mdRadius,
                         border: Border.all(
                           color: hasActiveSession
                               ? fanTheme.primary
                               : fanTheme.border,
-                          width: 1.4,
                         ),
                       ),
                       child: hasActiveSession
                           ? Icon(
                               Icons.play_arrow_rounded,
                               color: fanTheme.primary,
-                              size: AppIcon.sm,
+                              size: AppIcon.md,
                             )
                           : (isCompleted
                               ? Icon(
                                   Icons.check_rounded,
                                   color: fanTheme.primary,
-                                  size: AppIcon.sm,
+                                  size: AppIcon.md,
                                 )
                               : Text(
                                   '${level.levelNumber}',
@@ -215,7 +212,7 @@ class FanQuizLevelCard extends StatelessWidget {
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
                             color: i < stars ? palette.gold : palette.border,
-                            size: AppIcon.xs,
+                            size: AppIcon.sm,
                           );
                         }),
                       ),
@@ -255,13 +252,15 @@ class FanQuizLevelCard extends StatelessWidget {
                                 Icon(
                                   Icons.timelapse_rounded,
                                   color: palette.gold,
-                                  size: AppIcon.xs,
+                                  size: AppIcon.sm,
                                 ),
                                 const SizedBox(width: AppSpace.xs),
-                                Text(
-                                  'توقفت عند السؤال ${activeSession!.currentIndex + 1} من ${level.totalQuestions}',
-                                  style: textTheme.captionBold.copyWith(
-                                    color: palette.gold,
+                                Flexible(
+                                  child: Text(
+                                    'توقفت عند السؤال ${activeSession!.currentIndex + 1} من ${level.totalQuestions}',
+                                    style: textTheme.captionBold.copyWith(
+                                      color: palette.gold,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -355,7 +354,7 @@ class FanQuizLevelCard extends StatelessWidget {
                             color: isCompleted
                                 ? fanTheme.primary
                                 : palette.onPrimary,
-                            size: AppIcon.xs,
+                            size: AppIcon.sm,
                           ),
                         ],
                       ),

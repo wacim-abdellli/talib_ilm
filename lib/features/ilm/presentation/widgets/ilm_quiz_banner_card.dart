@@ -33,6 +33,8 @@ class IlmQuizBannerCard extends StatelessWidget {
 
     final totalStars = userStats?.totalStars ?? 0;
     final totalXp = userStats?.totalXp ?? 0;
+    final fanTheme =
+        currentFan != null ? palette.fanColor(currentFan.id) : null;
 
     return Container(
       margin: const EdgeInsetsDirectional.symmetric(
@@ -42,7 +44,7 @@ class IlmQuizBannerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: AppRadius.lgRadius,
-        border: Border.all(color: palette.primary.withAlpha(90)),
+        border: Border.all(color: fanTheme?.border ?? palette.border),
         boxShadow: palette.shadow,
       ),
       child: Material(
@@ -72,16 +74,19 @@ class IlmQuizBannerCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: AppSpace.xxl * 1.3,
-                  height: AppSpace.xxl * 1.3,
+                  width: AppSize.tap,
+                  height: AppSize.tap,
                   decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    shape: BoxShape.circle,
+                    color: fanTheme?.softBg ?? palette.primarySoft,
+                    borderRadius: AppRadius.mdRadius,
+                    border: Border.all(
+                      color: fanTheme?.border ?? palette.border,
+                    ),
                   ),
                   child: Icon(
                     currentFan?.icon ?? Icons.school_rounded,
-                    color: palette.primary,
-                    size: AppIcon.lg,
+                    color: fanTheme?.primary ?? palette.onPrimarySoft,
+                    size: AppIcon.md,
                   ),
                 ),
                 const SizedBox(width: AppSpace.md),
@@ -89,24 +94,25 @@ class IlmQuizBannerCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: AppSpace.xs,
+                        runSpacing: AppSpace.xxs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              currentFan != null
-                                  ? 'اختبارات ومستويات ${currentFan.title}'
-                                  : 'مسابقات واختبارات العلوم الشرعية',
-                              style: textTheme.titleSmall.copyWith(
-                                color: palette.text,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            currentFan != null
+                                ? 'اختبارات ومستويات ${currentFan.title}'
+                                : 'مسابقات واختبارات العلوم الشرعية',
+                            style: textTheme.titleSmall.copyWith(
+                              color: palette.text,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           if (totalXp > 0)
                             Container(
                               padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AppSpace.xs,
+                                horizontal: AppSpace.sm,
                                 vertical: AppSpace.xxs,
                               ),
                               decoration: BoxDecoration(
@@ -119,13 +125,15 @@ class IlmQuizBannerCard extends StatelessWidget {
                                   Icon(
                                     Icons.star_rounded,
                                     color: palette.gold,
-                                    size: AppIcon.xs,
+                                    size: AppIcon.sm,
                                   ),
                                   const SizedBox(width: AppSpace.xxs),
-                                  Text(
-                                    '$totalStars نجوم',
-                                    style: textTheme.caption.copyWith(
-                                      color: palette.gold,
+                                  Flexible(
+                                    child: Text(
+                                      '$totalStars نجوم',
+                                      style: textTheme.captionBold.copyWith(
+                                        color: palette.gold,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -136,31 +144,22 @@ class IlmQuizBannerCard extends StatelessWidget {
                       const SizedBox(height: AppSpace.xxs),
                       Text(
                         currentFan != null
-                          ? '3 مستويات متدرجة مع الدروس والأدلة الشرعية'
-                          : 'اختبر حفظك وفهمك في العقيدة، الفقه، الحديث، والتفسير مع الشروحات',
+                            ? '${currentFan.levels.length} مستويات متدرجة مع الدروس والأدلة الشرعية'
+                            : 'اختبر حفظك وفهمك في العقيدة، الفقه، الحديث، والتفسير مع الشروحات',
                         style: textTheme.caption.copyWith(
                           color: palette.textMuted,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpace.sm),
-                Container(
-                  width: AppSpace.xxl,
-                  height: AppSpace.xxl,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    color: palette.primary,
-                    size: AppIcon.sm,
-                  ),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: palette.textSubtle,
+                  size: AppIcon.sm,
                 ),
               ],
             ),
