@@ -1,3 +1,19 @@
+## Stage R101 — Single-Layer Header Badges & Clean Leading Icons (14 December 2026)
+
+- **Branch / Tag**: `ui/r101-clean-single-layer-header-icons` · `ui-r101-done`
+- **Summary**:
+  - Removed the redundant nested frame (`surfaceRaised` + outer border wrapping an inner `primarySoft` container) from `AppHeaderBadge` in `lib/shared/widgets/app_page_header.dart`.
+  - Feature tabs (`PrayerHeader`, `IlmHeader`, `AdhkarHeader`) now render a single crisp borderless `48dp` `primarySoft` squircle with a centered `AppIcon.lg` (`24dp`) `onPrimarySoft` icon.
+  - Brand emblem tabs (`HomeHeader`, `MorePageHeader`) now render their transparent logo assets inside a single borderless `surfaceRaised` squircle (`palette.shadow`, zero outer gold border ring).
+  - Updated and visually verified the 6 header golden PNGs (`home_header_{light_1_0,dark_1_5}.png`, `prayer_header_{light_1_0,dark_1_5}.png`, `adhkar_header_{light_1_0,dark_1_5}.png`).
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub` → `No issues found!`.
+  - `flutter test --no-pub` across 7 targeted suites (`r98_unified_headers_and_maktaba_count_test.dart`, `r97_ilm_cards_ux_test.dart`, `home_page_hierarchy_test.dart`, `more_page_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `adhkar_page_priority_test.dart`, `accessibility_ui_correctness_test.dart`) → `35` passed, `0` failed.
+  - Header goldens (`HomeHeader` 2, `PrayerHeader` 2, `AdhkarHeader` 1) → `5` passed, `0` failed, visually inspected in Light (`1.0x`) and Dark (`1.5x`).
+- **Open issues**:
+  - Skipped `flutter build apk --debug` per explicit user instruction (`"dont build apk , continue"`). Unrelated non-header test suites were not run in this targeted UI pass.
+
 ## Stage R100 — Clean Adhkar Typography Presets & 55% Default Scale (14 December 2026)
 - **Branch**: `ui/r100-adhkar-font-scale-presets` (merged fast-forward to `main`) · **Tag**: `ui-r100-done` · **Files changed**: `5`
 - **Changes Implemented**:

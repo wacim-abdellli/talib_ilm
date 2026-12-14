@@ -5,8 +5,8 @@ import '../../app/theme/app_palette.dart';
 
 /// Unified 44x44 leading badge shared across all 5 primary navigation headers.
 ///
-/// Renders either a feature icon inside a soft tinted frame or a brand emblem
-/// image (for Home and More) inside the same Calm Scholar squircle geometry.
+/// Renders a single clean Calm Scholar container: either a soft borderless
+/// tinted icon badge (Prayer, Ilm, Adhkar) or a crisp emblem tile (Home, More).
 class AppHeaderBadge extends StatelessWidget {
   final IconData? icon;
   final String? assetPath;
@@ -26,22 +26,18 @@ class AppHeaderBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final borderColor = goldAccent
-        ? palette.gold.withValues(alpha: 0.35)
-        : palette.border;
 
-    final badgeBox = Container(
-      width: AppSize.tap,
-      height: AppSize.tap,
-      padding: const EdgeInsetsDirectional.all(AppSpace.xs),
-      decoration: BoxDecoration(
-        color: palette.surfaceRaised,
-        borderRadius: AppRadius.mdRadius,
-        border: Border.all(color: borderColor, width: 1.2),
-        boxShadow: palette.shadow,
-      ),
-      child: assetPath != null
-          ? ClipRRect(
+    final badgeBox = assetPath != null
+        ? Container(
+            width: AppSize.tap,
+            height: AppSize.tap,
+            padding: const EdgeInsetsDirectional.all(AppSpace.xs),
+            decoration: BoxDecoration(
+              color: palette.surfaceRaised,
+              borderRadius: AppRadius.mdRadius,
+              boxShadow: palette.shadow,
+            ),
+            child: ClipRRect(
               borderRadius: AppRadius.smRadius,
               child: Image.asset(
                 assetPath!,
@@ -52,21 +48,23 @@ class AppHeaderBadge extends StatelessWidget {
                   color: palette.gold,
                 ),
               ),
-            )
-          : Container(
-              decoration: BoxDecoration(
-                color: goldAccent ? palette.goldSoft : palette.primarySoft,
-                borderRadius: AppRadius.smRadius,
-              ),
-              child: Center(
-                child: Icon(
-                  icon,
-                  size: AppIcon.md,
-                  color: goldAccent ? palette.gold : palette.onPrimarySoft,
-                ),
+            ),
+          )
+        : Container(
+            width: AppSize.tap,
+            height: AppSize.tap,
+            decoration: BoxDecoration(
+              color: goldAccent ? palette.goldSoft : palette.primarySoft,
+              borderRadius: AppRadius.mdRadius,
+            ),
+            child: Center(
+              child: Icon(
+                icon,
+                size: AppIcon.lg,
+                color: goldAccent ? palette.gold : palette.onPrimarySoft,
               ),
             ),
-    );
+          );
 
     if (onTap == null) return badgeBox;
 
