@@ -294,7 +294,10 @@ void main() {
             .widgetList<QuizOptionTile>(find.byType(QuizOptionTile))
             .toList();
         expect(tiles.any((t) => t.text == q4CorrectText), isTrue);
-        await tester.tap(find.text(q4CorrectText).first);
+        final correctFinder = find.text(q4CorrectText).first;
+        await tester.ensureVisible(correctFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(correctFinder);
         await tester.pumpAndSettle();
 
         expect(find.byType(QuizLessonExplanationCard), findsOneWidget);

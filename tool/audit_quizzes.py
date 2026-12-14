@@ -366,6 +366,79 @@ def check_ahl_sunnah_doctrinal_safety(q, strict=False):
     return errors
 
 
+_RAW_LEAK_STOPWORDS = (
+    'في', 'من', 'عن', 'على', 'إلى', 'أن', 'إن', 'ما', 'لا', 'لم', 'لن', 'قد',
+    'أو', 'ثم', 'بل', 'هذا', 'هذه', 'ذلك', 'تلك', 'هو', 'هي', 'هم', 'هن',
+    'الذي', 'التي', 'الذين', 'اللتان', 'اللواتي', 'بين', 'عند', 'مع', 'بعد',
+    'قبل', 'حول', 'دون', 'غير', 'سوى', 'كل', 'بعض', 'جميع', 'أحد', 'إحدى',
+    'إذا', 'إذ', 'لما', 'حتى', 'منذ', 'كي', 'لكي', 'لأن', 'بسبب', 'حيث',
+    'كيف', 'متى', 'أين', 'ماذا', 'هل', 'أي', 'كم', 'يكون', 'تكون', 'كان',
+    'كانت', 'كانوا', 'ليس', 'ليست', 'قال', 'يقول', 'تعالى', 'عز', 'وجل',
+    'صلى', 'الله', 'عليه', 'وسلم', 'رضي', 'عنه', 'عنها', 'عنهم', 'رحمه',
+    'السلام', 'سبحانه', 'رسول', 'نبي', 'النبي', 'بن', 'أبو', 'أبي', 'أم',
+    'ذو', 'ذي', 'ذات', 'فيها', 'فيه', 'منها', 'منه', 'عليها', 'لها', 'له',
+    'بها', 'به', 'إليها', 'إليه', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة',
+    'فقط', 'أيضاً', 'وهو', 'وهي', 'وأن', 'ولا', 'وما', 'حكم', 'معنى',
+    'المقصود', 'تعريف', 'سبب', 'فضل', 'دليل', 'أهم', 'أول', 'آخر', 'عدد',
+    'أقسام', 'أنواع', 'شروط', 'أركان', 'واجبات', 'سنن', 'مبطلات', 'نواقض',
+    'صاحب', 'لقب', 'اسم', 'سورة', 'قوله', 'القرآن', 'الكريم', 'السنة',
+    'النبوية', 'الإسلام', 'المسلم', 'المسلمين', 'الشريعة', 'الشرعي',
+    'الشرعية', 'الدين', 'الحق', 'الباطل', 'العبادة', 'العلم', 'أهل',
+    'الجماعة', 'الكتاب', 'القول', 'الأمر', 'النهي', 'الشيء', 'الأصل',
+    'الفرق', 'الجمع', 'المثال', 'الآية', 'الحديث',
+)
+_LEAK_STOPWORDS = frozenset(
+    t for w in _RAW_LEAK_STOPWORDS
+    for nw in (_norm(w),)
+    for t in (nw, nw[2:] if nw.startswith('ال') and len(nw) >= 5 else nw)
+)
+
+
+def _distinctive_tokens(text):
+    """Extract normalized content tokens excluding Arabic and domain stopwords."""
+    out = set()
+    for w in re.findall(r'[\u0621-\u064a]{3,}', _norm(text)):
+        if w in _LEAK_STOPWORDS:
+            continue
+        if w.startswith('ال') and len(w) >= 5:
+            w = w[2:]
+        elif len(w) >= 6 and w[0] in 'وبفل' and w[1:3] == 'ال':
+            w = w[3:]
+        if w not in _LEAK_STOPWORDS and len(w) >= 3:
+            out.add(w)
+    return out
+
+
+def _check_leak_and_shallow_lesson(qid, q_text, opts, ci, lesson_text):
+    """Reject stem-to-correct keyword leakage and copy-answer lessons."""
+    issues = []
+    qt = _distinctive_tokens(q_text)
+    ct = _distinctive_tokens(opts[ci])
+    wt = set()
+    for i, opt in enumerate(opts):
+        if i != ci:
+            wt |= _distinctive_tokens(opt)
+
+    c_only = (ct & qt) - wt
+    nq = _norm(q_text)
+    nc = _norm(opts[ci])
+    nl = _norm(lesson_text)
+
+    if len(nc) >= 12 and nc in nq:
+        issues.append(f"{qid}: stem contains correct option verbatim")
+    elif len(c_only) >= 3 or (
+        len(c_only) >= 2 and ct and (len(c_only) / len(ct)) >= 0.40
+    ):
+        issues.append(f"{qid}: stem-answer keyword leakage ({sorted(c_only)})")
+
+    lt = _distinctive_tokens(lesson_text)
+    novel = lt - ct - qt
+    same_prefix = len(nq) >= 24 and nl.startswith(nq[:24])
+    if len(novel) < 4 or (len(nc) >= 8 and nc in nl and len(novel) < 6) or same_prefix:
+        issues.append(f"{qid}: shallow/copy-answer lesson (novel_tokens={len(novel)})")
+    return issues
+
+
 def check_strict_difficulty_bank(questions_by_fan, expected_levels_map=None):
     """Strict psychometric and monotonic difficulty audit across fans and levels."""
     levels_map = expected_levels_map or EXPECTED_LEVELS_MAP
@@ -412,6 +485,12 @@ def check_strict_difficulty_bank(questions_by_fan, expected_levels_map=None):
             for pat in TEMPLATE_SPAM_PATTERNS:
                 if re.search(pat, q_text):
                     errors.append(f"{qid}: boilerplate template stem ({pat})")
+
+            errors.extend(
+                _check_leak_and_shallow_lesson(
+                    qid, q_text, opts, ci, q.get('lesson', '')
+                )
+            )
 
             diff = q.get('difficulty')
             if not isinstance(diff, int) or not (1 <= diff <= 5):

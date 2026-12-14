@@ -1,3 +1,31 @@
+## Stage R106 — Pillar 3 Rewrite (Seerah, Sahaba, Prophets & Adab), Anti-Leakage Gate & Release v1.3.19 (14 December 2026)
+
+- **Branch / Tags**: `ui/r106-pillar3-seerah-sahaba-prophets-adab-and-release` · `ui-r106-done` · `v1.3.19`
+- **Summary**:
+  - Upgraded [tool/audit_quizzes.py](file:///d:/Projects/talib_ilm-main/tool/audit_quizzes.py) (`check_strict_difficulty_bank`) with stem-to-answer lexical leakage rejection and anti-copy-answer lesson validation (`_RAW_LEAK_STOPWORDS`, `_LEAK_STOPWORDS`, `_distinctive_tokens`, `_check_leak_and_shallow_lesson`), backed by `2` new unit tests in [tool/test_audit_quizzes_gates.py](file:///d:/Projects/talib_ilm-main/tool/test_audit_quizzes_gates.py).
+  - Cleaned `dump_quran_0176` (`النهار`/`الليل` mismatch) and `13` leaky dump items across Pillars 1–2 source banks (`bank_fiqh.py`, `bank_hadith.py`, `bank_quran.py`, `bank_tajweed.py`, `bank_arabic.py`, `bank_usul.py`).
+  - Added Stage 4 / Pillar 3 Python quiz banks and extended [tool/build_tiered_quiz_bank.py](file:///d:/Projects/talib_ilm-main/tool/build_tiered_quiz_bank.py) with `--pillar 3` and `--all`:
+    - `seerah` (`7` levels, `112` Qs: `30` Dart + `82` Dump) in [bank_seerah.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_seerah.py) / [quiz_seerah_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_seerah_catalog.dart)
+    - `sahaba` (`7` levels, `122` Qs: `30` Dart + `92` Dump) in [bank_sahaba.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_sahaba.py) / [quiz_sahaba_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_sahaba_catalog.dart)
+    - `prophets_names` (`9` levels, `160` Qs: `30` Dart + `130` Dump) in [bank_prophets_names.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_prophets_names.py) / [quiz_prophets_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_prophets_catalog.dart)
+    - `adab` (`6` levels, `104` Qs: `30` Dart + `74` Dump) in [bank_adab.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_adab.py) / [quiz_adab_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_adab_catalog.dart)
+  - Regenerated [quiz_questions_dump.json](file:///d:/Projects/talib_ilm-main/assets/data/quiz_questions_dump.json) (`1,169` dump + `330` Dart = `1,499` unique verified questions across all `11` disciplines and `86` levels with `0` `--strict-difficulty` errors).
+  - Replaced `ListView` with `SingleChildScrollView` + `Column` in [quiz_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_session_page.dart) to prevent option-mounting flake (`ensureVisible` in [r90_quiz_audit_and_flex_ux_test.dart](file:///d:/Projects/talib_ilm-main/test/r90_quiz_audit_and_flex_ux_test.dart)), added [r106_pillar3_and_full_bank_rigor_test.dart](file:///d:/Projects/talib_ilm-main/test/r106_pillar3_and_full_bank_rigor_test.dart), and bumped [pubspec.yaml](file:///d:/Projects/talib_ilm-main/pubspec.yaml) to `1.0.9+2013`.
+- **Verification**:
+  - `flutter analyze --no-pub` → `No issues found! (ran in 13.1s)`.
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - `python tool/audit_quizzes.py --strict-difficulty` → `Total unique verified questions: 1499`, `Errors found: 0`.
+  - `python -m unittest tool/test_audit_quizzes_gates.py` → `Ran 6 tests`, `OK`.
+  - `python tool/verify_android_signing_fail_closed.py` → `ALL ANDROID SIGNING FAIL-CLOSED TESTS PASSED!`.
+  - `python tool/test_release_readiness_checks.py` → `Ran 27 tests`, `OK`.
+  - Targeted `13` quiz/Ilm/Ikhtibarat/golden test suites → `All tests passed! (+66)`; `r90_quiz_audit_and_flex_ux_test.dart` passed `5/5` consecutive runs.
+  - `flutter build apk --debug --no-pub` → built `build\app\outputs\flutter-apk\app-debug.apk`.
+  - Signed split release APKs (`flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/app/outputs/symbols --tree-shake-icons --no-pub`) + `apksigner verify --print-certs` OK:
+    - `build/app/outputs/flutter-apk/talib_ilm_modern_phones_release.apk`: `93,300,646` bytes (`88.98 MiB`)
+    - `build/app/outputs/flutter-apk/talib_ilm_old_phones_release.apk`: `94,248,612` bytes (`89.88 MiB`)
+- **Open issues**:
+  - Earlier full `flutter test --no-pub --concurrency=2` run (before the final R90 fix) reported `+990 -21`: the `1` R90 flake was fixed and verified `5/5` above, while `20` pre-existing failures from `main` (`bcff0a2`) remain untouched (`18` golden pixel diffs and `2` assertions in `r92_fixed_font_scale_and_widgets_test.dart` expecting `0.8` vs `0.85`).
+
 ## Stage R105 — Pillar 2 Rewrite (Quran, Tajweed & Arabic) + Ikhtibarat Calm Scholar UI/UX (14 December 2026)
 
 - **Branch / Tag**: `ui/r105-pillar2-quran-tajweed-arabic-and-ux` · `ui-r105-done`

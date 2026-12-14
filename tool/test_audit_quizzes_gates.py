@@ -154,6 +154,71 @@ class TestAuditQuizzesGates(unittest.TestCase):
         bad_errs = aq.check_strict_difficulty_bank({'usul': build_bank(mastery_diff=2)}, {'usul': 6})
         self.assertTrue(any('Mastery' in e or 'easy' in e for e in bad_errs))
 
+    def test_rejects_stem_answer_leakage(self):
+        qs = []
+        for idx in range(16):
+            ci = idx % 4
+            opts = [
+                'مسألة أصولية معتبرة في دلالة العام المستغرق',
+                'مسألة فقهية فرعية في أبواب السلم والصرف',
+                'مسألة نحوية متعلقة برفع المضارع المعتل',
+                'مسألة تاريخية في وقائع السيرة المدنية',
+            ]
+            q = _make_q(
+                f'lk_{idx}',
+                fan_id='usul',
+                level_id='usul_l1',
+                difficulty=1,
+                correct_idx=ci,
+                options=opts,
+            )
+            q['lesson'] = (
+                'تتنوع مسائل الفنون الشرعية في الاستدلال والجمع بين النصوص والأحكام '
+                'المقررة لدى المحققين من العلماء في كل باب معتبر.'
+            )
+            qs.append(q)
+
+        # Inject a question echoing keywords unique to correct option
+        leaked = qs[0]
+        leaked['correctIndex'] = 0
+        leaked['question'] = 'ما الضابط المقرر في دلالة العام المستغرق عند محققي الأصول؟'
+        errs = aq.check_strict_difficulty_bank({'usul': qs}, {'usul': 1})
+        self.assertTrue(
+            any('leakage' in e or 'verbatim' in e for e in errs),
+            f"Expected stem leakage error, got: {errs}",
+        )
+
+    def test_rejects_shallow_copy_answer_lesson(self):
+        qs = []
+        for idx in range(16):
+            ci = idx % 4
+            opts = [
+                'إفراد الله تعالى بالعبادة واجتناب الشركيات كلها',
+                'الاقتصار على الإقرار بالخالق دون اتباع الرسل',
+                'الجمع بين النفي والإثبات في باب الأسماء فقط',
+                'تقديم الرأي العقلي على صريح الوحي عند التعارض',
+            ]
+            q = _make_q(
+                f'ls_{idx}',
+                fan_id='aqidah',
+                level_id='aqidah_l1',
+                difficulty=1,
+                correct_idx=ci,
+                options=opts,
+            )
+            q['lesson'] = (
+                'التزام المنهج الحق يثمر طمأنينة القلب وصلاح العمل واستقامة السلوك '
+                'في العبادات والمعاملات على بصيرة وهداية ربانية.'
+            )
+            qs.append(q)
+
+        qs[0]['lesson'] = 'فضيلة عظيمة: ' + qs[0]['options'][qs[0]['correctIndex']]
+        errs = aq.check_strict_difficulty_bank({'aqidah': qs}, {'aqidah': 1})
+        self.assertTrue(
+            any('shallow/copy-answer lesson' in e for e in errs),
+            f"Expected shallow lesson error, got: {errs}",
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

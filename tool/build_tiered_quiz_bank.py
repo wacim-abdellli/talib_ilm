@@ -6,6 +6,8 @@ assets/data/quiz_questions_dump.json.
 Usage:
   python tool/build_tiered_quiz_bank.py --pillar 1
   python tool/build_tiered_quiz_bank.py --pillar 2
+  python tool/build_tiered_quiz_bank.py --pillar 3
+  python tool/build_tiered_quiz_bank.py --all
 """
 from __future__ import annotations
 
@@ -20,11 +22,15 @@ if str(ROOT) not in sys.path:
 
 from tool.quiz_banks.common import materialize_fan_bank  # noqa: E402
 from tool.quiz_banks import (  # noqa: E402
+    bank_adab,
     bank_aqidah,
     bank_arabic,
     bank_fiqh,
     bank_hadith,
+    bank_prophets_names,
     bank_quran,
+    bank_sahaba,
+    bank_seerah,
     bank_tajweed,
     bank_usul,
 )
@@ -301,6 +307,153 @@ PILLAR_2_SPECS = [
     },
 ]
 
+PILLAR_3_SPECS = [
+    {
+        'fan_id': 'seerah',
+        'dart_prefix': 'sr',
+        'class_name': 'QuizSeerahCatalog',
+        'field_name': 'seerahFan',
+        'doc': 'Authentic quiz questions and educational lessons for Prophetic Seerah and Islamic History.',
+        'title': 'السيرة النبوية والتاريخ',
+        'subtitle': 'العهد المكي، الهجرة، الغزوات النبوية، الخلفاء الراشدون، وتاريخ الإسلام',
+        'icon': 'Icons.history_edu_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_seerah_catalog.dart',
+        'dart_items': bank_seerah.SEERAH_DART,
+        'dump_items': bank_seerah.SEERAH_DUMP,
+        'levels': [
+            {
+                'id': 'seerah_l1',
+                'num': 1,
+                'title': 'المستوى الأول: المولد النبوي الشريف والنشأة والعهد المكي',
+                'desc': 'نسب النبي ﷺ الشريف، طفولته المباركة، حلف الفضول، وزواجه بخديجة رضي الله عنها',
+                'tier': 1,
+            },
+            {
+                'id': 'seerah_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: بعثة النبي ﷺ والدعوة المكية والابتلاء',
+                'desc': 'نزول الوحي في غار حراء، الدعوة السرية والجهرية، وصبر المستضعفين والهجرة إلى الحبشة',
+                'tier': 2,
+            },
+            {
+                'id': 'seerah_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: الإسراء والمعراج والهجرة المباركة للمدينة',
+                'desc': 'حادثة الإسراء والمعراج، بيعة العقبة الأولى والثانية، ومعالم طريق الهجرة النبوية',
+                'tier': 3,
+            },
+        ],
+    },
+    {
+        'fan_id': 'sahaba',
+        'dart_prefix': 'sh',
+        'class_name': 'QuizSahabaCatalog',
+        'field_name': 'sahabaFan',
+        'doc': 'Authentic quiz questions and educational lessons for the Companions of the Prophet (Sahaba).',
+        'title': 'سير الصحابة والخلفاء الراشدين',
+        'subtitle': 'مناقب الصديق والفاروق وذي النورين وعلي، والمبشرين وأعلام الصحابة',
+        'icon': 'Icons.shield_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_sahaba_catalog.dart',
+        'dart_items': bank_sahaba.SAHABA_DART,
+        'dump_items': bank_sahaba.SAHABA_DUMP,
+        'levels': [
+            {
+                'id': 'sahaba_l1',
+                'num': 1,
+                'title': 'المستوى الأول: الخلفاء الراشدون الأربعة ومناقبهم العظيمة',
+                'desc': 'سير ومناقب أبي بكر الصديق، عمر الفاروق، عثمان ذي النورين، وعلي المرتضى رضي الله عنهم',
+                'tier': 1,
+            },
+            {
+                'id': 'sahaba_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: العشرة المبشرون بالجنة وكبار المهاجرين',
+                'desc': 'طلحة بن عبيد الله، الزبير بن العوام، سعد بن أبي وقاص، سعيد بن زيد، أبو عبيدة، وابن عوف',
+                'tier': 2,
+            },
+            {
+                'id': 'sahaba_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: فضلاء الأنصار وأهل بدر الأبرار',
+                'desc': 'سعد بن معاذ، أسيد بن حضير، أهل بدر الكرام، ومواقف النصرة والتضحية الخالدة',
+                'tier': 3,
+            },
+        ],
+    },
+    {
+        'fan_id': 'prophets_names',
+        'dart_prefix': 'pn',
+        'class_name': 'QuizProphetsCatalog',
+        'field_name': 'prophetsNamesFan',
+        'doc': "Authentic quiz questions and educational lessons for Stories of the Prophets and Asma' Allah Al-Husna.",
+        'title': 'قصص الأنبياء وأسماء الله الحسنى',
+        'subtitle': 'أولو العزم من الرسل، معجزات الأنبياء، معاني أسماء الله وآثارها الإيمانية',
+        'icon': 'Icons.auto_awesome_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_prophets_catalog.dart',
+        'dart_items': bank_prophets_names.PROPHETS_DART,
+        'dump_items': bank_prophets_names.PROPHETS_DUMP,
+        'levels': [
+            {
+                'id': 'prophets_names_l1',
+                'num': 1,
+                'title': 'المستوى الأول: آدم، إدريس، نوح، وهود عليهم السلام',
+                'desc': 'أبو البشر وتوبة الله عليه، أول من خط بالقلم، شيخ المرسلين والطوفان، ونبي عاد',
+                'tier': 1,
+            },
+            {
+                'id': 'prophets_names_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: صالح، إبراهيم الخليل، ولوط عليهم السلام',
+                'desc': 'نبي ثمود وناقة الله، إمام الحنفاء وبناء الكعبة، وبلاء المؤتفكات ونجاة لوط',
+                'tier': 1,
+            },
+            {
+                'id': 'prophets_names_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: إسماعيل، إسحاق، يعقوب، ويوسف عليهم السلام',
+                'desc': 'الذبيح وبئر زمزم، وبشرى إسحاق، والصبر الجميل وملك مصر في أحسن القصص',
+                'tier': 2,
+            },
+        ],
+    },
+    {
+        'fan_id': 'adab',
+        'dart_prefix': 'ad',
+        'class_name': 'QuizAdabCatalog',
+        'field_name': 'adabFan',
+        'doc': 'Authentic quiz questions and educational lessons for Islamic Etiquette, Heart Purification, and Adhkar.',
+        'title': 'الآداب والتزكية والأذكار',
+        'subtitle': 'آداب طالب العلم، بر الوالدين، تزكية النفس، وأذكار اليوم والليلة',
+        'icon': 'Icons.favorite_border_rounded',
+        'out_dart': ROOT / 'lib' / 'features' / 'ilm' / 'data' / 'catalogs' / 'quiz_adab_catalog.dart',
+        'dart_items': bank_adab.ADAB_DART,
+        'dump_items': bank_adab.ADAB_DUMP,
+        'levels': [
+            {
+                'id': 'adab_l1',
+                'num': 1,
+                'title': 'المستوى الأول: حلية طالب العلم وآداب الطلب',
+                'desc': 'إخلاص النية، توقير العلماء، حفظ الوقت، علو الهمة، والعمل بالعلم النافع',
+                'tier': 1,
+            },
+            {
+                'id': 'adab_l2',
+                'num': 2,
+                'title': 'المستوى الثاني: أعمال القلوب والورع والخشوع والإخلاص',
+                'desc': 'محبة الله ورجاؤه وخوفه، التوكل، الإنابة، وتطهير القلب من الغل والحسد والرياء',
+                'tier': 2,
+            },
+            {
+                'id': 'adab_l3',
+                'num': 3,
+                'title': 'المستوى الثالث: حفظ اللسان وحقوق الإخوة والمعاشرة',
+                'desc': 'آفات اللسان من الغيبة والنميمة، حسن الخلق، الوفاء بالعهود، وبشاشة الوجه',
+                'tier': 3,
+            },
+        ],
+    },
+]
+
 
 def render_dart_catalog(spec: dict, dart_records: list[dict]) -> str:
     by_level = {}
@@ -426,13 +579,19 @@ def build_specs(specs: list[dict]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description='Generate tiered Ahl al-Sunnah quiz banks.')
-    parser.add_argument('--pillar', type=int, choices=[1, 2], required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--pillar', type=int, choices=[1, 2, 3])
+    group.add_argument('--all', action='store_true')
     args = parser.parse_args()
 
-    if args.pillar == 1:
+    if args.all:
+        build_specs(PILLAR_1_SPECS + PILLAR_2_SPECS + PILLAR_3_SPECS)
+    elif args.pillar == 1:
         build_specs(PILLAR_1_SPECS)
     elif args.pillar == 2:
         build_specs(PILLAR_2_SPECS)
+    elif args.pillar == 3:
+        build_specs(PILLAR_3_SPECS)
     return 0
 
 

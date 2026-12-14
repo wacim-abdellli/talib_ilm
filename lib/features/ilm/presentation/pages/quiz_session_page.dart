@@ -374,13 +374,15 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ),
             ),
           ),
-          body: ListView(
+          body: SingleChildScrollView(
             controller: _scrollController,
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppSpace.xl,
               vertical: AppSpace.lg,
             ),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Wrap(
                 spacing: AppSpace.sm,
                 runSpacing: AppSpace.xs,
@@ -565,7 +567,8 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
               ],
 
               SizedBox(height: AppSize.navClearance(context)),
-            ],
+              ],
+            ),
           ),
           bottomNavigationBar: QuizSessionBottomBar(
             currentIndex: _currentIndex,
