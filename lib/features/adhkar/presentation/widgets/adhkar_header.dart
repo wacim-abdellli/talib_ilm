@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/widgets/app_back_button.dart';
-import '../../../../shared/widgets/icon_badge.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 import '../adhkar_category_registry.dart';
 
 class AdhkarHeader extends StatefulWidget {
@@ -63,7 +63,7 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
     final activeBg = palette.primary;
     final activeText = palette.onPrimary;
 
-    final inactiveBg = palette.surface;
+    final inactiveBg = palette.surfaceRaised;
     final inactiveBorder = palette.border;
     final inactiveText = palette.textMuted;
 
@@ -71,36 +71,47 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadius.mdRadius,
-        child: Container(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpace.md,
-            vertical: AppSpace.sm,
-          ),
-          decoration: BoxDecoration(
-            color: isActive ? activeBg : inactiveBg,
-            borderRadius: AppRadius.mdRadius,
-            border: Border.all(
-              color: isActive ? palette.primary : inactiveBorder,
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: AppIcon.sm,
-                color: isActive ? activeText : inactiveText,
+        borderRadius: AppRadius.pillRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.tap),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.md,
+                vertical: AppSpace.sm,
               ),
-              const SizedBox(width: AppSpace.xs),
-              Text(
-                label,
-                style: (isActive ? context.text.labelBold : context.text.labelMedium).copyWith(
-                  color: isActive ? activeText : inactiveText,
+              decoration: BoxDecoration(
+                color: isActive ? activeBg : inactiveBg,
+                borderRadius: AppRadius.pillRadius,
+                border: Border.all(
+                  color: isActive ? palette.primary : inactiveBorder,
+                  width: 1,
                 ),
+                boxShadow: isActive ? const [] : palette.shadow,
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: AppIcon.sm,
+                    color: isActive ? activeText : inactiveText,
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Text(
+                    label,
+                    style: (isActive
+                            ? context.text.labelBold
+                            : context.text.labelMedium)
+                        .copyWith(
+                      color: isActive ? activeText : inactiveText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -112,15 +123,12 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
     final palette = context.palette;
 
     return Container(
+      color: palette.bg,
       padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpace.xl,
         AppSpace.lg,
-        AppSpace.xl,
+        AppSpace.md,
         AppSpace.lg,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(bottom: BorderSide(color: palette.border, width: 1)),
+        AppSpace.sm,
       ),
       child: SafeArea(
         bottom: false,
@@ -228,114 +236,51 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                     AppBackButton(onTap: widget.onBack),
                     const SizedBox(width: AppSpace.xs),
                   ],
-                  const IconBadge(
+                  const AppHeaderBadge(
                     icon: Icons.auto_awesome_rounded,
                   ),
                   const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            'الأذكار والأدعية',
-                            style: context.text.title.copyWith(
-                              color: palette.text,
-                            ),
-                            maxLines: 1,
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            'احفظ أذكار اليوم والليلة من السنة',
-                            style: context.text.bodySmall.copyWith(
-                              color: palette.textMuted,
-                            ),
-                            maxLines: 1,
-                          ),
-                        ),
-                      ],
+                  const Expanded(
+                    child: AppHeaderTitleBlock(
+                      title: 'الأذكار والأدعية',
+                      subtitle: 'احفظ أذكار اليوم والليلة من السنة',
+                      subtitleMaxLines: 2,
                     ),
                   ),
-                  // Notifications / Reminders Icon Button
+                  const SizedBox(width: AppSpace.xs),
                   if (widget.onNotifications != null)
-                    IconButton(
-                      icon: Icon(
-                        Icons.notifications_active_outlined,
-                        size: AppIcon.md,
-                        color: palette.gold,
-                      ),
+                    AppHeaderCircleAction(
+                      icon: Icons.notifications_active_outlined,
                       tooltip: 'تنبيهات الأذكار',
-                      onPressed: widget.onNotifications,
+                      iconColor: palette.gold,
+                      onPressed: widget.onNotifications!,
                     ),
-                  // Search Dhikr Icon Button
                   if (widget.showSearchButton)
-                    IconButton(
-                      icon: Icon(
-                        Icons.search_rounded,
-                        size: AppIcon.md,
-                        color: palette.textMuted,
-                      ),
+                    AppHeaderCircleAction(
+                      icon: Icons.search_rounded,
                       tooltip: 'بحث في الأذكار',
                       onPressed: () => setState(() => _isSearching = true),
                     ),
-                  const SizedBox(width: AppSpace.xs),
-                  // Streak Badge
-                  Semantics(
-                    label: 'أيام التتابع في الذكر والتعلم: ${widget.streak}',
-                    child: Tooltip(
-                      message: widget.streak > 0
-                          ? 'مواظبة ${widget.streak} أيام متتالية'
-                          : 'سجل التتابع يبدأ بأول ورد اليوم',
-                      child: Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.md,
-                          vertical: AppSpace.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: widget.streak > 0
-                              ? palette.goldSoft
-                              : palette.surfaceMuted,
-                          borderRadius: AppRadius.smRadius,
-                          border: Border.all(
-                            color: widget.streak > 0
-                                ? palette.gold.withValues(alpha: 0.3)
-                                : palette.border,
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.local_fire_department_rounded,
-                              size: AppIcon.sm,
-                              color: widget.streak > 0
-                                  ? palette.gold
-                                  : palette.textMuted,
-                            ),
-                            const SizedBox(width: AppSpace.xs),
-                            Text(
-                              '${widget.streak}',
-                              style: context.text.labelBold.copyWith(
-                                color: widget.streak > 0
-                                    ? palette.gold
-                                    : palette.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  AppHeaderPillChip(
+                    icon: Icons.local_fire_department_rounded,
+                    label: '${widget.streak}',
+                    tooltip: widget.streak > 0
+                        ? 'مواظبة ${widget.streak} أيام متتالية'
+                        : 'سجل التتابع يبدأ بأول ورد اليوم',
+                    bgColor: widget.streak > 0
+                        ? palette.goldSoft
+                        : palette.surfaceRaised,
+                    fgColor: widget.streak > 0
+                        ? palette.gold
+                        : palette.textMuted,
+                    borderColor: widget.streak > 0
+                        ? palette.gold.withValues(alpha: 0.35)
+                        : palette.border,
                   ),
                 ],
               ),
             ],
-            const SizedBox(height: AppSpace.lg),
+            const SizedBox(height: AppSpace.sm),
             // Category tabs
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

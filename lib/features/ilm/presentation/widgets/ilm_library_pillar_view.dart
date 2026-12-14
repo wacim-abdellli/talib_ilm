@@ -9,24 +9,9 @@ import '../../data/catalogs/mutun_audio_catalog.dart';
 import '../../data/models/islamic_quiz_models.dart';
 import '../../data/models/shamela_models.dart';
 import '../../data/services/shamela_service.dart';
+import 'ilm_library_disciplines.dart';
 import 'ilm_library_filter_sheet.dart';
 import 'shamela_book_card.dart';
-
-class _LibraryDiscipline {
-  final String key;
-  final String label;
-  final List<int> categoryIds;
-  final String? fanId;
-  final List<({int id, String label})> subFilters;
-
-  const _LibraryDiscipline({
-    required this.key,
-    required this.label,
-    required this.categoryIds,
-    this.fanId,
-    this.subFilters = const [],
-  });
-}
 
 /// Unified Heritage Library pillar merging all 257 Shamela masterworks
 /// with calm 8-discipline filters, contextual sub-filters, Sullam levels,
@@ -59,74 +44,12 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
   int _selectedLevel = 0;
   bool _audioOnly = false;
   bool _downloadedOnly = false;
+  bool _includeShuruh = false;
 
-  static const List<_LibraryDiscipline> _disciplines = [
-    _LibraryDiscipline(key: 'all', label: 'الكل', categoryIds: []),
-    _LibraryDiscipline(
-      key: 'aqidah',
-      label: 'العقيدة',
-      categoryIds: [1],
-      fanId: 'aqidah',
-    ),
-    _LibraryDiscipline(
-      key: 'hadith',
-      label: 'الحديث',
-      categoryIds: [6, 10],
-      fanId: 'hadith',
-      subFilters: [
-        (id: 0, label: 'الكل'),
-        (id: 6, label: 'كتب السنة'),
-        (id: 10, label: 'علوم الحديث'),
-      ],
-    ),
-    _LibraryDiscipline(
-      key: 'fiqh',
-      label: 'الفقه وأصوله',
-      categoryIds: [17, 16, 15, 14, 11],
-      fanId: 'fiqh',
-      subFilters: [
-        (id: 0, label: 'الكل'),
-        (id: 17, label: 'حنبلي'),
-        (id: 16, label: 'شافعي'),
-        (id: 15, label: 'مالكي'),
-        (id: 14, label: 'حنفي'),
-        (id: 11, label: 'أصول الفقه'),
-      ],
-    ),
-    _LibraryDiscipline(
-      key: 'tafsir',
-      label: 'التفسير',
-      categoryIds: [3],
-      fanId: 'quran',
-    ),
-    _LibraryDiscipline(
-      key: 'seerah',
-      label: 'السيرة والتاريخ',
-      categoryIds: [24],
-      fanId: 'seerah',
-    ),
-    _LibraryDiscipline(
-      key: 'adab',
-      label: 'الآداب والرقائق',
-      categoryIds: [23],
-      fanId: 'adab',
-    ),
-    _LibraryDiscipline(
-      key: 'arabic',
-      label: 'اللغة العربية',
-      categoryIds: [31],
-      fanId: 'arabic',
-    ),
-  ];
+  static const _disciplines = kIlmLibraryDisciplines;
+  static const _levels = kIlmLibraryLevels;
 
-  static const List<({int id, String label})> _levels = [
-    (id: 0, label: 'جميع المستويات'),
-    (id: 1, label: 'تمهيدي'),
-    (id: 2, label: 'تأصيلي'),
-    (id: 3, label: 'مطولات'),
-  ];
-
-  _LibraryDiscipline get _activeDiscipline => _disciplines.firstWhere(
+  IlmLibraryDiscipline get _activeDiscipline => _disciplines.firstWhere(
         (d) => d.key == _selectedDisciplineKey,
         orElse: () => _disciplines.first,
       );
@@ -136,12 +59,17 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
       _selectedSubCategoryId != 0 ||
       _selectedLevel != 0 ||
       _audioOnly ||
-      _downloadedOnly;
+      _downloadedOnly ||
+      _includeShuruh;
 
-  List<ShamelaBook> get _filteredBooks =>
-      _filterBooksFor(_selectedLevel, _audioOnly, _downloadedOnly);
+  List<ShamelaBook> get _filteredBooks => _filterBooksFor(
+        _selectedLevel,
+        _audioOnly,
+        _downloadedOnly,
+        _includeShuruh,
+      );
 
-  List<ShamelaBook> _filterBooksFor(
+  List<ShamelaBook> _filterBooksBeforeParentSplit(
     int level,
     bool audioOnly,
     bool downloadedOnly,
@@ -164,7 +92,18 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     }
     if (audioOnly) {
       list = list.where((b) => MutunAudioCatalog.hasShamelaAudio(b.id)).toList();
-    } else if (!downloadedOnly) {
+    }
+    return list;
+  }
+
+  List<ShamelaBook> _filterBooksFor(
+    int level,
+    bool audioOnly,
+    bool downloadedOnly,
+    bool includeShuruh,
+  ) {
+    var list = _filterBooksBeforeParentSplit(level, audioOnly, downloadedOnly);
+    if (!includeShuruh && !audioOnly && !downloadedOnly) {
       list = list.where((b) => b.parentBookId == null).toList();
     }
     return list;
@@ -173,7 +112,8 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
   int get _secondaryFilterCount =>
       (_selectedLevel > 0 ? 1 : 0) +
       (_audioOnly ? 1 : 0) +
-      (_downloadedOnly ? 1 : 0);
+      (_downloadedOnly ? 1 : 0) +
+      (_includeShuruh ? 1 : 0);
 
   void _resetFilters() {
     HapticFeedback.selectionClick();
@@ -183,6 +123,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
       _selectedLevel = 0;
       _audioOnly = false;
       _downloadedOnly = false;
+      _includeShuruh = false;
     });
   }
 
@@ -200,6 +141,21 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     final downloadedCount = ShamelaService.curatedClassics
         .where((b) => widget.downloadedMap[b.id] == true)
         .length;
+    final shuruhCount = ShamelaService.curatedClassics
+        .where((b) => b.parentBookId != null)
+        .length;
+    final nestedShuruhCount = (!_includeShuruh &&
+            !_audioOnly &&
+            !_downloadedOnly)
+        ? _filterBooksBeforeParentSplit(
+            _selectedLevel,
+            _audioOnly,
+            _downloadedOnly,
+          ).where((b) => b.parentBookId != null).length
+        : 0;
+    final countSummary = nestedShuruhCount > 0
+        ? '${active.label} · ${books.length} كتاباً (+$nestedShuruhCount شرحاً)'
+        : '${active.label} · ${books.length} كتاباً';
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(
@@ -274,7 +230,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '${active.label} · ${books.length} كتاباً',
+                      countSummary,
                       style: context.text.captionBold.copyWith(
                         color: palette.textMuted,
                       ),
@@ -316,19 +272,29 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                           label: _secondaryFilterCount > 0
                               ? 'تصفية ($_secondaryFilterCount)'
                               : 'تصفية',
-                          fgColor: (_selectedLevel > 0 || _downloadedOnly)
-                              ? palette.onPrimarySoft
-                              : palette.textMuted,
-                          bgColor: (_selectedLevel > 0 || _downloadedOnly)
-                              ? palette.primarySoft
-                              : palette.surfaceMuted,
-                          borderColor: (_selectedLevel > 0 || _downloadedOnly)
-                              ? palette.primary
-                              : palette.border.withValues(alpha: 0.45),
+                          fgColor:
+                              (_selectedLevel > 0 ||
+                                      _downloadedOnly ||
+                                      _includeShuruh)
+                                  ? palette.onPrimarySoft
+                                  : palette.textMuted,
+                          bgColor:
+                              (_selectedLevel > 0 ||
+                                      _downloadedOnly ||
+                                      _includeShuruh)
+                                  ? palette.primarySoft
+                                  : palette.surfaceMuted,
+                          borderColor:
+                              (_selectedLevel > 0 ||
+                                      _downloadedOnly ||
+                                      _includeShuruh)
+                                  ? palette.primary
+                                  : palette.border.withValues(alpha: 0.45),
                           onTap: () => _openFilterSheet(
                             context,
                             audioCount: audioCount,
                             downloadedCount: downloadedCount,
+                            shuruhCount: shuruhCount,
                           ),
                         ),
                         if (_hasActiveFilters)
@@ -421,22 +387,27 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     BuildContext context, {
     required int audioCount,
     required int downloadedCount,
+    required int shuruhCount,
   }) {
     return IlmLibraryFilterSheet.show(
       context,
       initialLevel: _selectedLevel,
       initialAudioOnly: _audioOnly,
       initialDownloadedOnly: _downloadedOnly,
+      initialIncludeShuruh: _includeShuruh,
       levels: _levels,
       audioCount: audioCount,
       downloadedCount: downloadedCount,
-      countMatcher: (level, audioOnly, downloadedOnly) =>
-          _filterBooksFor(level, audioOnly, downloadedOnly).length,
-      onApply: (level, audioOnly, downloadedOnly) {
+      shuruhCount: shuruhCount,
+      countMatcher: (level, audioOnly, downloadedOnly, includeShuruh) =>
+          _filterBooksFor(level, audioOnly, downloadedOnly, includeShuruh)
+              .length,
+      onApply: (level, audioOnly, downloadedOnly, includeShuruh) {
         setState(() {
           _selectedLevel = level;
           _audioOnly = audioOnly;
           _downloadedOnly = downloadedOnly;
+          _includeShuruh = includeShuruh;
         });
       },
       onReset: _resetFilters,
@@ -450,7 +421,6 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     required bool isSelected,
     required VoidCallback onTap,
     bool tonal = false,
-    IconData? icon,
   }) {
     final bgColor = isSelected
         ? (tonal ? palette.primarySoft : palette.primary)
@@ -464,54 +434,14 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpace.xs),
-      child: Semantics(
-        button: true,
-        selected: isSelected,
+      child: _buildPillCore(
+        context: context,
         label: label,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: AppRadius.pillRadius,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onTap();
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSize.tap),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.md,
-                    vertical: AppSpace.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: AppRadius.pillRadius,
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: AppIcon.sm, color: fgColor),
-                        const SizedBox(width: AppSpace.xs),
-                      ],
-                      Text(
-                        label,
-                        style: (isSelected
-                                ? context.text.captionBold
-                                : context.text.caption)
-                            .copyWith(color: fgColor),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        isSelected: isSelected,
+        fgColor: fgColor,
+        bgColor: bgColor,
+        borderColor: borderColor,
+        onTap: onTap,
       ),
     );
   }
@@ -525,9 +455,33 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
     required Color bgColor,
     required Color borderColor,
     required VoidCallback onTap,
+  }) =>
+      _buildPillCore(
+        context: context,
+        icon: icon,
+        label: label,
+        isSelected: false,
+        fgColor: fgColor,
+        bgColor: bgColor,
+        borderColor: borderColor,
+        boldText: true,
+        onTap: onTap,
+      );
+
+  Widget _buildPillCore({
+    required BuildContext context,
+    required String label,
+    required bool isSelected,
+    required Color fgColor,
+    required Color bgColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+    IconData? icon,
+    bool boldText = false,
   }) {
     return Semantics(
       button: true,
+      selected: isSelected,
       label: label,
       child: Material(
         color: Colors.transparent,
@@ -555,11 +509,16 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: AppIcon.sm, color: fgColor),
-                    const SizedBox(width: AppSpace.xs),
+                    if (icon != null) ...[
+                      Icon(icon, size: AppIcon.sm, color: fgColor),
+                      const SizedBox(width: AppSpace.xs),
+                    ],
                     Text(
                       label,
-                      style: context.text.captionBold.copyWith(color: fgColor),
+                      style: (isSelected || boldText
+                              ? context.text.captionBold
+                              : context.text.caption)
+                          .copyWith(color: fgColor),
                     ),
                   ],
                 ),

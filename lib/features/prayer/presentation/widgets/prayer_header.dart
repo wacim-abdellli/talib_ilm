@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_ui.dart';
-import '../../../../shared/widgets/app_button.dart';
-import '../../../../shared/widgets/icon_badge.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 
+/// Unified Calm Scholar header for the Prayer Times screen matching sibling tab
+/// headers with the 44x44 badge, title+subtitle lockup, circular actions, and pill bar.
 class PrayerHeader extends StatelessWidget {
   final String city;
   final String gregorianDate;
@@ -26,97 +26,67 @@ class PrayerHeader extends StatelessWidget {
     final palette = context.palette;
 
     return Container(
+      color: palette.bg,
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpace.xl,
-        AppSpace.lg,
+        AppSpace.md,
         AppSpace.xl,
-        AppSpace.lg,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surfaceRaised,
-        border: Border(
-          bottom: BorderSide(
-            color: palette.border,
-          ),
-        ),
+        AppSpace.sm,
       ),
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // Top row: Title with Mosque badge + Quick Actions
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      const IconBadge(icon: Icons.mosque_rounded),
-                      const SizedBox(width: AppSpace.md),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            'مواقيت الصلاة',
-                            style: context.text.titleSmall.copyWith(
-                              color: palette.text,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                          ),
-                        ),
-                      ),
-                    ],
+                const AppHeaderBadge(icon: Icons.mosque_rounded),
+                const SizedBox(width: AppSpace.md),
+                const Expanded(
+                  child: AppHeaderTitleBlock(
+                    title: 'مواقيت الصلاة',
+                    subtitle: 'الصلوات الخمس والقبلة',
+                    subtitleMaxLines: 2,
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppIconButton(
-                      icon: Icons.explore_outlined,
-                      tooltip: 'بوصلة القبلة',
-                      color: palette.textMuted,
-                      onPressed: onOpenQibla,
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    AppIconButton(
-                      icon: Icons.tune_rounded,
-                      tooltip: 'إعدادات الصلاة والتنبيهات',
-                      color: palette.textMuted,
-                      onPressed: onOpenPrayerSettings ?? onOpenLocationSettings,
-                    ),
-                  ],
+                const SizedBox(width: AppSpace.xs),
+                AppHeaderCircleAction(
+                  icon: Icons.explore_outlined,
+                  tooltip: 'بوصلة القبلة',
+                  onPressed: onOpenQibla,
+                ),
+                AppHeaderCircleAction(
+                  icon: Icons.tune_rounded,
+                  tooltip: 'إعدادات الصلاة والتنبيهات',
+                  onPressed: onOpenPrayerSettings ?? onOpenLocationSettings,
                 ),
               ],
             ),
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(height: AppSpace.sm),
 
-            // Chips Sub-bar: City Selector Chip + Date Chip
+            // Pill Status Strip matching HomeHeader Tier 2
             Row(
               children: [
-                // City Selector Chip with dropdown indicator
                 Expanded(
                   flex: 3,
                   child: Material(
-                    color: Colors.transparent,
+                    color: palette.surfaceRaised,
+                    borderRadius: AppRadius.pillRadius,
                     child: InkWell(
                       onTap: onOpenLocationSettings,
-                      borderRadius: AppRadius.mdRadius,
+                      borderRadius: AppRadius.pillRadius,
                       child: Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.sm,
-                          vertical: AppSpace.sm,
-                        ),
                         constraints: const BoxConstraints(
                           minHeight: AppSize.tap,
                         ),
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.sm,
+                        ),
                         decoration: BoxDecoration(
-                          color: palette.surfaceMuted,
-                          borderRadius: AppRadius.mdRadius,
-                          border: Border.all(
-                            color: palette.border,
-                          ),
+                          borderRadius: AppRadius.pillRadius,
+                          border: Border.all(color: palette.border),
+                          boxShadow: palette.shadow,
                         ),
                         child: Row(
                           children: [
@@ -132,7 +102,7 @@ class PrayerHeader extends StatelessWidget {
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text(
                                   city,
-                                  style: context.text.labelBold.copyWith(
+                                  style: context.text.captionBold.copyWith(
                                     color: palette.text,
                                   ),
                                   maxLines: 1,
@@ -142,7 +112,7 @@ class PrayerHeader extends StatelessWidget {
                             const SizedBox(width: AppSpace.xs),
                             Icon(
                               Icons.keyboard_arrow_down_rounded,
-                              color: palette.textSubtle,
+                              color: palette.textMuted,
                               size: AppIcon.sm,
                             ),
                           ],
@@ -152,43 +122,42 @@ class PrayerHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpace.sm),
-
-                // Date Chip
                 Expanded(
                   flex: 2,
                   child: Container(
+                    constraints: const BoxConstraints(minHeight: AppSize.tap),
                     padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.sm,
+                      horizontal: AppSpace.md,
                       vertical: AppSpace.sm,
                     ),
-                    constraints: const BoxConstraints(
-                      minHeight: AppSize.tap,
-                    ),
                     decoration: BoxDecoration(
-                      color: palette.surfaceMuted,
-                      borderRadius: AppRadius.mdRadius,
-                      border: Border.all(
-                        color: palette.border,
-                      ),
+                      color: palette.surfaceRaised,
+                      borderRadius: AppRadius.pillRadius,
+                      border: Border.all(color: palette.border),
+                      boxShadow: palette.shadow,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.calendar_today_rounded,
-                          color: palette.textSubtle,
+                          color: palette.gold,
                           size: AppIcon.sm,
                         ),
                         const SizedBox(width: AppSpace.xs),
                         Flexible(
-                          child: Text(
-                            gregorianDate,
-                            style: context.text.label.copyWith(
-                              color: palette.text,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              gregorianDate,
+                              style: context.text.captionBold.copyWith(
+                                color: palette.text,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                              maxLines: 1,
                             ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
                           ),
                         ),
                       ],

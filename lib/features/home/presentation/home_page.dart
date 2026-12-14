@@ -333,9 +333,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   // App bar
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xl,
-                        vertical: AppSpace.lg,
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpace.xl,
+                        AppSpace.md,
+                        AppSpace.xl,
+                        AppSpace.sm,
                       ),
                       child: HomeHeader(
                         city: _prayerDay?.city ?? 'مكة المكرمة',

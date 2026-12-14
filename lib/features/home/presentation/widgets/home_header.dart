@@ -4,7 +4,7 @@ import 'package:hijri/hijri_calendar.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/navigation/app_shell.dart';
 import '../../../../shared/navigation/fade_page_route.dart';
-import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../../favorites/presentation/favorites_page.dart';
 
@@ -179,7 +179,6 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final textTheme = context.text;
     final date = currentDate ?? DateTime.now();
     final hijriStr = _formatHijri(date);
 
@@ -193,86 +192,35 @@ class HomeHeader extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Sacred Emblem Badge
-            Semantics(
-              label: 'شعار طالب العلم',
-              button: true,
-              child: Tooltip(
-                message: 'طالب العلم',
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onEmblemTap ?? () => _defaultEmblemTap(context),
-                    borderRadius: AppRadius.mdRadius,
-                    child: Container(
-                      width: AppSize.tap,
-                      height: AppSize.tap,
-                      decoration: BoxDecoration(
-                        color: palette.surfaceRaised,
-                        borderRadius: AppRadius.mdRadius,
-                        border: Border.all(
-                          color: palette.gold.withValues(alpha: 0.35),
-                          width: 1.2,
-                        ),
-                        boxShadow: palette.shadow,
-                      ),
-                      padding: const EdgeInsetsDirectional.all(AppSpace.xs),
-                      child: ClipRRect(
-                        borderRadius: AppRadius.smRadius,
-                        child: Image.asset(
-                          palette.logoSymbol,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            AppHeaderBadge(
+              assetPath: palette.logoSymbol,
+              tooltip: 'طالب العلم',
+              goldAccent: true,
+              onTap: onEmblemTap ?? () => _defaultEmblemTap(context),
             ),
             const SizedBox(width: AppSpace.md),
 
-            // Dignified Greeting & Spiritual Subtitle
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    greeting,
-                    style: textTheme.titleSmall.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.2,
-                      height: 1.25,
-                    ),
-                    softWrap: true,
-                  ),
-                  const SizedBox(height: AppSpace.xs / 2),
-                  Text(
+              child: AppHeaderTitleBlock(
+                title: greeting,
+                subtitle:
                     greetingSubtitle ?? 'حيّاك الله في رياض العلم والخير',
-                    style: textTheme.caption.copyWith(
-                      color: palette.textMuted,
-                      fontWeight: FontWeight.normal,
-                      height: 1.3,
-                    ),
-                    softWrap: true,
-                  ),
-                ],
+                singleLineTitle: false,
+                subtitleMaxLines: 2,
+                compactTitle: true,
               ),
             ),
-            const SizedBox(width: AppSpace.sm),
+            const SizedBox(width: AppSpace.xs),
 
-            // Quick Action Buttons (Search & Favorites)
-            _HeaderCircleAction(
+            AppHeaderCircleAction(
               icon: Icons.search_rounded,
               tooltip: 'البحث في المتون والكتب',
-              onTap: onSearchTap ?? () => AppShell.switchToTab(context, 2),
+              onPressed: onSearchTap ?? () => AppShell.switchToTab(context, 2),
             ),
-            const SizedBox(width: AppSpace.xs),
-            _HeaderCircleAction(
+            AppHeaderCircleAction(
               icon: Icons.bookmark_border_rounded,
               tooltip: 'المفضلة والمحفوظات',
-              onTap: onFavoritesTap ?? () {
+              onPressed: onFavoritesTap ?? () {
                 Navigator.push(
                   context,
                   buildFadeRoute(page: const FavoritesPage()),
@@ -282,7 +230,7 @@ class HomeHeader extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: AppSpace.md),
+        const SizedBox(height: AppSpace.sm),
 
         // ==========================================
         // Tier 2: Dedicated Interactive Status Strip
@@ -311,41 +259,6 @@ class HomeHeader extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _HeaderCircleAction extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _HeaderCircleAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return Container(
-      width: AppSize.tap,
-      height: AppSize.tap,
-      decoration: BoxDecoration(
-        color: palette.surfaceRaised,
-        shape: BoxShape.circle,
-        border: Border.all(color: palette.border),
-        boxShadow: palette.shadow,
-      ),
-      child: AppIconButton(
-        icon: icon,
-        tooltip: tooltip,
-        iconSize: AppIcon.md,
-        color: palette.text,
-        onPressed: onTap,
-      ),
     );
   }
 }
@@ -408,7 +321,7 @@ class _HeaderLocationChip extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppSpace.xs / 2),
+                  const SizedBox(width: AppSpace.xxs),
                   Icon(
                     Icons.unfold_more_rounded,
                     size: AppIcon.sm,

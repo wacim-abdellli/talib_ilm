@@ -11,12 +11,23 @@ class IlmLibraryFilterSheet extends StatefulWidget {
   final int initialLevel;
   final bool initialAudioOnly;
   final bool initialDownloadedOnly;
+  final bool initialIncludeShuruh;
   final List<({int id, String label})> levels;
   final int audioCount;
   final int downloadedCount;
-  final int Function(int level, bool audioOnly, bool downloadedOnly)
-      countMatcher;
-  final void Function(int level, bool audioOnly, bool downloadedOnly) onApply;
+  final int shuruhCount;
+  final int Function(
+    int level,
+    bool audioOnly,
+    bool downloadedOnly,
+    bool includeShuruh,
+  ) countMatcher;
+  final void Function(
+    int level,
+    bool audioOnly,
+    bool downloadedOnly,
+    bool includeShuruh,
+  ) onApply;
   final VoidCallback onReset;
 
   const IlmLibraryFilterSheet({
@@ -24,9 +35,11 @@ class IlmLibraryFilterSheet extends StatefulWidget {
     required this.initialLevel,
     required this.initialAudioOnly,
     required this.initialDownloadedOnly,
+    required this.initialIncludeShuruh,
     required this.levels,
     required this.audioCount,
     required this.downloadedCount,
+    required this.shuruhCount,
     required this.countMatcher,
     required this.onApply,
     required this.onReset,
@@ -37,13 +50,23 @@ class IlmLibraryFilterSheet extends StatefulWidget {
     required int initialLevel,
     required bool initialAudioOnly,
     required bool initialDownloadedOnly,
+    required bool initialIncludeShuruh,
     required List<({int id, String label})> levels,
     required int audioCount,
     required int downloadedCount,
-    required int Function(int level, bool audioOnly, bool downloadedOnly)
-        countMatcher,
-    required void Function(int level, bool audioOnly, bool downloadedOnly)
-        onApply,
+    required int shuruhCount,
+    required int Function(
+      int level,
+      bool audioOnly,
+      bool downloadedOnly,
+      bool includeShuruh,
+    ) countMatcher,
+    required void Function(
+      int level,
+      bool audioOnly,
+      bool downloadedOnly,
+      bool includeShuruh,
+    ) onApply,
     required VoidCallback onReset,
   }) {
     HapticFeedback.selectionClick();
@@ -53,9 +76,11 @@ class IlmLibraryFilterSheet extends StatefulWidget {
         initialLevel: initialLevel,
         initialAudioOnly: initialAudioOnly,
         initialDownloadedOnly: initialDownloadedOnly,
+        initialIncludeShuruh: initialIncludeShuruh,
         levels: levels,
         audioCount: audioCount,
         downloadedCount: downloadedCount,
+        shuruhCount: shuruhCount,
         countMatcher: countMatcher,
         onApply: onApply,
         onReset: onReset,
@@ -71,26 +96,35 @@ class _IlmLibraryFilterSheetState extends State<IlmLibraryFilterSheet> {
   late int _level = widget.initialLevel;
   late bool _audioOnly = widget.initialAudioOnly;
   late bool _downloadedOnly = widget.initialDownloadedOnly;
+  late bool _includeShuruh = widget.initialIncludeShuruh;
 
-  bool get _hasSecondary => _level > 0 || _audioOnly || _downloadedOnly;
+  bool get _hasSecondary =>
+      _level > 0 || _audioOnly || _downloadedOnly || _includeShuruh;
 
   void _updateFilters({
     int? level,
     bool? audioOnly,
     bool? downloadedOnly,
+    bool? includeShuruh,
   }) {
     setState(() {
       if (level != null) _level = level;
       if (audioOnly != null) _audioOnly = audioOnly;
       if (downloadedOnly != null) _downloadedOnly = downloadedOnly;
+      if (includeShuruh != null) _includeShuruh = includeShuruh;
     });
-    widget.onApply(_level, _audioOnly, _downloadedOnly);
+    widget.onApply(_level, _audioOnly, _downloadedOnly, _includeShuruh);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final matchCount = widget.countMatcher(_level, _audioOnly, _downloadedOnly);
+    final matchCount = widget.countMatcher(
+      _level,
+      _audioOnly,
+      _downloadedOnly,
+      _includeShuruh,
+    );
 
     return AppSheet(
       titleText: 'تصفية كتب المكتبة',
@@ -149,6 +183,15 @@ class _IlmLibraryFilterSheetState extends State<IlmLibraryFilterSheet> {
                   onTap: () =>
                       _updateFilters(downloadedOnly: !_downloadedOnly),
                 ),
+                _buildOptionChip(
+                  context: context,
+                  palette: palette,
+                  icon: Icons.layers_outlined,
+                  label: 'تضمين الشروح (${widget.shuruhCount})',
+                  isSelected: _includeShuruh,
+                  onTap: () =>
+                      _updateFilters(includeShuruh: !_includeShuruh),
+                ),
               ],
             ),
             const SizedBox(height: AppSpace.lg),
@@ -164,6 +207,7 @@ class _IlmLibraryFilterSheetState extends State<IlmLibraryFilterSheet> {
                         _level = 0;
                         _audioOnly = false;
                         _downloadedOnly = false;
+                        _includeShuruh = false;
                       });
                       widget.onReset();
                     },
