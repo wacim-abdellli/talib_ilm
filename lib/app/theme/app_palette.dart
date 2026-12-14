@@ -1176,6 +1176,8 @@ class AppSize {
   static const double fixedAppTextScale = 0.85;
 
   static const double tap = 48;
+  static const double headerBadge = 40;
+  static const double headerPill = 36;
   static const double buttonH = 48;
   static const double buttonSmallMinHeight = 40;
   static const double tagMinHeight = 28;

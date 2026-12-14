@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme/app_palette.dart';
 
-/// Unified 44x44 leading badge shared across all 5 primary navigation headers.
+/// Unified 40x40 leading badge shared across all 5 primary navigation headers.
 ///
 /// Renders a single clean Calm Scholar container: either a soft borderless
 /// tinted icon badge (Prayer, Ilm, Adhkar) or a crisp emblem tile (Home, More).
@@ -29,8 +29,8 @@ class AppHeaderBadge extends StatelessWidget {
 
     final badgeBox = assetPath != null
         ? Container(
-            width: AppSize.tap,
-            height: AppSize.tap,
+            width: AppSize.headerBadge,
+            height: AppSize.headerBadge,
             padding: const EdgeInsetsDirectional.all(AppSpace.xs),
             decoration: BoxDecoration(
               color: palette.surfaceRaised,
@@ -44,15 +44,15 @@ class AppHeaderBadge extends StatelessWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => Icon(
                   icon ?? Icons.auto_stories_rounded,
-                  size: AppIcon.lg,
+                  size: AppIcon.md,
                   color: palette.gold,
                 ),
               ),
             ),
           )
         : Container(
-            width: AppSize.tap,
-            height: AppSize.tap,
+            width: AppSize.headerBadge,
+            height: AppSize.headerBadge,
             decoration: BoxDecoration(
               color: goldAccent ? palette.goldSoft : palette.primarySoft,
               borderRadius: AppRadius.mdRadius,
@@ -60,7 +60,7 @@ class AppHeaderBadge extends StatelessWidget {
             child: Center(
               child: Icon(
                 icon,
-                size: AppIcon.lg,
+                size: AppIcon.md,
                 color: goldAccent ? palette.gold : palette.onPrimarySoft,
               ),
             ),
@@ -81,7 +81,17 @@ class AppHeaderBadge extends StatelessWidget {
               onTap?.call();
             },
             borderRadius: AppRadius.mdRadius,
-            child: badgeBox,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: AppSize.tap,
+                minHeight: AppSize.tap,
+              ),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: badgeBox,
+              ),
+            ),
           ),
         ),
       ),
@@ -125,13 +135,13 @@ class AppHeaderIconAction extends StatelessWidget {
                 HapticFeedback.lightImpact();
                 onPressed();
               },
-              radius: AppSpace.xxl,
+              radius: AppSpace.xl,
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
                 child: Icon(
                   icon,
-                  size: AppIcon.lg,
+                  size: AppIcon.md,
                   color: iconColor ?? palette.textMuted,
                 ),
               ),
@@ -176,8 +186,8 @@ class AppHeaderPillChip extends StatelessWidget {
 
     final pill = Container(
       constraints: const BoxConstraints(
-        minHeight: AppSize.buttonSmallMinHeight,
-        minWidth: AppSize.buttonSmallMinHeight,
+        minHeight: AppSize.headerPill,
+        minWidth: AppSize.headerPill,
       ),
       padding: EdgeInsetsDirectional.symmetric(
         horizontal: label == null ? AppSpace.sm : AppSpace.md,
@@ -209,25 +219,13 @@ class AppHeaderPillChip extends StatelessWidget {
       ),
     );
 
-    final inner = ConstrainedBox(
-      constraints: const BoxConstraints(
-        minHeight: AppSize.tap,
-        minWidth: AppSize.tap,
-      ),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: pill,
-      ),
-    );
-
     return Semantics(
       button: onTap != null,
       label: tooltip,
       child: Tooltip(
         message: tooltip,
         child: onTap == null
-            ? inner
+            ? pill
             : Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -236,7 +234,17 @@ class AppHeaderPillChip extends StatelessWidget {
                     onTap?.call();
                   },
                   borderRadius: AppRadius.pillRadius,
-                  child: inner,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppSize.tap,
+                      minWidth: AppSize.tap,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: pill,
+                    ),
+                  ),
                 ),
               ),
       ),

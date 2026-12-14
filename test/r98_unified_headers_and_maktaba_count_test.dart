@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talib_ilm/app/theme/app_palette.dart';
 import 'package:talib_ilm/app/theme/app_theme.dart';
 import 'package:talib_ilm/core/services/asset_service.dart';
 import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_header.dart';
@@ -295,6 +296,97 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.auto_stories_rounded), findsOneWidget);
       expect(find.byIcon(Icons.mosque_outlined), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Header badges (40dp) and action icons (20dp) remain compact across tabs while keeping 48dp interactive tap targets',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: HomeHeader(
+                  city: 'مكة المكرمة',
+                  greeting: 'أصبحنا وأصبح الملك لله',
+                  currentDate: DateTime(2026, 12, 14),
+                ),
+              ),
+              PrayerHeader(
+                city: 'الجزائر العاصمة',
+                gregorianDate: '14/12/2026',
+                onOpenLocationSettings: () {},
+                onOpenPrayerSettings: () {},
+                onOpenQibla: () {},
+              ),
+              IlmHeader(
+                dailyMicrocopy: 'العلم صيد والكتابة قيد',
+                totalBooksCount: 275,
+                completedBooksCount: 4,
+                onStatsTap: () {},
+                onDownloadsTap: () {},
+              ),
+              AdhkarHeader(
+                streak: 6,
+                selectedCategory: 'all',
+                onSelectCategory: (_) {},
+                onNotifications: () {},
+                showSearchButton: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Static Prayer/Ilm/Adhkar AppHeaderBadges are compact 40x40dp visual squares.
+      final badges = tester.widgetList<AppHeaderBadge>(find.byType(AppHeaderBadge)).toList();
+      expect(badges.length, 4);
+      final homeBadgeBox = tester.getSize(find.byType(AppHeaderBadge).at(0));
+      expect(homeBadgeBox.width, greaterThanOrEqualTo(AppSize.tap));
+      expect(homeBadgeBox.height, greaterThanOrEqualTo(AppSize.tap));
+
+      final homeVisualTile = tester.getSize(
+        find.descendant(
+          of: find.byType(AppHeaderBadge).at(0),
+          matching: find.byType(Container),
+        ).first,
+      );
+      expect(homeVisualTile.width, AppSize.headerBadge);
+      expect(homeVisualTile.height, AppSize.headerBadge);
+
+      for (var i = 1; i < 4; i++) {
+        final featureBadgeSize = tester.getSize(find.byType(AppHeaderBadge).at(i));
+        expect(featureBadgeSize.width, AppSize.headerBadge);
+        expect(featureBadgeSize.height, AppSize.headerBadge);
+      }
+
+      // All AppHeaderIconActions render 20dp glyphs inside >= 48dp hit targets.
+      final actions = find.byType(AppHeaderIconAction);
+      final actionCount = tester.widgetList(actions).length;
+      expect(actionCount, 6);
+      for (var i = 0; i < actionCount; i++) {
+        final target = actions.at(i);
+        final tapSize = tester.getSize(target);
+        expect(tapSize.width, greaterThanOrEqualTo(AppSize.tap));
+        expect(tapSize.height, greaterThanOrEqualTo(AppSize.tap));
+        final icon = tester.widget<Icon>(
+          find.descendant(of: target, matching: find.byType(Icon)).first,
+        );
+        expect(icon.size, AppIcon.md);
+      }
+
+      // Pill chips keep compact 36dp visual height while clickable Ilm pill retains 48dp tap height.
+      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
+      expect(ilmPillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
+      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
+      expect(adhkarPillSize.height, lessThan(AppSize.tap));
       expect(tester.takeException(), isNull);
     });
   });

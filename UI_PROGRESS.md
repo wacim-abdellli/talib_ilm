@@ -1,3 +1,20 @@
+## Stage R102 — Compact Header Icons, Badges & Pill Sizing (14 December 2026)
+
+- **Branch / Tag**: `ui/r102-compact-header-icons` · `ui-r102-done`
+- **Summary**:
+  - Proposed and added semantic header sizing tokens in [app_palette.dart](file:///d:/Projects/talib_ilm-main/lib/app/theme/app_palette.dart): `AppSize.headerBadge` (`40dp`) and `AppSize.headerPill` (`36dp`).
+  - Scaled down leading header badges in [app_page_header.dart](file:///d:/Projects/talib_ilm-main/lib/shared/widgets/app_page_header.dart) (`AppHeaderBadge`) from `48dp` with `24dp` icons to a compact `40dp` container with `AppIcon.md` (`20dp`) glyphs (`32dp` emblem asset inside `4dp` padding), keeping a `>= 48dp` tap wrapper when `onTap != null` ([home_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/home/presentation/widgets/home_header.dart)).
+  - Scaled `AppHeaderIconAction` icon glyphs from `AppIcon.lg` (`24dp`) down to `AppIcon.md` (`20dp`, `AppSpace.xl` ripple radius) inside preserved `>= 48x48dp` interactive targets across Home, Prayer, Ilm, and Adhkar headers.
+  - Scaled header status pills (`AppHeaderPillChip` and the [more_page_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/more/presentation/widgets/more_page_header.dart) theme pill) to a slimmer `36dp` height (`AppSize.headerPill`), avoided wrapping non-interactive streak chips (`AdhkarHeader`) in `48dp` padding, and removed redundant inner `SizedBox` spacers adjacent to `48dp`-padded action buttons across [prayer_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/prayer/presentation/widgets/prayer_header.dart), [ilm_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/ilm_header.dart), and [adhkar_header.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_header.dart).
+  - Added compact dimension & hit-target regression assertions in [r98_unified_headers_and_maktaba_count_test.dart](file:///d:/Projects/talib_ilm-main/test/r98_unified_headers_and_maktaba_count_test.dart) and regenerated all 6 header golden PNGs.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub` → `No issues found! (ran in 7.5s)`.
+  - Targeted suites (`8` files: `r98_unified_headers_and_maktaba_count_test.dart`, `ilm_resolution_adaptation_test.dart`, `r97_ilm_cards_ux_test.dart`, `home_page_hierarchy_test.dart`, `more_page_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `adhkar_page_priority_test.dart`, `accessibility_ui_correctness_test.dart`) → `53` passed, `0` failed.
+  - Header goldens (`HomeHeader` 2, `PrayerHeader` 2, `AdhkarHeader` 1) → `5` passed, `0` failed; all `6` Light (`1.0x`) & Dark (`1.5x`) PNGs visually verified.
+- **Open issues**:
+  - Skipped `flutter build apk --debug` per explicit prior user instruction (`"dont build apk , continue"`). Unrelated non-header suites were not run.
+
 ## Stage R101 — Single-Layer Header Badges & Clean Leading Icons (14 December 2026)
 
 - **Branch / Tag**: `ui/r101-clean-single-layer-header-icons` · `ui-r101-done`

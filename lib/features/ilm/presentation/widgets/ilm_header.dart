@@ -52,8 +52,7 @@ class IlmHeader extends StatelessWidget {
               subtitleMaxLines: 2,
             ),
           ),
-          if (onDownloadsTap != null) ...[
-            const SizedBox(width: AppSpace.xs),
+          if (onDownloadsTap != null)
             AppHeaderIconAction(
               icon: Icons.download_done_rounded,
               tooltip: 'الكتب والمتون المحفوظة بدون إنترنت',
@@ -63,9 +62,8 @@ class IlmHeader extends StatelessWidget {
                 onDownloadsTap?.call();
               },
             ),
-          ],
           if (totalBooksCount > 0) ...[
-            if (onDownloadsTap == null) const SizedBox(width: AppSpace.xs),
+            if (onDownloadsTap == null) const SizedBox(width: AppSpace.sm),
             AppHeaderPillChip(
               icon: Icons.collections_bookmark_rounded,
               label: statsLabel,

@@ -196,7 +196,7 @@ class HomeHeader extends StatelessWidget {
               goldAccent: true,
               onTap: onEmblemTap ?? () => _defaultEmblemTap(context),
             ),
-            const SizedBox(width: AppSpace.md),
+            const SizedBox(width: AppSpace.sm),
 
             Expanded(
               child: AppHeaderTitleBlock(
@@ -208,7 +208,6 @@ class HomeHeader extends StatelessWidget {
                 compactTitle: true,
               ),
             ),
-            const SizedBox(width: AppSpace.xs),
 
             AppHeaderIconAction(
               icon: Icons.bookmark_border_rounded,

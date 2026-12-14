@@ -4,7 +4,7 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
 /// Unified Calm Scholar header for the Prayer Times screen matching sibling tab
-/// headers with the 44x44 badge, title+subtitle lockup, circular actions, and pill bar.
+/// headers with the 40x40 badge, title+subtitle lockup, compact actions, and pill bar.
 class PrayerHeader extends StatelessWidget {
   final String city;
   final String gregorianDate;
@@ -49,7 +49,6 @@ class PrayerHeader extends StatelessWidget {
                     subtitleMaxLines: 2,
                   ),
                 ),
-                const SizedBox(width: AppSpace.xs),
                 AppHeaderIconAction(
                   icon: Icons.explore_outlined,
                   tooltip: 'بوصلة القبلة',

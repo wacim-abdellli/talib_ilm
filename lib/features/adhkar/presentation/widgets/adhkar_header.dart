@@ -247,7 +247,6 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                       subtitleMaxLines: 2,
                     ),
                   ),
-                  const SizedBox(width: AppSpace.xs),
                   if (widget.onNotifications != null)
                     AppHeaderIconAction(
                       icon: Icons.notifications_active_outlined,
@@ -261,7 +260,8 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                       tooltip: 'بحث في الأذكار',
                       onPressed: () => setState(() => _isSearching = true),
                     ),
-                  const SizedBox(width: AppSpace.xxs),
+                  if (widget.onNotifications == null && !widget.showSearchButton)
+                    const SizedBox(width: AppSpace.sm),
                   AppHeaderPillChip(
                     icon: Icons.local_fire_department_rounded,
                     label: '${widget.streak}',

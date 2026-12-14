@@ -8,7 +8,7 @@ import '../../../../shared/animations/theme_switcher.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
 /// Unified Calm Scholar header for the More & Settings tab matching sibling
-/// headers with the 44x44 brand emblem, title+subtitle lockup, pill theme toggle,
+/// headers with the 40x40 brand emblem, title+subtitle lockup, pill theme toggle,
 /// and compact streak/learning status strip.
 class MorePageHeader extends StatelessWidget {
   final int streak;
@@ -93,7 +93,7 @@ class MorePageHeader extends StatelessWidget {
                               heightFactor: 1,
                               child: Container(
                                 constraints: const BoxConstraints(
-                                  minHeight: AppSize.buttonSmallMinHeight,
+                                  minHeight: AppSize.headerPill,
                                 ),
                                 padding: const EdgeInsetsDirectional.symmetric(
                                   horizontal: AppSpace.md,
