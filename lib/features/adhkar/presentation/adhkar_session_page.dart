@@ -197,10 +197,12 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
   }
 
   void _cycleFontSize() {
-    if (_fontScale < 1.15 - 0.01) {
-      _setFontScale(1.15);
-    } else if (_fontScale < 1.30 - 0.01) {
-      _setFontScale(1.30);
+    final next = AdhkarTypographyScale.presets.firstWhere(
+      (preset) => preset > _fontScale + 0.01,
+      orElse: () => -1,
+    );
+    if (next > 0) {
+      _setFontScale(next);
     } else {
       _resetFontSize();
     }

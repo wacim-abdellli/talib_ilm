@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talib_ilm/app/theme/app_theme.dart';
 import 'package:talib_ilm/features/adhkar/data/adhkar_models.dart';
+import 'package:talib_ilm/features/adhkar/presentation/adhkar_typography_scale.dart';
 import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_font_size_sheet.dart';
 import 'package:talib_ilm/features/adhkar/presentation/widgets/adhkar_session_card.dart';
 
@@ -155,8 +156,21 @@ void main() {
   });
 
   group('AdhkarFontSizeSheet modal', () {
-    testWidgets('renders stepper, presets, tashkeel toggle and live preview', (tester) async {
-      double currentScale = 1.0;
+    test('AdhkarTypographyScale defaults to 0.55 with clean 60/80/100/130 presets and 5% steps', () {
+      expect(AdhkarTypographyScale.defaultScale, equals(0.55));
+      expect(AdhkarTypographyScale.minimum, equals(0.50));
+      expect(AdhkarTypographyScale.maximum, equals(1.60));
+      expect(AdhkarTypographyScale.step, equals(0.05));
+      expect(
+        AdhkarTypographyScale.presets,
+        equals(const [0.60, 0.80, 1.00, 1.30]),
+      );
+    });
+
+    testWidgets(
+        'renders only 60/80/100/130 presets, defaults to 55%, and reaches intermediate steps via + / -',
+        (tester) async {
+      double currentScale = AdhkarTypographyScale.defaultScale;
       bool currentTashkeel = true;
 
       await tester.pumpWidget(
@@ -166,35 +180,59 @@ void main() {
             showTashkeel: currentTashkeel,
             onFontScaleChanged: (scale) => currentScale = scale,
             onToggleTashkeel: (tashkeel) => currentTashkeel = tashkeel,
-            onReset: () => currentScale = 1.0,
+            onReset: () => currentScale = AdhkarTypographyScale.defaultScale,
           ),
         ),
       );
 
       expect(find.text('حجم الخط وتنسيق النص'), findsOneWidget);
-      expect(find.text('100%'), findsWidgets);
-      expect(find.text('85%'), findsOneWidget);
-      expect(find.text('115%'), findsOneWidget);
+      expect(find.text('55%'), findsOneWidget);
+      expect(find.text('الافتراضي (55%)'), findsOneWidget);
+
+      // Clean 4-chip menu: 60%, 80%, 100%, 130%
+      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
       expect(find.text('130%'), findsOneWidget);
-      expect(find.text('145%'), findsOneWidget);
-      expect(find.text('160%'), findsOneWidget);
+
+      // Removed cluttered preset pills
+      expect(find.text('65%'), findsNothing);
+      expect(find.text('70%'), findsNothing);
+      expect(find.text('75%'), findsNothing);
+      expect(find.text('85%'), findsNothing);
+      expect(find.text('115%'), findsNothing);
+      expect(find.text('145%'), findsNothing);
+      expect(find.text('160%'), findsNothing);
+
       expect(find.text('عرض التشكيل والحركات'), findsOneWidget);
       expect(find.text('معاينة حية لبطاقة الذكر:'), findsOneWidget);
 
-      // Tap preset 130%
+      // Step down (-) from default 55% reaches 50% minimum cleanly
+      await tester.tap(find.byTooltip('تصغير الخط (-)'));
+      await tester.pump();
+      expect(currentScale, equals(0.50));
+      expect(find.text('50%'), findsOneWidget);
+
+      // Stepping up (+) walks cleanly by 5% across 55% -> 60% -> 65%
+      await tester.tap(find.byTooltip('تكبير الخط (+)'));
+      await tester.pump();
+      expect(currentScale, equals(0.55));
+      await tester.tap(find.byTooltip('تكبير الخط (+)'));
+      await tester.pump();
+      expect(currentScale, equals(0.60));
+      await tester.tap(find.byTooltip('تكبير الخط (+)'));
+      await tester.pump();
+      expect(currentScale, equals(0.65));
+
+      // Tap preset 130% then reset to default 55%
       await tester.tap(find.text('130%'));
       await tester.pump();
       expect(currentScale, equals(1.30));
 
-      // Tap minimize (-) in sheet
-      await tester.tap(find.byTooltip('تصغير الخط (-)'));
+      await tester.tap(find.text('الافتراضي (55%)'));
       await tester.pump();
-      expect(currentScale, equals(1.15));
-
-      // Tap maximize (+) in sheet
-      await tester.tap(find.byTooltip('تكبير الخط (+)'));
-      await tester.pump();
-      expect(currentScale, equals(1.30));
+      expect(currentScale, equals(0.55));
+      expect(tester.takeException(), isNull);
     });
   });
 }

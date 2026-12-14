@@ -56,6 +56,7 @@ class AdhkarFontSizeSheet extends StatefulWidget {
 class _AdhkarFontSizeSheetState extends State<AdhkarFontSizeSheet> {
   static const double _minScale = AdhkarTypographyScale.minimum;
   static const double _maxScale = AdhkarTypographyScale.maximum;
+  static const double _step = AdhkarTypographyScale.step;
   static const List<double> _presets = AdhkarTypographyScale.presets;
   static final RegExp _tashkeelRegex = RegExp(r'[\u064B-\u0652\u0670\u0640]');
 
@@ -81,20 +82,12 @@ class _AdhkarFontSizeSheetState extends State<AdhkarFontSizeSheet> {
 
   void _increase() {
     if (_scale >= _maxScale - 0.01) return;
-    final nextPreset = _presets.firstWhere(
-      (preset) => preset > _scale + 0.01,
-      orElse: () => _maxScale,
-    );
-    _applyScale(nextPreset);
+    _applyScale(_scale + _step);
   }
 
   void _decrease() {
     if (_scale <= _minScale + 0.01) return;
-    final previousPreset = _presets.lastWhere(
-      (preset) => preset < _scale - 0.01,
-      orElse: () => _minScale,
-    );
-    _applyScale(previousPreset);
+    _applyScale(_scale - _step);
   }
 
   void _reset() {
@@ -267,22 +260,38 @@ class _AdhkarFontSizeSheetState extends State<AdhkarFontSizeSheet> {
                   child: InkWell(
                     onTap: () => _applyScale(preset),
                     borderRadius: AppRadius.pillRadius,
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.md,
-                        vertical: AppSpace.sm,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSize.tap,
+                        minWidth: AppSize.tap,
                       ),
-                      decoration: BoxDecoration(
-                        color: isSelected ? palette.gold : palette.surfaceMuted,
-                        borderRadius: AppRadius.pillRadius,
-                        border: Border.all(
-                          color: isSelected ? palette.gold : palette.border,
-                        ),
-                      ),
-                      child: Text(
-                        label,
-                        style: (isSelected ? textTheme.captionHeavy : textTheme.captionBold).copyWith(
-                          color: isSelected ? palette.onGold : palette.text,
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.lg,
+                            vertical: AppSpace.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color:
+                                isSelected ? palette.gold : palette.surfaceMuted,
+                            borderRadius: AppRadius.pillRadius,
+                            border: Border.all(
+                              color:
+                                  isSelected ? palette.gold : palette.border,
+                            ),
+                          ),
+                          child: Text(
+                            label,
+                            style: (isSelected
+                                    ? textTheme.captionHeavy
+                                    : textTheme.captionBold)
+                                .copyWith(
+                              color:
+                                  isSelected ? palette.onGold : palette.text,
+                            ),
+                          ),
                         ),
                       ),
                     ),

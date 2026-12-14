@@ -1,3 +1,18 @@
+## Stage R100 — Clean Adhkar Typography Presets & 55% Default Scale (14 December 2026)
+- **Branch**: `ui/r100-adhkar-font-scale-presets` (merged fast-forward to `main`) · **Tag**: `ui-r100-done` · **Files changed**: `5`
+- **Changes Implemented**:
+  1. **Focused Preset List & Default Scale ([adhkar_typography_scale.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_typography_scale.dart))**:
+     - Reduced quick-select presets from `14` cluttered chips down to `4` focused stops: `60%`, `80%`, `100%`, and `130%` (`[0.60, 0.80, 1.00, 1.30]`).
+     - Set unified default scale to `0.55` (`55%`) across Android and iOS, and set step increment to `0.05` (`5%`) across the full `50%` (`0.50`) to `160%` (`1.60`) range.
+  2. **Smooth Stepper & Touch Targets ([adhkar_font_size_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/widgets/adhkar_font_size_sheet.dart), [adhkar_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/adhkar/presentation/adhkar_session_page.dart))**:
+     - Updated `_increase()` and `_decrease()` in `AdhkarFontSizeSheet` to step smoothly by `AdhkarTypographyScale.step` (`5%`) instead of jumping across only quick presets, so every intermediate scale (`50%`, `55%`, `65%`, `70%`, `75%`, ..., `160%`) is reachable via `+` and `-`.
+     - Wrapped preset pills in `>= 48dp` accessible touch targets (`AppSize.tap`) and synced `AdhkarSessionPage._cycleFontSize()` with the `4` presets and `55%` default reset.
+- **Verification ([adhkar_font_resize_test.dart](file:///d:/Projects/talib_ilm-main/test/adhkar_font_resize_test.dart))**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub`: `No issues found! (ran in 5.2s)`.
+  - Targeted suites (`8` files: `adhkar_font_resize_test.dart`, `adhkar_session_page_test.dart`, `adhkar_catalog_test.dart`, `adhkar_fahras_test.dart`, `adhkar_notification_and_solar_test.dart`, `adhkar_page_priority_test.dart`, `r91_adhkar_audit_and_book_cards_test.dart`, `r98_unified_headers_and_maktaba_count_test.dart`): `37` passed, `0` failed.
+- **Open issues / skips**: APK build remains omitted per user's prior `"dont build apk , continue"` instruction; pre-existing unrelated drift in `r92_fixed_font_scale_and_widgets_test.dart` (`0.8` vs `0.85`) and `AdhkarContextualHero` golden (`adhkar_hero_dark_1_5.png`, `115px` diff) was observed in an earlier run and left untouched; unrelated suites were not run.
+
 ## Stage R99 — Clean Borderless Header Icons, Streamlined Home Header & Menu Bar Icon Upgrade (14 December 2026)
 - **Branch**: `ui/r99-clean-header-icons-and-navbar` (merged fast-forward to `main`) · **Tag**: `ui-r99-done` · **Files changed**: `16` (`9` Dart files, `6` updated header golden PNGs, `UI_PROGRESS.md`)
 - **Improvements Implemented**:
