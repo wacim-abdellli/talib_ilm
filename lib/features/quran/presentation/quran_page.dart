@@ -11,7 +11,7 @@ import '../../../core/utils/arabic_search_utils.dart';
 import '../../../shared/navigation/fade_page_route.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/primary_app_bar.dart';
-import '../data/models/hizb_catalog.dart';
+import '../data/models/quran_index_search_helper.dart';
 import '../data/services/bookmark_service.dart';
 import '../data/services/quran_reader_preferences.dart';
 import '../data/services/reading_history_service.dart';
@@ -27,22 +27,6 @@ import 'widgets/quran_sliver_header.dart';
 import 'widgets/quran_stats_banner.dart';
 import 'widgets/quran_khatmah_entry.dart';
 import 'widgets/reading_history_sheet.dart';
-
-List<Map<String, dynamic>> _performAyahSearch(String query) {
-  final searchResult = searchWords(query, limit: 100);
-  final rawList = searchResult['result'] as List? ?? const [];
-  final results = <Map<String, dynamic>>[];
-  for (final raw in rawList) {
-    if (raw is Map) {
-      results.add({
-        'sora': (raw['sora'] as num).toInt(),
-        'aya_no': (raw['aya_no'] as num).toInt(),
-        'text': raw['text']?.toString(),
-      });
-    }
-  }
-  return results;
-}
 
 class QuranPage extends StatefulWidget {
   const QuranPage({super.key});
@@ -139,27 +123,11 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  LastRead? _resumePosition({required int? lastPage, LastRead? savedPosition}) {
-    final page = lastPage ?? savedPosition?.page;
-    if (page == null) return savedPosition;
-
-    // A fasila is an exact reading anchor only on the page it belongs to.
-    if (savedPosition?.page == page) return savedPosition;
-
-    final pageData = quran.getPageData(page);
-    if (pageData.isEmpty) return savedPosition;
-    final firstVerse = pageData.first;
-    final surah = firstVerse['surah'] as int?;
-    final ayah = firstVerse['start'] as int?;
-    if (surah == null || ayah == null) return savedPosition;
-
-    return LastRead(
-      surah: surah,
-      ayah: ayah,
-      page: page,
-      timestamp: DateTime.now(),
-    );
-  }
+  LastRead? _resumePosition({required int? lastPage, LastRead? savedPosition}) =>
+      QuranIndexSearchHelper.resolveResumePosition(
+        lastPage: lastPage,
+        savedPosition: savedPosition,
+      );
 
   Future<void> _continueReading(LastRead displayedPosition) async {
     final lastPage = await QuranReaderPreferences.getLastPage();
@@ -174,39 +142,6 @@ class _QuranPageState extends State<QuranPage> {
     if (resumePosition == null || !mounted) return;
     await _openSurah(resumePosition.surah, ayah: resumePosition.ayah);
   }
-
-  static final Map<int, String> _surahSearchIndex = {
-    for (int i = 1; i <= 114; i++)
-      i: ArabicSearchUtils.normalize(
-        '${quran.getSurahNameArabic(i)} ${quran.getSurahName(i)} $i',
-      ),
-  };
-
-  static final Map<int, String> _juzSearchIndex = {
-    for (int i = 1; i <= 30; i++)
-      i: () {
-        final map = quran.getSurahAndVersesFromJuz(i);
-        final firstSurah = map.keys.first;
-        final firstVerse = map[firstSurah]!.first;
-        final surahName = quran.getSurahNameArabic(firstSurah);
-        final snippet = quran.getVerse(
-          firstSurah,
-          firstVerse,
-          verseEndSymbol: false,
-        );
-        return ArabicSearchUtils.normalize('الجزء $i $surahName $snippet $i');
-      }(),
-  };
-
-  static final Map<int, String> _hizbSearchIndex = {
-    for (int i = 1; i <= 60; i++)
-      i: () {
-        final hizb = HizbCatalog.getHizb(i);
-        return ArabicSearchUtils.normalize(
-          '${hizb.nameArabic} ${hizb.surahNameArabic} ${hizb.firstVerseSnippet} $i',
-        );
-      }(),
-  };
 
   void _filterIndex() async {
     final query = _searchController.text.trim();
@@ -231,15 +166,30 @@ class _QuranPageState extends State<QuranPage> {
 
     final matchingSurahs = List.generate(114, (i) => i + 1).where((i) {
       if (isNumeric && queryNumber == i) return true;
-      return _surahSearchIndex[i]?.contains(normalizedQuery) ?? false;
+      return QuranIndexSearchHelper.surahSearchIndex[i]?.contains(
+            normalizedQuery,
+          ) ??
+          false;
     }).toList();
 
     final matchingJuzs = List.generate(30, (i) => i + 1)
-        .where((i) => _juzSearchIndex[i]?.contains(normalizedQuery) ?? false)
+        .where(
+          (i) =>
+              QuranIndexSearchHelper.juzSearchIndex[i]?.contains(
+                normalizedQuery,
+              ) ??
+              false,
+        )
         .toList();
 
     final matchingHizbs = List.generate(60, (i) => i + 1)
-        .where((i) => _hizbSearchIndex[i]?.contains(normalizedQuery) ?? false)
+        .where(
+          (i) =>
+              QuranIndexSearchHelper.hizbSearchIndex[i]?.contains(
+                normalizedQuery,
+              ) ??
+              false,
+        )
         .toList();
 
     if (mounted) {
@@ -251,7 +201,10 @@ class _QuranPageState extends State<QuranPage> {
     }
 
     if (query.length >= 2) {
-      final rawList = await compute(_performAyahSearch, query);
+      final rawList = await compute(
+        QuranIndexSearchHelper.performAyahSearch,
+        query,
+      );
       if (_searchGeneration != currentGen || !mounted) return;
 
       final matchingAyahs = <QuranAyahMatch>[];
@@ -482,55 +435,20 @@ class _QuranPageState extends State<QuranPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               // Stats row (أيام التتابع • قراءة اليوم • المحفوظات)
-                              Padding(
-                                padding: const EdgeInsetsDirectional.fromSTEB(
-                                  AppSpace.lg,
-                                  AppSpace.xs,
-                                  AppSpace.lg,
-                                  AppSpace.xs,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: QuranStatCard(
-                                        label: 'أيام التتابع',
-                                        value: '$_streak',
-                                        icon:
-                                            Icons.local_fire_department_rounded,
-                                        iconColor: palette.gold,
-                                      ),
+                              QuranDailyStatsRow(
+                                streak: _streak,
+                                minutesToday: _minutesToday,
+                                dailyGoalMinutes: _dailyGoal,
+                                bookmarksCount: _bookmarks.length,
+                                onBookmarksTap: () {
+                                  HapticFeedback.lightImpact();
+                                  Navigator.push(
+                                    context,
+                                    buildFadeRoute(
+                                      page: const BookmarksPage(),
                                     ),
-                                    const SizedBox(width: AppSpace.sm),
-                                    Expanded(
-                                      child: QuranStatCard(
-                                        label: 'قراءة اليوم',
-                                        value: '$_minutesToday د',
-                                        icon: Icons.timer_outlined,
-                                        iconColor: palette.primary,
-                                        subtitle:
-                                            '${(_minutesToday / _dailyGoal * 100).clamp(0, 100).toInt()}% من الهدف',
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.sm),
-                                    Expanded(
-                                      child: QuranStatCard(
-                                        label: 'المحفوظات',
-                                        value: '${_bookmarks.length}',
-                                        icon: Icons.bookmark_rounded,
-                                        iconColor: palette.gold,
-                                        onTap: () {
-                                          HapticFeedback.lightImpact();
-                                          Navigator.push(
-                                            context,
-                                            buildFadeRoute(
-                                              page: const BookmarksPage(),
-                                            ),
-                                          ).then((_) => _loadData());
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ).then((_) => _loadData());
+                                },
                               ),
 
                               // Last read banner (آخر قراءة) and Khatmah entry (Real-time live synced)

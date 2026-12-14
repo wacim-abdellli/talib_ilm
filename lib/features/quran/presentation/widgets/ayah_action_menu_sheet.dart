@@ -13,6 +13,7 @@ import '../../../../shared/widgets/icon_badge.dart';
 import '../../data/services/bookmark_service.dart';
 import '../../data/services/quran_audio_service.dart';
 import '../../data/services/quran_tafsir_service.dart';
+import 'ayah_action_tile.dart';
 import 'ayah_details_sheet.dart';
 import 'hifdh_repeat_options_sheet.dart';
 
@@ -372,7 +373,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.auto_stories_rounded,
                           title: 'تفسير الآية',
                           subtitle: 'تفاسير أهل السنة المعتمدة',
@@ -382,7 +383,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.spellcheck_rounded,
                           title: 'معاني الكلمات',
                           subtitle: 'شرح الكلمات والتحليل اللغوي',
@@ -398,7 +399,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.compare_arrows_rounded,
                           title: 'المتشابهات والضوابط',
                           subtitle: 'ربط الآيات المتشابهة وقواعد الحفظ',
@@ -408,7 +409,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.pause_circle_outline_rounded,
                           title: 'أحكام الوقف',
                           subtitle: 'أئمة الوقف الخمسة وعلله',
@@ -424,7 +425,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.edit_note_rounded,
                           title: 'تدبر وملاحظات',
                           subtitle: 'تدوين خواطر وتأملات إيمانية',
@@ -434,7 +435,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.record_voice_over_rounded,
                           title: 'خيارات التلاوة',
                           subtitle: 'تغيير القارئ وسرعة الصوت',
@@ -450,7 +451,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.playlist_play_rounded,
                           title: 'تلاوة مستمرة',
                           subtitle: 'تابع الآيات التالية',
@@ -460,7 +461,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.play_circle_fill_rounded,
                           title: 'استماع للآية',
                           subtitle: 'هذه الآية فقط',
@@ -476,7 +477,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.repeat_one_rounded,
                           title: 'تكرار الآية',
                           subtitle: 'تكرار الآية أو مقطع كامل للحفظ',
@@ -486,7 +487,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: _isBookmarked
                               ? Icons.bookmark_added_rounded
                               : Icons.bookmark_add_outlined,
@@ -508,7 +509,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   Row(
                     children: [
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: _isLastRead
                               ? Icons.bookmark_remove_rounded
                               : Icons.bookmark_border_rounded,
@@ -524,7 +525,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                       const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: _ActionTile(
+                        child: AyahActionTile(
                           icon: Icons.copy_rounded,
                           title: 'نسخ الآية',
                           subtitle: 'نسخ النص والمرجع',
@@ -537,7 +538,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                   const SizedBox(height: AppSpace.sm),
 
                   // Row 7: Share Verse
-                  _ActionTile(
+                  AyahActionTile(
                     icon: Icons.share_rounded,
                     title: 'مشاركة الآية الكريمة',
                     subtitle: 'النص مع المرجع',
@@ -550,109 +551,6 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final textTheme = context.text;
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stacked = constraints.maxWidth < 160 || textScale > 1.25;
-        final iconBadge = Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: AppIcon.sm, color: color),
-        );
-        final textContent = Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: stacked
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              textAlign: stacked ? TextAlign.center : TextAlign.start,
-              style: textTheme.bodySmall.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.bold,
-              ),
-              maxLines: stacked ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              subtitle,
-              textAlign: stacked ? TextAlign.center : TextAlign.start,
-              style: textTheme.caption.copyWith(color: palette.textMuted),
-              maxLines: stacked ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-
-        return Semantics(
-          button: true,
-          label: '$title: $subtitle',
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: AppRadius.mdRadius,
-              child: Container(
-                constraints: BoxConstraints(minHeight: stacked ? 84 : 64),
-                padding: const EdgeInsetsDirectional.all(AppSpace.sm),
-                decoration: BoxDecoration(
-                  color: palette.surfaceMuted,
-                  borderRadius: AppRadius.mdRadius,
-                  border: Border.all(
-                    color: palette.border.withValues(alpha: 0.7),
-                  ),
-                ),
-                child: stacked
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          iconBadge,
-                          const SizedBox(height: AppSpace.xs),
-                          textContent,
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          iconBadge,
-                          const SizedBox(width: AppSpace.xs),
-                          Expanded(child: textContent),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

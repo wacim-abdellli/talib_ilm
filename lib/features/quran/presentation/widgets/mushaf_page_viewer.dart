@@ -19,10 +19,6 @@ import '../../data/services/reading_stats_service.dart';
 import '../../data/services/khatmah_plan_service.dart';
 import 'ayah_action_menu_sheet.dart';
 import 'mushaf_reader_overlays.dart';
-import 'mushaf_settings_sheet.dart';
-import 'mushaf_single_page.dart';
-import 'quran_word_details_sheet.dart';
-import 'ayah_details_sheet.dart';
 
 /// Authentic King Fahd Complex 604-Page Medina Mushaf Reader
 ///
@@ -472,12 +468,12 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     HapticFeedback.lightImpact();
     _pausePageTracking();
     try {
-      await MushafSettingsSheet.show(
-        context,
+      await openMushafViewerSettingsSheet(
+        context: context,
         currentTheme: _themeMode,
         isTajweedEnabled: _isTajweedEnabled,
         keepScreenAwake: _keepScreenAwake,
-        selectedReciter: _audioService.selectedReciter,
+        audioService: _audioService,
         selectedTafsir: _defaultTafsir,
         onThemeChanged: (mode) {
           setState(() => _themeMode = mode);
@@ -491,17 +487,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
           setState(() => _keepScreenAwake = val);
           _applyWakelock(val);
           _saveSettings();
-        },
-        onReciterChanged: (r) {
-          unawaited(() async {
-            await QuranReaderPreferences.saveReciter(r);
-            if (!_audioService.isFullSurahModeNotifier.value &&
-                !_audioService.isDownloadedQueueOnly) {
-              await _audioService.switchReciter(r);
-            } else {
-              _audioService.setSelectedReciter(r);
-            }
-          }());
         },
         onTafsirChanged: (scholar) {
           setState(() => _defaultTafsir = scholar);
@@ -560,21 +545,13 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     HapticFeedback.selectionClick();
     _pausePageTracking();
     try {
-      await QuranWordDetailsSheet.show(
-        context,
+      await openMushafWordAnalysisSheet(
+        context: context,
         surahNumber: surah,
         ayahNumber: ayah,
         wordIndex: wordIndex,
-        tappedWord: word,
-        onOpenVerseStudy: () async {
-          if (!mounted) return;
-          await AyahDetailsSheet.show(
-            context,
-            surahNumber: surah,
-            ayahNumber: ayah,
-            initialTabIndex: 1,
-          );
-        },
+        word: word,
+        isMounted: () => mounted,
       );
     } finally {
       _resumePageTracking();
@@ -585,109 +562,38 @@ class _MushafPageViewerState extends State<MushafPageViewer>
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
     final bgColor = _getBackgroundColor();
 
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Pure Authentic Medina Mushaf Page View
-            Positioned.fill(child: _buildMushafPageMode(palette)),
-
-            // Top Bar Overlay
-            AnimatedPositioned(
-              duration: AppMotion.slow,
-              curve: AppMotion.easeOut,
-              top: _showOverlays ? 0 : -100,
-              left: 0,
-              right: 0,
-              child: ValueListenableBuilder<QuranPosition>(
-                valueListenable: _positionNotifier,
-                builder: (context, pos, _) {
-                  return MushafReaderTopBar(
-                    currentSurah: pos.surah,
-                    currentPage: pos.page,
-                    currentAyah: pos.ayah,
-                    themeMode: _themeMode,
-                    onJumpToPage: _jumpToPage,
-                    onOpenSettings: _openSettings,
-                    onToggleTheme: _toggleTheme,
-                  );
-                },
-              ),
-            ),
-
-            // Bottom Bar Overlay & Mini Audio Player
-            AnimatedPositioned(
-              duration: AppMotion.slow,
-              curve: AppMotion.easeOut,
-              bottom: _showOverlays ? 0 : -120,
-              left: 0,
-              right: 0,
-              child: ValueListenableBuilder<QuranPosition>(
-                valueListenable: _positionNotifier,
-                builder: (context, pos, _) {
-                  return MushafReaderBottomBar(
-                    currentPage: pos.page,
-                    themeMode: _themeMode,
-                    onPageChanged: _jumpToPage,
-                    audioService: _audioService,
-                  );
-                },
-              ),
-            ),
-          ],
+        child: MushafViewerOverlayStack(
+          showOverlays: _showOverlays,
+          positionNotifier: _positionNotifier,
+          themeMode: _themeMode,
+          audioService: _audioService,
+          onJumpToPage: _jumpToPage,
+          onOpenSettings: _openSettings,
+          onToggleTheme: _toggleTheme,
+          child: MushafPageScrollView(
+            controller: _pageController,
+            audioService: _audioService,
+            themeMode: _themeMode,
+            isTajweedEnabled: _isTajweedEnabled,
+            selectedSurah: _selectedSurah,
+            selectedAyah: _selectedAyah,
+            targetedAyahOpacity: _targetedAyahOpacity,
+            lastReadSurah: _lastReadSurah,
+            lastReadAyah: _lastReadAyah,
+            lastReadOpacity: _lastReadOpacity,
+            bookmarkedAyahs: _bookmarkedAyahs,
+            onPageChanged: _onPageChanged,
+            onToggleOverlays: _toggleOverlays,
+            onWordTap: _handleWordTap,
+            onAyahLongPress: _handleAyahLongPress,
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildMushafPageMode(AppPalette palette) {
-    return ValueListenableBuilder<int?>(
-      valueListenable: _audioService.activeAyahNotifier,
-      builder: (context, activeAyah, _) {
-        final activeSurah = _audioService.activeSurahNotifier.value;
-        final isAudioActive = activeAyah != null;
-        final effectiveSurah = isAudioActive ? activeSurah : _selectedSurah;
-        final effectiveAyah = isAudioActive ? activeAyah : _selectedAyah;
-        final effectiveActiveOpacity =
-            isAudioActive ? 1.0 : _targetedAyahOpacity;
-
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: PageView.builder(
-            controller: _pageController,
-            allowImplicitScrolling: true,
-            physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
-            itemCount: 604,
-            onPageChanged: (index) => _onPageChanged(index + 1),
-            itemBuilder: (context, index) {
-              final pageNumber = index + 1;
-              return RepaintBoundary(
-                child: MushafSinglePage(
-                  key: ValueKey('mushaf_page_$pageNumber'),
-                  pageNumber: pageNumber,
-                  themeMode: _themeMode,
-                  isTajweedEnabled: _isTajweedEnabled,
-                  activeSurah: effectiveSurah,
-                  activeAyah: effectiveAyah,
-                  activeAyahOpacity: effectiveActiveOpacity,
-                  lastReadSurah: _lastReadSurah,
-                  lastReadAyah: _lastReadAyah,
-                  lastReadOpacity: _lastReadOpacity,
-                  bookmarkedAyahs: _bookmarkedAyahs,
-                  onAyahTap: (surah, ayah) => _toggleOverlays(),
-                  onWordTap: _handleWordTap,
-                  onAyahLongPress: _handleAyahLongPress,
-                  onToggleOverlays: _toggleOverlays,
-                ),
-              );
-            },
-          ),
-        );
-      },
     );
   }
 }

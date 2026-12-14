@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:quran/quran.dart' as quran;
@@ -6,7 +7,16 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
 import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/models/quran_reader_index.dart';
+import '../../data/services/quran_audio_service.dart';
+import '../../data/services/quran_reader_preferences.dart';
+import '../../data/services/quran_tafsir_service.dart';
+import 'ayah_details_sheet.dart';
+import 'mushaf_reader_bottom_bar.dart';
+import 'mushaf_settings_sheet.dart';
+import 'mushaf_single_page.dart';
 import 'quick_jump_sheet.dart';
+import 'quran_word_details_sheet.dart';
 import 'surah_objectives_sheet.dart';
 
 export 'mushaf_reader_bottom_bar.dart';
@@ -180,4 +190,226 @@ class MushafReaderTopBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hosts the animated top/bottom Mushaf reader chrome around the page viewport.
+class MushafViewerOverlayStack extends StatelessWidget {
+  final Widget child;
+  final bool showOverlays;
+  final ValueNotifier<QuranPosition> positionNotifier;
+  final MushafThemeMode themeMode;
+  final QuranAudioService audioService;
+  final ValueChanged<int> onJumpToPage;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onToggleTheme;
+
+  const MushafViewerOverlayStack({
+    super.key,
+    required this.child,
+    required this.showOverlays,
+    required this.positionNotifier,
+    required this.themeMode,
+    required this.audioService,
+    required this.onJumpToPage,
+    required this.onOpenSettings,
+    required this.onToggleTheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        AnimatedPositioned(
+          duration: AppMotion.slow,
+          curve: AppMotion.easeOut,
+          top: showOverlays ? 0 : -100,
+          left: 0,
+          right: 0,
+          child: ValueListenableBuilder<QuranPosition>(
+            valueListenable: positionNotifier,
+            builder: (context, pos, _) {
+              return MushafReaderTopBar(
+                currentSurah: pos.surah,
+                currentPage: pos.page,
+                currentAyah: pos.ayah,
+                themeMode: themeMode,
+                onJumpToPage: onJumpToPage,
+                onOpenSettings: onOpenSettings,
+                onToggleTheme: onToggleTheme,
+              );
+            },
+          ),
+        ),
+        AnimatedPositioned(
+          duration: AppMotion.slow,
+          curve: AppMotion.easeOut,
+          bottom: showOverlays ? 0 : -120,
+          left: 0,
+          right: 0,
+          child: ValueListenableBuilder<QuranPosition>(
+            valueListenable: positionNotifier,
+            builder: (context, pos, _) {
+              return MushafReaderBottomBar(
+                currentPage: pos.page,
+                themeMode: themeMode,
+                onPageChanged: onJumpToPage,
+                audioService: audioService,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Horizontally paged 604-page Medina Mushaf scroll viewport.
+class MushafPageScrollView extends StatelessWidget {
+  final PageController controller;
+  final QuranAudioService audioService;
+  final MushafThemeMode themeMode;
+  final bool isTajweedEnabled;
+  final int? selectedSurah;
+  final int? selectedAyah;
+  final double targetedAyahOpacity;
+  final int? lastReadSurah;
+  final int? lastReadAyah;
+  final double lastReadOpacity;
+  final Set<String> bookmarkedAyahs;
+  final ValueChanged<int> onPageChanged;
+  final VoidCallback onToggleOverlays;
+  final void Function(int surah, int ayah, int wordIndex, String word) onWordTap;
+  final void Function(int surah, int ayah) onAyahLongPress;
+
+  const MushafPageScrollView({
+    super.key,
+    required this.controller,
+    required this.audioService,
+    required this.themeMode,
+    required this.isTajweedEnabled,
+    required this.selectedSurah,
+    required this.selectedAyah,
+    required this.targetedAyahOpacity,
+    required this.lastReadSurah,
+    required this.lastReadAyah,
+    required this.lastReadOpacity,
+    required this.bookmarkedAyahs,
+    required this.onPageChanged,
+    required this.onToggleOverlays,
+    required this.onWordTap,
+    required this.onAyahLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int?>(
+      valueListenable: audioService.activeAyahNotifier,
+      builder: (context, activeAyah, _) {
+        final activeSurah = audioService.activeSurahNotifier.value;
+        final isAudioActive = activeAyah != null;
+        final effectiveSurah = isAudioActive ? activeSurah : selectedSurah;
+        final effectiveAyah = isAudioActive ? activeAyah : selectedAyah;
+        final effectiveActiveOpacity = isAudioActive ? 1.0 : targetedAyahOpacity;
+
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: PageView.builder(
+            controller: controller,
+            allowImplicitScrolling: true,
+            physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
+            itemCount: 604,
+            onPageChanged: (index) => onPageChanged(index + 1),
+            itemBuilder: (context, index) {
+              final pageNumber = index + 1;
+              return RepaintBoundary(
+                child: MushafSinglePage(
+                  key: ValueKey('mushaf_page_$pageNumber'),
+                  pageNumber: pageNumber,
+                  themeMode: themeMode,
+                  isTajweedEnabled: isTajweedEnabled,
+                  activeSurah: effectiveSurah,
+                  activeAyah: effectiveAyah,
+                  activeAyahOpacity: effectiveActiveOpacity,
+                  lastReadSurah: lastReadSurah,
+                  lastReadAyah: lastReadAyah,
+                  lastReadOpacity: lastReadOpacity,
+                  bookmarkedAyahs: bookmarkedAyahs,
+                  onAyahTap: (surah, ayah) => onToggleOverlays(),
+                  onWordTap: onWordTap,
+                  onAyahLongPress: onAyahLongPress,
+                  onToggleOverlays: onToggleOverlays,
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Opens [MushafSettingsSheet] wired to viewer callbacks and preferences.
+Future<void> openMushafViewerSettingsSheet({
+  required BuildContext context,
+  required MushafThemeMode currentTheme,
+  required bool isTajweedEnabled,
+  required bool keepScreenAwake,
+  required QuranAudioService audioService,
+  required TafsirScholar selectedTafsir,
+  required ValueChanged<MushafThemeMode> onThemeChanged,
+  required ValueChanged<bool> onTajweedChanged,
+  required ValueChanged<bool> onKeepScreenAwakeChanged,
+  required ValueChanged<TafsirScholar> onTafsirChanged,
+}) {
+  return MushafSettingsSheet.show(
+    context,
+    currentTheme: currentTheme,
+    isTajweedEnabled: isTajweedEnabled,
+    keepScreenAwake: keepScreenAwake,
+    selectedReciter: audioService.selectedReciter,
+    selectedTafsir: selectedTafsir,
+    onThemeChanged: onThemeChanged,
+    onTajweedChanged: onTajweedChanged,
+    onKeepScreenAwakeChanged: onKeepScreenAwakeChanged,
+    onReciterChanged: (r) {
+      unawaited(() async {
+        await QuranReaderPreferences.saveReciter(r);
+        if (!audioService.isFullSurahModeNotifier.value &&
+            !audioService.isDownloadedQueueOnly) {
+          await audioService.switchReciter(r);
+        } else {
+          audioService.setSelectedReciter(r);
+        }
+      }());
+    },
+    onTafsirChanged: onTafsirChanged,
+  );
+}
+
+/// Opens word-analysis bottom sheet with optional navigation to full verse study.
+Future<void> openMushafWordAnalysisSheet({
+  required BuildContext context,
+  required int surahNumber,
+  required int ayahNumber,
+  required int wordIndex,
+  required String word,
+  required bool Function() isMounted,
+}) {
+  return QuranWordDetailsSheet.show(
+    context,
+    surahNumber: surahNumber,
+    ayahNumber: ayahNumber,
+    wordIndex: wordIndex,
+    tappedWord: word,
+    onOpenVerseStudy: () async {
+      if (!isMounted()) return;
+      await AyahDetailsSheet.show(
+        context,
+        surahNumber: surahNumber,
+        ayahNumber: ayahNumber,
+        initialTabIndex: 1,
+      );
+    },
+  );
 }

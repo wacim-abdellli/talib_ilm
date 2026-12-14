@@ -234,3 +234,70 @@ class QuranStatCard extends StatelessWidget {
     );
   }
 }
+
+/// Three-column summary row showing streak, daily Quran minutes, and bookmarks.
+class QuranDailyStatsRow extends StatelessWidget {
+  final int streak;
+  final int minutesToday;
+  final int dailyGoalMinutes;
+  final int bookmarksCount;
+  final VoidCallback onBookmarksTap;
+
+  const QuranDailyStatsRow({
+    super.key,
+    required this.streak,
+    required this.minutesToday,
+    required this.dailyGoalMinutes,
+    required this.bookmarksCount,
+    required this.onBookmarksTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final progressPct = dailyGoalMinutes > 0
+        ? (minutesToday / dailyGoalMinutes * 100).clamp(0, 100).toInt()
+        : 0;
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpace.lg,
+        AppSpace.xs,
+        AppSpace.lg,
+        AppSpace.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: QuranStatCard(
+              label: 'أيام التتابع',
+              value: '$streak',
+              icon: Icons.local_fire_department_rounded,
+              iconColor: palette.gold,
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: QuranStatCard(
+              label: 'قراءة اليوم',
+              value: '$minutesToday د',
+              icon: Icons.timer_outlined,
+              iconColor: palette.primary,
+              subtitle: '$progressPct% من الهدف',
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: QuranStatCard(
+              label: 'المحفوظات',
+              value: '$bookmarksCount',
+              icon: Icons.bookmark_rounded,
+              iconColor: palette.gold,
+              onTap: onBookmarksTap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
