@@ -11,6 +11,8 @@ class QuizQuestion {
   final String lesson;
   final String evidence;
   final String reference;
+  final int? difficulty;
+  final String? cognitiveType;
 
   const QuizQuestion({
     required this.id,
@@ -22,11 +24,55 @@ class QuizQuestion {
     required this.lesson,
     required this.evidence,
     required this.reference,
+    this.difficulty,
+    this.cognitiveType,
   });
+
+  int get effectiveDifficulty => (difficulty ?? 1).clamp(1, 5);
+
+  static String difficultyLabelFor(int tier) {
+    return switch (tier.clamp(1, 5)) {
+      1 => 'تأسيسي',
+      2 => 'تمهيدي',
+      3 => 'متوسط',
+      4 => 'متقدم',
+      _ => 'إتقان',
+    };
+  }
+
+  QuizQuestion copyWith({
+    String? id,
+    String? levelId,
+    String? fanId,
+    String? question,
+    List<String>? options,
+    int? correctIndex,
+    String? lesson,
+    String? evidence,
+    String? reference,
+    int? difficulty,
+    String? cognitiveType,
+  }) {
+    return QuizQuestion(
+      id: id ?? this.id,
+      levelId: levelId ?? this.levelId,
+      fanId: fanId ?? this.fanId,
+      question: question ?? this.question,
+      options: options ?? this.options,
+      correctIndex: correctIndex ?? this.correctIndex,
+      lesson: lesson ?? this.lesson,
+      evidence: evidence ?? this.evidence,
+      reference: reference ?? this.reference,
+      difficulty: difficulty ?? this.difficulty,
+      cognitiveType: cognitiveType ?? this.cognitiveType,
+    );
+  }
 
   bool isCorrect(int selectedIndex) => selectedIndex == correctIndex;
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
+    final rawDiff = json['difficulty'];
+    final parsedDiff = rawDiff is num ? rawDiff.toInt().clamp(1, 5) : null;
     return QuizQuestion(
       id: json['id'] as String? ?? '',
       levelId: json['levelId'] as String?,
@@ -39,6 +85,8 @@ class QuizQuestion {
       lesson: json['lesson'] as String? ?? '',
       evidence: json['evidence'] as String? ?? '',
       reference: json['reference'] as String? ?? '',
+      difficulty: parsedDiff,
+      cognitiveType: json['cognitiveType'] as String?,
     );
   }
 
@@ -52,6 +100,8 @@ class QuizQuestion {
         'lesson': lesson,
         'evidence': evidence,
         'reference': reference,
+        if (difficulty != null) 'difficulty': difficulty,
+        if (cognitiveType != null) 'cognitiveType': cognitiveType,
       };
 }
 
@@ -63,6 +113,8 @@ class QuizLevel {
   final String description;
   final List<QuizQuestion> questions;
   final int passingPercentage;
+  final int difficultyTier;
+  final String difficultyLabel;
 
   const QuizLevel({
     required this.id,
@@ -71,6 +123,8 @@ class QuizLevel {
     required this.description,
     required this.questions,
     this.passingPercentage = 70,
+    this.difficultyTier = 1,
+    this.difficultyLabel = '',
   });
 
   int get totalQuestions => questions.length;

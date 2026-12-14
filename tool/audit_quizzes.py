@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Strict Quiz Bank Audit & Dart Answer-Distribution Balancer.
+Strict Quiz Bank Audit, Ahl al-Sunnah Doctrinal Gate, Psychometric Gate & Dart Balancer.
 Usage:
-  python tool/audit_quizzes.py                    # Audit all Dart catalogs + JSON dump
-  python tool/audit_quizzes.py --fix-dart-balance # Permute Dart options cleanly for balanced correctIndex
+  python tool/audit_quizzes.py                    # Structural + doctrinal safety audit
+  python tool/audit_quizzes.py --strict-difficulty # Full psychometric & monotonic tier gate
+  python tool/audit_quizzes.py --fan aqidah        # Filter strict checks to one fan
+  python tool/audit_quizzes.py --fix-dart-balance  # Permute Dart options cleanly
 """
 import argparse
 import collections
@@ -15,6 +17,96 @@ import re
 import sys
 
 sys.stdout.reconfigure(encoding='utf-8')
+
+EXPECTED_LEVELS_MAP = {
+    'aqidah': 7,
+    'fiqh': 8,
+    'usul': 6,
+    'hadith': 7,
+    'quran': 16,
+    'tajweed': 6,
+    'seerah': 7,
+    'sahaba': 7,
+    'prophets_names': 9,
+    'adab': 6,
+    'arabic': 7,
+}
+
+STAGE_RANGES = {
+    'aqidah': ((1, 2), (3, 5), (6, 7)),
+    'fiqh': ((1, 3), (4, 6), (7, 8)),
+    'usul': ((1, 2), (3, 4), (5, 6)),
+    'hadith': ((1, 2), (3, 5), (6, 7)),
+    'quran': ((1, 4), (5, 10), (11, 16)),
+    'tajweed': ((1, 2), (3, 4), (5, 6)),
+    'seerah': ((1, 2), (3, 5), (6, 7)),
+    'sahaba': ((1, 2), (3, 5), (6, 7)),
+    'prophets_names': ((1, 3), (4, 6), (7, 9)),
+    'adab': ((1, 2), (3, 4), (5, 6)),
+    'arabic': ((1, 2), (3, 5), (6, 7)),
+}
+
+DEVIANT_AQEEDAH_PATTERNS = [
+    r'الاستواء\s+بمعنى\s+الاستيلاء',
+    r'استولى\s+على\s+العرش',
+    r'تفويض\s+المعنى',
+    r'القرآن\s+مخلوق',
+    r'الكلام\s+النفسي',
+    r'وحدة\s+الوجود',
+    r'الحلول\s+والاتحاد',
+    r'الكسب\s+الأشعري',
+    r'الإيمان\s+لا\s+يزيد\s+ولا\s+ينقص',
+    r'الاستغاثة\s+بالأموات',
+    r'التوسل\s+بجاه',
+    r'بدعة\s+حسنة\s+في\s+العبادة',
+    r'يجوز\s+دعاء\s+غير\s+الله',
+    r'العصمة\s+للأئمة',
+]
+
+REFUTATION_MARKERS_RE = re.compile(
+    r'بطلان|يبطل|إبطال|ضلال|باطل|فاسد|مذموم|تحذير|تحريف|تأويل\s+ال|يرد\s+على|الرد\s+على|مخالف|مناقض|'
+    r'مذهب\s+(?:الخوارج|المرجئة|الجبرية|القدرية|المعتزلة|الأشاعرة|الجهمية)|'
+    r'قول\s+(?:أهل\s+البدع|المبتدعة|الجهمية)|بزعمهم|لا\s+يجوز|منكر|مردود|غلو'
+)
+
+FABRICATED_HADITH_PATTERNS = [
+    r'اطلبوا\s+العلم\s+ولو\s+بالصين',
+    r'اختلاف\s+أمتي\s+رحمة',
+    r'توسلوا\s+بجاهي',
+    r'لولاك\s+ما\s+خلقت\s+الأفلاك',
+    r'أصحابي\s+كالنجوم\s+بأيهم\s+اقتديتم',
+    r'حب\s+الوطن\s+من\s+الإيمان',
+    r'اعمل\s+لدنياك\s+كأنك\s+تعيش\s+أبداً',
+]
+
+STRICT_WEAK_HADITH_PATTERNS = [
+    r'الدعاء\s+مخ\s+العبادة',
+]
+
+CARTOON_DISTRACTOR_PATTERNS = [
+    r'خرافة\s+لا\s+أصل\s+لها',
+    r'تكسير\s+الأواني',
+    r'تحول\s+الجملة\s+الاسمية\s+إلى\s+حرف\s+جر',
+    r'لا\s+عقوبة\s+له',
+    r'غير\s+مهم',
+    r'الكذب\s+والافتراء',
+    r'بلا\s+فائدة',
+    r'معاداة\s+الأخيار',
+    r'مجرد\s+طقوس',
+    r'ممنوع\s+مطلقاً',
+    r'لا\s+فرق\s+بينهما\s+فهما\s+مترادفان',
+]
+
+TEMPLATE_SPAM_PATTERNS = [
+    r'ما\s+هو\s+المذهب\s+السني\s+الصحيح\s+في\s+مسألة:',
+    r'ما\s+هي\s+القاعدة\s+النحوية\s+أو\s+البلاغية\s+المقررة\s+في:',
+    r'ما\s+هو\s+الهدي\s+الإسلامي\s+والأدب\s+الشرعي\s+الرفيع\s+في:',
+    r'كم\s+عدد\s+آيات\s+سورة',
+    r'ما\s+هو\s+المحور\s+الموضوعي\s+والسمة\s+البارزة',
+    r'ما\s+هي\s+المقاصد\s+والمعاني\s+البارزة',
+    r'من\s+هو\s+الصحابي\s+الجليل.*الملقب\s+بـ',
+    r'بم\s+اشتهر\s+الصحابي\s+الجليل',
+]
 
 
 def _norm(s):
@@ -66,8 +158,18 @@ def _find_matching_bracket(src, open_pos, open_ch='[', close_ch=']'):
     raise ValueError(f"Unmatched {open_ch} starting at {open_pos}")
 
 
+def _extract_fan_id_from_src(txt):
+    m = re.search(r"FanQuiz\([^)]*?id:\s*'([a-z_]+)'", txt, re.S)
+    return m.group(1) if m else None
+
+
 def extract_dart_questions(txt, src_name=''):
     out = []
+    file_fan = _extract_fan_id_from_src(txt)
+    level_spans = []
+    for lm in re.finditer(r"QuizLevel\([^)]*?id:\s*'([a-z0-9_]+)'", txt, re.S):
+        level_spans.append((lm.start(), lm.group(1)))
+
     idx = 0
     while True:
         start = txt.find('QuizQuestion(', idx)
@@ -91,6 +193,18 @@ def extract_dart_questions(txt, src_name=''):
             _, _, lesson = grab('lesson')
             _, _, evidence = grab('evidence')
             _, _, reference = grab('reference')
+            _, _, explicit_lvl = grab('levelId')
+            _, _, cognitive_type = grab('cognitiveType')
+
+            dm = re.search(r'\bdifficulty\s*:\s*(\d+)', block)
+            difficulty = int(dm.group(1)) if dm else None
+
+            enclosing_lvl = None
+            for pos, lid in level_spans:
+                if pos < start:
+                    enclosing_lvl = lid
+                else:
+                    break
 
             om = re.search(r'\boptions\s*:\s*(?:const\s*)?\[', block)
             if not om:
@@ -116,9 +230,11 @@ def extract_dart_questions(txt, src_name=''):
             ci_start = open_paren + 1 + cm.start(1)
             ci_end = open_paren + 1 + cm.end(1)
 
-            out.append({
+            item = {
                 'src': src_name,
                 'id': qid,
+                'fanId': file_fan,
+                'levelId': explicit_lvl or enclosing_lvl,
                 'question': qtext,
                 'options': [_unquote_dart(l) for l in opt_lits],
                 'opt_lits': opt_lits,
@@ -130,7 +246,12 @@ def extract_dart_questions(txt, src_name=''):
                 'lesson': lesson,
                 'evidence': evidence,
                 'reference': reference,
-            })
+            }
+            if difficulty is not None:
+                item['difficulty'] = difficulty
+            if cognitive_type:
+                item['cognitiveType'] = cognitive_type
+            out.append(item)
         idx = end_paren + 1
     return out
 
@@ -214,7 +335,166 @@ def fix_dart_balance():
         print(f"Balanced {os.path.basename(path):30s} n={len(check_qs)} dist={dict(sorted(dist.items()))}")
 
 
-def audit_all():
+def check_ahl_sunnah_doctrinal_safety(q, strict=False):
+    """Validates that correct answers and explanations uphold Ahl al-Sunnah wal-Jama'ah
+    methodology and avoid fabricated or strictly flagged weak hadiths."""
+    errors = []
+    qid = q.get('id', '<unknown>')
+    opts = q.get('options', [])
+    ci = q.get('correctIndex', 0)
+    correct_text = opts[ci] if 0 <= ci < len(opts) else ''
+    lesson_text = q.get('lesson', '')
+    evidence_text = q.get('evidence', '')
+
+    for pat in DEVIANT_AQEEDAH_PATTERNS:
+        rx = re.compile(pat)
+        if rx.search(correct_text) and not REFUTATION_MARKERS_RE.search(correct_text):
+            errors.append(f"{qid}: unrefuted deviant aqeedah in correct option ({pat})")
+        if rx.search(lesson_text) and not REFUTATION_MARKERS_RE.search(lesson_text):
+            errors.append(f"{qid}: unrefuted deviant aqeedah in lesson ({pat})")
+
+    for pat in FABRICATED_HADITH_PATTERNS:
+        if re.search(pat, correct_text + ' ' + evidence_text):
+            errors.append(f"{qid}: fabricated/rejected hadith cited ({pat})")
+
+    if strict:
+        all_txt = ' '.join([q.get('question', ''), correct_text, lesson_text, evidence_text])
+        for pat in STRICT_WEAK_HADITH_PATTERNS:
+            if re.search(pat, all_txt):
+                errors.append(f"{qid}: weak hadith wording flagged in strict mode ({pat})")
+
+    return errors
+
+
+def check_strict_difficulty_bank(questions_by_fan, expected_levels_map=None):
+    """Strict psychometric and monotonic difficulty audit across fans and levels."""
+    levels_map = expected_levels_map or EXPECTED_LEVELS_MAP
+    errors = []
+
+    for fan_id, qs in sorted(questions_by_fan.items()):
+        if fan_id not in levels_map:
+            errors.append(f"STRICT: unknown fan '{fan_id}'")
+            continue
+        n_levels = levels_map[fan_id]
+        level_rx = re.compile(rf'^{re.escape(fan_id)}_l(\d+)$')
+
+        by_level = collections.defaultdict(list)
+        longest_fan_count = 0
+
+        for q in qs:
+            qid = q.get('id', '<unknown>')
+            errors.extend(check_ahl_sunnah_doctrinal_safety(q, strict=True))
+
+            opts = q.get('options', [])
+            ci = q.get('correctIndex', 0)
+            if len(opts) != 4 or not (0 <= ci < 4):
+                errors.append(f"{qid}: invalid options/correctIndex in strict mode")
+                continue
+
+            correct_len = len(opts[ci].strip())
+            wrongs = [opts[i].strip() for i in range(4) if i != ci]
+            mean_wrong = sum(len(w) for w in wrongs) / 3.0
+            max_wrong = max(len(w) for w in wrongs)
+
+            if correct_len >= 25 and mean_wrong > 0 and correct_len > 1.55 * mean_wrong:
+                errors.append(
+                    f"{qid}: length giveaway (correct={correct_len} > 1.55*mean_wrong={mean_wrong:.1f})"
+                )
+            if max_wrong > 0 and correct_len > 1.15 * max_wrong:
+                longest_fan_count += 1
+
+            for w in wrongs:
+                for pat in CARTOON_DISTRACTOR_PATTERNS:
+                    if re.search(pat, w):
+                        errors.append(f"{qid}: cartoon distractor pattern ({pat})")
+
+            q_text = q.get('question', '')
+            for pat in TEMPLATE_SPAM_PATTERNS:
+                if re.search(pat, q_text):
+                    errors.append(f"{qid}: boilerplate template stem ({pat})")
+
+            diff = q.get('difficulty')
+            if not isinstance(diff, int) or not (1 <= diff <= 5):
+                errors.append(f"{qid}: missing/invalid difficulty ({diff})")
+
+            lid = str(q.get('levelId') or '')
+            m = level_rx.match(lid)
+            lvl_num = int(m.group(1)) if m else None
+            if lvl_num is None or not (1 <= lvl_num <= n_levels):
+                errors.append(f"{qid}: invalid levelId '{lid}' for {fan_id} (1..{n_levels})")
+            else:
+                by_level[lvl_num].append(q)
+
+        if qs and (longest_fan_count / len(qs)) > 0.35:
+            errors.append(
+                f"STRICT {fan_id}: answer-length bias too high "
+                f"({longest_fan_count}/{len(qs)} = {100*longest_fan_count/len(qs):.1f}% > 35%)"
+            )
+
+        for lvl_num in range(1, n_levels + 1):
+            lvl_qs = by_level.get(lvl_num, [])
+            if not (15 <= len(lvl_qs) <= 20):
+                errors.append(
+                    f"STRICT {fan_id}_l{lvl_num}: count={len(lvl_qs)} outside [15, 20]"
+                )
+            if not lvl_qs:
+                continue
+
+            lvl_longest = 0
+            dist = collections.Counter()
+            for q in lvl_qs:
+                ci = q['correctIndex']
+                dist[ci] += 1
+                opts = q['options']
+                clen = len(opts[ci].strip())
+                mwrong = max(len(opts[j].strip()) for j in range(4) if j != ci)
+                if mwrong > 0 and clen > 1.15 * mwrong:
+                    lvl_longest += 1
+            if (lvl_longest / len(lvl_qs)) > 0.35:
+                errors.append(
+                    f"STRICT {fan_id}_l{lvl_num}: level length bias "
+                    f"({lvl_longest}/{len(lvl_qs)} > 35%)"
+                )
+            for idx_opt in range(4):
+                if dist[idx_opt] == 0 or (dist[idx_opt] / len(lvl_qs)) > 0.40:
+                    errors.append(
+                        f"STRICT {fan_id}_l{lvl_num}: imbalanced correctIndex {dict(sorted(dist.items()))}"
+                    )
+
+        if fan_id in STAGE_RANGES:
+            f_rng, i_rng, m_rng = STAGE_RANGES[fan_id]
+            def stage_qs(rng):
+                res = []
+                for ln in range(rng[0], rng[1] + 1):
+                    res.extend(by_level.get(ln, []))
+                return res
+
+            f_qs = [q for q in stage_qs(f_rng) if isinstance(q.get('difficulty'), int)]
+            i_qs = [q for q in stage_qs(i_rng) if isinstance(q.get('difficulty'), int)]
+            m_qs = [q for q in stage_qs(m_rng) if isinstance(q.get('difficulty'), int)]
+
+            if f_qs and i_qs and m_qs:
+                f_avg = sum(q['difficulty'] for q in f_qs) / len(f_qs)
+                i_avg = sum(q['difficulty'] for q in i_qs) / len(i_qs)
+                m_avg = sum(q['difficulty'] for q in m_qs) / len(m_qs)
+                if f_avg > 2.4:
+                    errors.append(f"STRICT {fan_id}: Foundation avg {f_avg:.2f} > 2.40")
+                if not (i_avg > f_avg):
+                    errors.append(f"STRICT {fan_id}: Intermediate avg {i_avg:.2f} <= Foundation avg {f_avg:.2f}")
+                if m_avg < 4.1 or not (m_avg > i_avg):
+                    errors.append(
+                        f"STRICT {fan_id}: Mastery avg {m_avg:.2f} must be >= 4.10 and > Intermediate avg {i_avg:.2f}"
+                    )
+                easy_in_mastery = [q['id'] for q in m_qs if q['difficulty'] <= 2]
+                if easy_in_mastery:
+                    errors.append(
+                        f"STRICT {fan_id}: easy (difficulty<=2) questions in Mastery levels: {easy_in_mastery[:5]}"
+                    )
+
+    return errors
+
+
+def audit_all(strict_difficulty=False, target_fan=None):
     errors = []
     dart_qs = []
     files = sorted(glob.glob('lib/features/ilm/data/catalogs/quiz_*_catalog.dart'))
@@ -276,18 +556,34 @@ def audit_all():
             if re.search(r'\{[^}]+\}', txt_val):
                 errors.append(f"{qid}: raw curly braces found")
 
+        errors.extend(check_ahl_sunnah_doctrinal_safety(q, strict=False))
+
         k = _norm(q['question'])
         if k in seen_q:
             errors.append(f"{qid}: duplicate question matches {seen_q[k]}")
         else:
             seen_q[k] = qid
 
-    print(f"=== QUIZ AUDIT SUMMARY ===")
+    if strict_difficulty:
+        combined_by_fan = collections.defaultdict(list)
+        for q in dart_qs + dump_qs:
+            fid = q.get('fanId')
+            if target_fan and fid != target_fan:
+                continue
+            combined_by_fan[fid].append(q)
+        lvl_map = (
+            {target_fan: EXPECTED_LEVELS_MAP[target_fan]}
+            if target_fan and target_fan in EXPECTED_LEVELS_MAP
+            else EXPECTED_LEVELS_MAP
+        )
+        errors.extend(check_strict_difficulty_bank(combined_by_fan, lvl_map))
+
+    print("=== QUIZ AUDIT SUMMARY ===")
     print(f"Dart questions: {len(dart_qs)} across 11 catalogs")
     print(f"Dump questions: {len(dump_qs)} across {len(by_fan)} disciplines")
     print(f"Total unique verified questions: {len(seen_q)}")
     print(f"Errors found: {len(errors)}")
-    for e in errors[:20]:
+    for e in errors[:25]:
         print("  ERROR:", e)
     return 1 if errors else 0
 
@@ -295,7 +591,9 @@ def audit_all():
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--fix-dart-balance', action='store_true')
+    ap.add_argument('--strict-difficulty', action='store_true')
+    ap.add_argument('--fan', type=str, default=None)
     args = ap.parse_args()
     if args.fix_dart_balance:
         fix_dart_balance()
-    sys.exit(audit_all())
+    sys.exit(audit_all(strict_difficulty=args.strict_difficulty, target_fan=args.fan))

@@ -37,16 +37,9 @@ List<QuizQuestion> shuffleQuestionOptions(
     indexed.shuffle(rng);
 
     final newCorrect = indexed.indexWhere((e) => e.idx == q.correctIndex);
-    return QuizQuestion(
-      id: q.id,
-      levelId: q.levelId,
-      fanId: q.fanId,
-      question: q.question,
+    return q.copyWith(
       options: indexed.map((e) => e.text).toList(growable: false),
       correctIndex: newCorrect >= 0 ? newCorrect : 0,
-      lesson: q.lesson,
-      evidence: q.evidence,
-      reference: q.reference,
     );
   }).toList(growable: false);
 }

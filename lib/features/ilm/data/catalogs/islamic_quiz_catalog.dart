@@ -51,7 +51,14 @@ class IslamicQuizCatalog {
       if (dumpService.totalDumpQuestionsCount > 50) {
         final allQuestions = <QuizQuestion>[];
         for (final lvl in fan.levels) {
-          allQuestions.addAll(lvl.questions);
+          for (final q in lvl.questions) {
+            allQuestions.add(
+              q.copyWith(
+                levelId: q.levelId ?? lvl.id,
+                fanId: q.fanId ?? fan.id,
+              ),
+            );
+          }
         }
         allQuestions.addAll(dumpQuestions);
 
@@ -70,9 +77,12 @@ class IslamicQuizCatalog {
       }
 
       // Fallback for targeted test dumps with 1-2 questions
+      final specs = QuizManhajSyllabus.descriptors[fan.id] ?? const [];
       final updatedLevels = fan.levels.map((level) {
         final levelDump = dumpService.getQuestionsForLevel(level.id);
-        if (levelDump.isEmpty) return level;
+        final spec = (level.levelNumber >= 1 && level.levelNumber <= specs.length)
+            ? specs[level.levelNumber - 1]
+            : null;
         return QuizLevel(
           id: level.id,
           levelNumber: level.levelNumber,
@@ -80,6 +90,8 @@ class IslamicQuizCatalog {
           description: level.description,
           questions: [...level.questions, ...levelDump],
           passingPercentage: level.passingPercentage,
+          difficultyTier: spec?.difficultyTier ?? level.difficultyTier,
+          difficultyLabel: spec?.difficultyLabel ?? level.difficultyLabel,
         );
       }).toList();
 
@@ -127,8 +139,7 @@ class IslamicQuizCatalog {
       founoun.fold(0, (sum, fan) => sum + fan.levels.length);
 
   /// Generates a curated, non-repeating rotating daily challenge across all Islamic disciplines.
-  /// Uses a deterministic rolling window across the whole bank (~1,113 questions) so questions
-  /// mathematically NEVER repeat within a rolling timeline of over 110 days.
+  /// Balances Foundation (30%), Intermediate (40%), and Mastery (30%) difficulty tiers cleanly.
   static List<QuizQuestion> getDailyChallengeQuestions({int count = 10}) {
     final allQuestions = <QuizQuestion>[];
     for (final fan in founoun) {
@@ -139,26 +150,73 @@ class IslamicQuizCatalog {
 
     if (allQuestions.isEmpty) return [];
 
-    // Deterministically permute with a fixed scholarly seed once so every day gets a balanced
-    // mixture across different disciplines (Aqidah, Fiqh, Hadith, Seerah, etc.)
-    final mixedPool = List<QuizQuestion>.from(allQuestions)
-      ..sort((a, b) => a.id.compareTo(b.id));
-    mixedPool.shuffle(Random(13579));
+    final foundation = <QuizQuestion>[];
+    final intermediate = <QuizQuestion>[];
+    final mastery = <QuizQuestion>[];
+    for (final q in allQuestions) {
+      final d = q.effectiveDifficulty;
+      if (d <= 2) {
+        foundation.add(q);
+      } else if (d == 3) {
+        intermediate.add(q);
+      } else {
+        mastery.add(q);
+      }
+    }
 
-    // Calculate elapsed days from a fixed epoch (Jan 1 2025)
+    List<QuizQuestion> permute(List<QuizQuestion> list, int seed) {
+      return (List<QuizQuestion>.from(list)
+            ..sort((a, b) => a.id.compareTo(b.id)))
+          ..shuffle(Random(seed));
+    }
+
+    final mixedFoundation = permute(foundation, 13579);
+    final mixedIntermediate = permute(intermediate, 24680);
+    final mixedMastery = permute(mastery, 35791);
+    final mixedAll = permute(allQuestions, 13579);
+
     final now = DateTime.now();
     final epoch = DateTime(2025, 1, 1);
     final dayIndex = now.difference(epoch).inDays.abs();
 
-    final safeCount = count.clamp(1, mixedPool.length);
-    final total = mixedPool.length;
-
-    // Rolling window step of `safeCount` per day
-    final startIndex = (dayIndex * safeCount) % total;
+    final safeCount = count.clamp(1, allQuestions.length);
+    final fTarget = (safeCount * 0.30).round();
+    final mTarget = (safeCount * 0.30).round();
+    final iTarget = safeCount - fTarget - mTarget;
 
     final selected = <QuizQuestion>[];
-    for (int i = 0; i < safeCount; i++) {
-      selected.add(mixedPool[(startIndex + i) % total]);
+    final seenIds = <String>{};
+
+    void takeFrom(List<QuizQuestion> pool, int quota) {
+      if (pool.isEmpty || quota <= 0 || selected.length >= safeCount) return;
+      final total = pool.length;
+      final start = (dayIndex * quota) % total;
+      int added = 0;
+      for (int offset = 0;
+          offset < total && added < quota && selected.length < safeCount;
+          offset++) {
+        final item = pool[(start + offset) % total];
+        if (seenIds.add(item.id)) {
+          selected.add(item);
+          added++;
+        }
+      }
+    }
+
+    takeFrom(mixedFoundation, fTarget);
+    takeFrom(mixedIntermediate, iTarget);
+    takeFrom(mixedMastery, mTarget);
+
+    if (selected.length < safeCount) {
+      final start = (dayIndex * safeCount) % mixedAll.length;
+      for (int offset = 0;
+          offset < mixedAll.length && selected.length < safeCount;
+          offset++) {
+        final item = mixedAll[(start + offset) % mixedAll.length];
+        if (seenIds.add(item.id)) {
+          selected.add(item);
+        }
+      }
     }
 
     return selected;

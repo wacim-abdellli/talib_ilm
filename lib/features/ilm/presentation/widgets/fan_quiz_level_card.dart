@@ -141,6 +141,45 @@ class FanQuizLevelCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (level.difficultyLabel.isNotEmpty)
+                                Builder(
+                                  builder: (_) {
+                                    final tier = level.difficultyTier;
+                                    final bg = tier >= 4
+                                        ? palette.goldSoft
+                                        : (tier == 3
+                                            ? palette.primarySoft
+                                            : palette.surfaceMuted);
+                                    final fg = tier >= 4
+                                        ? palette.gold
+                                        : (tier == 3
+                                            ? palette.onPrimarySoft
+                                            : palette.textMuted);
+                                    return Container(
+                                      padding:
+                                          const EdgeInsetsDirectional.symmetric(
+                                        horizontal: AppSpace.sm,
+                                        vertical: AppSpace.xxs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: bg,
+                                        borderRadius: AppRadius.pillRadius,
+                                        border: tier >= 4
+                                            ? Border.all(
+                                                color: palette.gold
+                                                    .withValues(alpha: 0.35),
+                                              )
+                                            : null,
+                                      ),
+                                      child: Text(
+                                        level.difficultyLabel,
+                                        style: textTheme.captionBold.copyWith(
+                                          color: fg,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
                               if (isRecommended &&
                                   !isCompleted &&
                                   !hasActiveSession)
@@ -292,16 +331,18 @@ class FanQuizLevelCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            hasActiveSession
-                                ? 'متابعة الاختبار'
-                                : (isCompleted
-                                    ? 'إعادة الاختبار'
-                                    : 'بدء الاختبار'),
-                            style: textTheme.captionBold.copyWith(
-                              color: isCompleted
-                                  ? fanTheme.primary
-                                  : palette.onPrimary,
+                          Flexible(
+                            child: Text(
+                              hasActiveSession
+                                  ? 'متابعة الاختبار'
+                                  : (isCompleted
+                                      ? 'إعادة الاختبار'
+                                      : 'بدء الاختبار'),
+                              style: textTheme.captionBold.copyWith(
+                                color: isCompleted
+                                    ? fanTheme.primary
+                                    : palette.onPrimary,
+                              ),
                             ),
                           ),
                           const SizedBox(width: AppSpace.xs),

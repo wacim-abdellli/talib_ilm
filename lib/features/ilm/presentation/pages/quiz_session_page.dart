@@ -427,6 +427,31 @@ class _QuizSessionPageState extends State<QuizSessionPage> {
                       ),
                     ),
                   ),
+                  Builder(
+                    builder: (_) {
+                      final diff = _currentQuestion.effectiveDifficulty;
+                      final diffBg = diff >= 4
+                          ? palette.goldSoft
+                          : (diff == 3 ? palette.primarySoft : palette.surfaceMuted);
+                      final diffFg = diff >= 4
+                          ? palette.gold
+                          : (diff == 3 ? palette.onPrimarySoft : palette.textMuted);
+                      return Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: diffBg,
+                          borderRadius: AppRadius.pillRadius,
+                        ),
+                        child: Text(
+                          QuizQuestion.difficultyLabelFor(diff),
+                          style: textTheme.captionBold.copyWith(color: diffFg),
+                        ),
+                      );
+                    },
+                  ),
                   Container(
                     padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: AppSpace.md,

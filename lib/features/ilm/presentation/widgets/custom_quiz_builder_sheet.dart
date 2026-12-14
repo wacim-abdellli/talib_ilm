@@ -43,26 +43,46 @@ class CustomQuizBuilderSheet extends StatefulWidget {
 
 class _CustomQuizBuilderSheetState extends State<CustomQuizBuilderSheet> {
   String _selectedFanId = 'all';
+  String _selectedDifficulty = 'all';
   int _selectedCount = 10;
   bool _mistakesOnly = false;
 
   static const List<int> _counts = [5, 10, 20];
+  static const List<(String, String)> _difficultyOptions = [
+    ('all', 'جميع المستويات'),
+    ('foundation', 'تأسيسي'),
+    ('intermediate', 'متوسط'),
+    ('mastery', 'متقدم وإتقان'),
+  ];
+
+  bool _matchesDifficulty(QuizQuestion q) {
+    final d = q.effectiveDifficulty;
+    return switch (_selectedDifficulty) {
+      'foundation' => d <= 2,
+      'intermediate' => d == 3,
+      'mastery' => d >= 4,
+      _ => true,
+    };
+  }
 
   List<QuizQuestion> _resolvePool() {
+    final List<QuizQuestion> raw;
     if (_mistakesOnly && widget.progressService != null) {
-      return widget.progressService!.getWrongQuestions(
+      raw = widget.progressService!.getWrongQuestions(
         fanId: _selectedFanId == 'all' ? null : _selectedFanId,
       );
-    }
-    if (_selectedFanId == 'all') {
-      return [
+    } else if (_selectedFanId == 'all') {
+      raw = [
         for (final fan in IslamicQuizCatalog.founoun)
           for (final lvl in fan.levels) ...lvl.questions,
       ];
+    } else {
+      final fan = IslamicQuizCatalog.getFan(_selectedFanId);
+      raw = fan == null
+          ? const []
+          : [for (final lvl in fan.levels) ...lvl.questions];
     }
-    final fan = IslamicQuizCatalog.getFan(_selectedFanId);
-    if (fan == null) return const [];
-    return [for (final lvl in fan.levels) ...lvl.questions];
+    return raw.where(_matchesDifficulty).toList(growable: false);
   }
 
   void _launchQuiz() {
@@ -75,9 +95,12 @@ class _CustomQuizBuilderSheetState extends State<CustomQuizBuilderSheet> {
     final fanTitle = _selectedFanId == 'all'
         ? 'اختبار حر شامل'
         : (IslamicQuizCatalog.getFan(_selectedFanId)?.title ?? 'اختبار حر');
+    final diffSuffix = _selectedDifficulty == 'all'
+        ? ''
+        : ' · ${_difficultyOptions.firstWhere((e) => e.$1 == _selectedDifficulty).$2}';
     final subtitle = _mistakesOnly
-        ? 'مراجعة أخطائي (${selected.length} أسئلة)'
-        : 'جولة مخصصة (${selected.length} أسئلة)';
+        ? 'مراجعة أخطائي (${selected.length} أسئلة)$diffSuffix'
+        : 'جولة مخصصة (${selected.length} أسئلة)$diffSuffix';
 
     final nav = Navigator.of(context);
     nav.pop();
@@ -185,6 +208,27 @@ class _CustomQuizBuilderSheetState extends State<CustomQuizBuilderSheet> {
                           _mistakesOnly = false;
                         }
                       }),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpace.lg),
+              Text(
+                'مستوى الصعوبة',
+                style: textTheme.labelBold.copyWith(color: palette.text),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Wrap(
+                spacing: AppSpace.xs,
+                runSpacing: AppSpace.xs,
+                children: [
+                  for (final opt in _difficultyOptions)
+                    _buildPill(
+                      context: context,
+                      palette: palette,
+                      label: opt.$2,
+                      isSelected: _selectedDifficulty == opt.$1,
+                      onTap: () => setState(() => _selectedDifficulty = opt.$1),
                     ),
                 ],
               ),
