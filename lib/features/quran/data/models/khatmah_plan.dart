@@ -82,6 +82,60 @@ class KhatmahPlan {
   int pagesRemainingToday(DateTime date) =>
       (pagesPlannedFor(date) - pagesRecordedOn(date)).clamp(0, remainingPages);
 
+  /// Consecutive days with recorded reading inside this plan (alive if today
+  /// or yesterday recorded >= 1 page).
+  int currentStreakDays(DateTime today) {
+    if (dailyProgress.isEmpty) return 0;
+    var cursor = _dateOnly(today);
+    if ((dailyProgress[_dateKey(cursor)] ?? 0) <= 0) {
+      final yesterday = cursor.subtract(const Duration(days: 1));
+      if ((dailyProgress[_dateKey(yesterday)] ?? 0) <= 0) {
+        return 0;
+      }
+      cursor = yesterday;
+    }
+    var streak = 0;
+    while ((dailyProgress[_dateKey(cursor)] ?? 0) > 0) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
+  /// Difference between actual completed pages and cumulative scheduled pages
+  /// since [createdAt] (positive = ahead, negative = behind, 0 = on pace).
+  int paceDeltaPages(DateTime today) {
+    if (isComplete || isPaused) return 0;
+    final todayDate = _dateOnly(today);
+    final elapsedDays = (todayDate.difference(_dateOnly(createdAt)).inDays + 1)
+        .clamp(1, 3650);
+    final expectedByNow = (elapsedDays * pagesPerDay).clamp(0, totalPages);
+    return completedPages - expectedByNow;
+  }
+
+  /// Next major Quranic milestone remaining for this plan, or null when done.
+  ({String title, int pagesLeft})? nextMilestone() {
+    if (isComplete || totalPages <= 0) return null;
+    final ratio = completedPages / totalPages;
+    const milestones = <({double fraction, String title})>[
+      (fraction: 0.25, title: 'ربع الختمة'),
+      (fraction: 0.50, title: 'نصف الختمة'),
+      (fraction: 0.75, title: 'ثلاثة أرباع الختمة'),
+      (fraction: 1.00, title: 'إتمام الختمة'),
+    ];
+    for (final m in milestones) {
+      if (ratio < m.fraction) {
+        final targetCount = (totalPages * m.fraction).ceil().clamp(
+          1,
+          totalPages,
+        );
+        final left = (targetCount - completedPages).clamp(1, totalPages);
+        return (title: m.title, pagesLeft: left);
+      }
+    }
+    return null;
+  }
+
   DateTime? estimatedFinishDate(DateTime from) {
     if (isComplete) return completedAt;
     if (targetDate != null) return targetDate;

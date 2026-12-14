@@ -211,6 +211,7 @@ class _BookViewPageState extends State<BookViewPage>
       durationSeconds: _sessionMinutes * 60,
       versesRead: 0,
       surahNumber: 0,
+      category: ReadingStatsService.categoryBooks,
     );
     _sessionMinutes = 0;
   }

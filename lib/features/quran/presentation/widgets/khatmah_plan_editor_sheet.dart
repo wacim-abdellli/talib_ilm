@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
+import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../data/models/khatmah_plan.dart';
+import 'khatmah_record_pages_sheet.dart';
 
 enum _PlanGoalMode { dailyPages, targetDate }
 
+/// Draft values submitted from [KhatmahPlanEditorSheet].
 class KhatmahPlanDraft {
   final String title;
   final int startPage;
@@ -22,6 +26,9 @@ class KhatmahPlanDraft {
   });
 }
 
+/// Modal editor sheet for creating or editing a [KhatmahPlan] with clear
+/// external labels, RTL/Arabic numeral tolerance, quick presets, and zero
+/// full-tree rebuilds while typing.
 class KhatmahPlanEditorSheet extends StatefulWidget {
   final KhatmahPlan? plan;
   final int suggestedStartPage;
@@ -54,11 +61,16 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _startPageController;
   late final TextEditingController _dailyPagesController;
+
+  final FocusNode _titleFocus = FocusNode();
+  final FocusNode _startPageFocus = FocusNode();
+  final FocusNode _dailyPagesFocus = FocusNode();
+
   late _PlanGoalMode _goalMode;
   late DateTime _targetDate;
   String? _error;
-  bool _startPageHasBeenFocused = false;
-  bool _dailyPagesHasBeenFocused = false;
+
+  static const List<int> _dailyWirdPresets = [5, 10, 20, 40];
 
   bool get _isEditing => widget.plan != null;
 
@@ -67,22 +79,14 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     super.initState();
     final plan = widget.plan;
     final today = DateUtils.dateOnly(DateTime.now());
-    _titleController = TextEditingController(text: plan?.title ?? 'ختمة جديدة');
-    final startPageText =
-        '${plan?.startPage ?? widget.suggestedStartPage.clamp(1, 604)}';
-    _startPageController = TextEditingController.fromValue(
-      TextEditingValue(
-        text: startPageText,
-        selection: TextSelection.collapsed(offset: startPageText.length),
-      ),
+    _titleController = TextEditingController(
+      text: plan?.title ?? 'ختمتي الجديدة',
     );
-    final dailyPagesText = '${plan?.pagesPerDay ?? 5}';
-    _dailyPagesController = TextEditingController.fromValue(
-      TextEditingValue(
-        text: dailyPagesText,
-        selection: TextSelection.collapsed(offset: dailyPagesText.length),
-      ),
-    );
+    final initialStart =
+        '${(plan?.startPage ?? widget.suggestedStartPage).clamp(1, KhatmahPlan.mushafPageCount)}';
+    _startPageController = TextEditingController(text: initialStart);
+    final initialDaily = '${(plan?.pagesPerDay ?? 10).clamp(1, KhatmahPlan.mushafPageCount)}';
+    _dailyPagesController = TextEditingController(text: initialDaily);
     _goalMode = plan?.targetDate == null
         ? _PlanGoalMode.dailyPages
         : _PlanGoalMode.targetDate;
@@ -97,10 +101,20 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     _titleController.dispose();
     _startPageController.dispose();
     _dailyPagesController.dispose();
+    _titleFocus.dispose();
+    _startPageFocus.dispose();
+    _dailyPagesFocus.dispose();
     super.dispose();
   }
 
+  int? _parsePositiveInt(String raw) {
+    final normalized = toWesternDigits(raw.trim());
+    if (normalized.isEmpty) return null;
+    return int.tryParse(normalized);
+  }
+
   Future<void> _chooseTargetDate() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
@@ -119,36 +133,61 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     }
   }
 
+  void _setControllerDigits(TextEditingController controller, int value) {
+    HapticFeedback.selectionClick();
+    final textValue = value.toString();
+    controller.value = TextEditingValue(
+      text: textValue,
+      selection: TextSelection.collapsed(offset: textValue.length),
+    );
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
+
   void _submit() {
     final title = _titleController.text.trim();
     final startPage = _isEditing
         ? widget.plan!.startPage
-        : int.tryParse(_startPageController.text.trim());
-    final enteredPages = int.tryParse(_dailyPagesController.text.trim());
+        : _parsePositiveInt(_startPageController.text);
 
     if (title.isEmpty || title.length > 60) {
-      setState(() => _error = 'اكتب اسمًا من حرف واحد إلى 60 حرفًا.');
+      setState(() => _error = 'اكتب اسمًا للخطة من حرف واحد إلى 60 حرفًا.');
+      _titleFocus.requestFocus();
       return;
     }
-    if (startPage == null || startPage < 1 || startPage > 604) {
+    if (startPage == null ||
+        startPage < 1 ||
+        startPage > KhatmahPlan.mushafPageCount) {
       setState(() => _error = 'رقم صفحة البداية يجب أن يكون بين 1 و 604.');
-      return;
-    }
-    if (enteredPages == null || enteredPages < 1 || enteredPages > 604) {
-      setState(() => _error = 'عدد الصفحات يجب أن يكون بين 1 و 604.');
+      if (!_isEditing) _startPageFocus.requestFocus();
       return;
     }
 
-    var pagesPerDay = enteredPages;
+    int pagesPerDay;
     DateTime? targetDate;
     if (_goalMode == _PlanGoalMode.targetDate) {
       targetDate = _targetDate;
       final days =
-          targetDate.difference(DateUtils.dateOnly(DateTime.now())).inDays + 1;
+          (targetDate.difference(DateUtils.dateOnly(DateTime.now())).inDays + 1)
+              .clamp(1, 3650);
       final remainingPages = _isEditing
-          ? widget.plan!.remainingPages
-          : KhatmahPlan.mushafPageCount - startPage + 1;
-      pagesPerDay = (remainingPages + days - 1) ~/ days;
+          ? widget.plan!.remainingPages.clamp(1, KhatmahPlan.mushafPageCount)
+          : (KhatmahPlan.mushafPageCount - startPage + 1);
+      pagesPerDay = ((remainingPages + days - 1) ~/ days).clamp(
+        1,
+        KhatmahPlan.mushafPageCount,
+      );
+    } else {
+      final enteredPages = _parsePositiveInt(_dailyPagesController.text);
+      if (enteredPages == null ||
+          enteredPages < 1 ||
+          enteredPages > KhatmahPlan.mushafPageCount) {
+        setState(() => _error = 'عدد الصفحات اليومي يجب أن يكون بين 1 و 604.');
+        _dailyPagesFocus.requestFocus();
+        return;
+      }
+      pagesPerDay = enteredPages;
     }
 
     Navigator.of(context).pop(
@@ -165,187 +204,291 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final text = context.text;
-    final remainingPages = _isEditing
-        ? widget.plan!.remainingPages
-        : KhatmahPlan.mushafPageCount -
-              (int.tryParse(_startPageController.text) ?? 1) +
-              1;
-    final daysUntilTarget =
-        _targetDate.difference(DateUtils.dateOnly(DateTime.now())).inDays + 1;
-    final suggestedPages = daysUntilTarget > 0
-        ? (remainingPages + daysUntilTarget - 1) ~/ daysUntilTarget
-        : remainingPages;
+    final suggestedClamped =
+        widget.suggestedStartPage.clamp(1, KhatmahPlan.mushafPageCount);
+    final digitsFormatter =
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]'));
 
     return AppSheet(
       titleText: _isEditing ? 'تعديل خطة الختمة' : 'إنشاء خطة ختمة',
       icon: Icons.flag_rounded,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      showCloseButton: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+            KhatmahFieldLabel(text: 'اسم الخطة'),
+            const SizedBox(height: AppSpace.xs),
             TextField(
               controller: _titleController,
+              focusNode: _titleFocus,
               maxLength: 60,
               textInputAction: TextInputAction.next,
-              decoration: _decoration(context, 'اسم الخطة'),
+              onSubmitted: (_) {
+                if (!_isEditing) {
+                  _startPageFocus.requestFocus();
+                } else if (_goalMode == _PlanGoalMode.dailyPages) {
+                  _dailyPagesFocus.requestFocus();
+                }
+              },
+              decoration: buildKhatmahInputDecoration(
+                context,
+                hintText: 'مثال: ختمة الفجر أو ختمة رمضان',
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _titleController,
+                  builder: (context, value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      tooltip: 'مسح النص',
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: AppIcon.sm,
+                        color: palette.textMuted,
+                      ),
+                      onPressed: () {
+                        _titleController.clear();
+                        _titleFocus.requestFocus();
+                      },
+                    );
+                  },
+                ),
+              ),
             ),
+
             if (!_isEditing) ...[
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.md),
+              const KhatmahFieldLabel(text: 'تبدأ من صفحة (1 إلى 604)'),
+              const SizedBox(height: AppSpace.xs),
               TextField(
                 controller: _startPageController,
+                focusNode: _startPageFocus,
                 keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.end,
-                textInputAction: TextInputAction.next,
-                onTap: () {
-                  if (_startPageHasBeenFocused) return;
-                  _startPageHasBeenFocused = true;
-                  _startPageController.selection = TextSelection.collapsed(
-                    offset: _startPageController.text.length,
-                  );
+                inputFormatters: [digitsFormatter],
+                textInputAction: _goalMode == _PlanGoalMode.dailyPages
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                onSubmitted: (_) {
+                  if (_goalMode == _PlanGoalMode.dailyPages) {
+                    _dailyPagesFocus.requestFocus();
+                  } else {
+                    _submit();
+                  }
                 },
-                decoration: _decoration(context, 'ابدأ من الصفحة (1–604)'),
-                onChanged: (_) => setState(() {}),
+                decoration: buildKhatmahInputDecoration(context, hintText: '1'),
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Wrap(
+                spacing: AppSpace.xs,
+                runSpacing: AppSpace.xs,
+                children: [
+                  KhatmahQuickChip(
+                    label: 'بداية المصحف (1)',
+                    onTap: () => _setControllerDigits(_startPageController, 1),
+                  ),
+                  if (suggestedClamped > 1)
+                    KhatmahQuickChip(
+                      label: 'موضع قراءتك ($suggestedClamped)',
+                      onTap: () => _setControllerDigits(
+                        _startPageController,
+                        suggestedClamped,
+                      ),
+                    ),
+                ],
               ),
             ],
+
             const SizedBox(height: AppSpace.lg),
-            Text(
-              'كيف تريد تنظيم الختمة؟',
-              style: text.label.copyWith(color: palette.text),
-            ),
-            const SizedBox(height: AppSpace.sm),
-            Wrap(
-              spacing: AppSpace.sm,
-              runSpacing: AppSpace.sm,
+            const KhatmahFieldLabel(text: 'كيف تريد تحديد هدف الختمة؟'),
+            const SizedBox(height: AppSpace.xs),
+            Row(
               children: [
-                ChoiceChip(
-                  label: const Text('عدد صفحات يومي'),
-                  selected: _goalMode == _PlanGoalMode.dailyPages,
-                  onSelected: (_) => setState(() {
-                    _goalMode = _PlanGoalMode.dailyPages;
-                    _error = null;
-                  }),
+                Expanded(
+                  child: KhatmahModeOptionButton(
+                    icon: Icons.menu_book_rounded,
+                    label: 'صفحات يومية',
+                    selected: _goalMode == _PlanGoalMode.dailyPages,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _goalMode = _PlanGoalMode.dailyPages;
+                        _error = null;
+                      });
+                    },
+                  ),
                 ),
-                ChoiceChip(
-                  label: const Text('موعد لختم القرآن'),
-                  selected: _goalMode == _PlanGoalMode.targetDate,
-                  onSelected: (_) => setState(() {
-                    _goalMode = _PlanGoalMode.targetDate;
-                    _error = null;
-                  }),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: KhatmahModeOptionButton(
+                    icon: Icons.event_available_rounded,
+                    label: 'موعد للختم',
+                    selected: _goalMode == _PlanGoalMode.targetDate,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _goalMode = _PlanGoalMode.targetDate;
+                        _error = null;
+                      });
+                    },
+                  ),
                 ),
               ],
             ),
+
             const SizedBox(height: AppSpace.md),
-            if (_goalMode == _PlanGoalMode.dailyPages)
+            if (_goalMode == _PlanGoalMode.dailyPages) ...[
+              const KhatmahFieldLabel(text: 'عدد الصفحات يوميًا (جزء = 20 صفحة)'),
+              const SizedBox(height: AppSpace.xs),
               TextField(
                 controller: _dailyPagesController,
+                focusNode: _dailyPagesFocus,
                 keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.end,
-                onTap: () {
-                  if (_dailyPagesHasBeenFocused) return;
-                  _dailyPagesHasBeenFocused = true;
-                  _dailyPagesController.selection = TextSelection.collapsed(
-                    offset: _dailyPagesController.text.length,
+                inputFormatters: [digitsFormatter],
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+                decoration: buildKhatmahInputDecoration(context, hintText: '10'),
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Wrap(
+                spacing: AppSpace.xs,
+                runSpacing: AppSpace.xs,
+                children: [
+                  for (final preset in _dailyWirdPresets)
+                    KhatmahQuickChip(
+                      label: preset == 20
+                          ? 'جزء (20 ص)'
+                          : preset == 40
+                          ? 'جزءان (40 ص)'
+                          : '$preset صفحات',
+                      onTap: () =>
+                          _setControllerDigits(_dailyPagesController, preset),
+                    ),
+                ],
+              ),
+            ] else
+              AnimatedBuilder(
+                animation: _startPageController,
+                builder: (context, _) {
+                  final start = _isEditing
+                      ? widget.plan!.startPage
+                      : (_parsePositiveInt(_startPageController.text) ?? 1)
+                            .clamp(1, KhatmahPlan.mushafPageCount);
+                  final remainingPages = _isEditing
+                      ? widget.plan!.remainingPages.clamp(
+                          1,
+                          KhatmahPlan.mushafPageCount,
+                        )
+                      : KhatmahPlan.mushafPageCount - start + 1;
+                  final days =
+                      (_targetDate
+                                  .difference(DateUtils.dateOnly(DateTime.now()))
+                                  .inDays +
+                              1)
+                          .clamp(1, 3650);
+                  final suggestedPages =
+                      ((remainingPages + days - 1) ~/ days).clamp(
+                        1,
+                        KhatmahPlan.mushafPageCount,
+                      );
+                  return KhatmahTargetDateTile(
+                    date: _targetDate,
+                    suggestedPages: suggestedPages,
+                    onTap: _chooseTargetDate,
                   );
                 },
-                decoration: _decoration(context, 'صفحات الورد اليومي (1–604)'),
-              )
-            else
-              _TargetDateTile(
-                date: _targetDate,
-                suggestedPages: suggestedPages,
-                onTap: _chooseTargetDate,
               ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpace.sm),
-              Text(_error!, style: text.caption.copyWith(color: palette.error)),
-            ],
-            const SizedBox(height: AppSpace.lg),
-            AppButton(
-              label: _isEditing ? 'حفظ التعديلات' : 'إنشاء الخطة',
-              icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
-              onPressed: _submit,
+
+            const SizedBox(height: AppSpace.md),
+            AnimatedBuilder(
+              animation: Listenable.merge([
+                _startPageController,
+                _dailyPagesController,
+              ]),
+              builder: (context, _) {
+                final start = _isEditing
+                    ? widget.plan!.startPage
+                    : (_parsePositiveInt(_startPageController.text) ?? 1)
+                          .clamp(1, KhatmahPlan.mushafPageCount);
+                final remainingPages = _isEditing
+                    ? widget.plan!.remainingPages
+                    : KhatmahPlan.mushafPageCount - start + 1;
+
+                String summary;
+                if (_goalMode == _PlanGoalMode.targetDate) {
+                  final days =
+                      (_targetDate
+                                  .difference(DateUtils.dateOnly(DateTime.now()))
+                                  .inDays +
+                              1)
+                          .clamp(1, 3650);
+                  final perDay = ((remainingPages + days - 1) ~/ days).clamp(
+                    1,
+                    KhatmahPlan.mushafPageCount,
+                  );
+                  summary =
+                      'المطلوب قراءة $perDay صفحة يوميًا لإتمام $remainingPages صفحة خلال $days يومًا.';
+                } else {
+                  final perDay =
+                      (_parsePositiveInt(_dailyPagesController.text) ?? 0)
+                          .clamp(0, KhatmahPlan.mushafPageCount);
+                  if (perDay <= 0) {
+                    summary = 'أدخل عدد الصفحات اليومي لحساب مدة الختمة.';
+                  } else {
+                    final days = (remainingPages + perDay - 1) ~/ perDay;
+                    summary =
+                        'بهذا الورد ستُتم $remainingPages صفحة خلال $days يومًا تقريبًا.';
+                  }
+                }
+
+                return Container(
+                  padding: const EdgeInsetsDirectional.all(AppSpace.md),
+                  decoration: BoxDecoration(
+                    color: palette.primarySoft,
+                    borderRadius: AppRadius.mdRadius,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: AppIcon.sm,
+                        color: palette.onPrimarySoft,
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      Expanded(
+                        child: Text(
+                          summary,
+                          style: text.captionBold.copyWith(
+                            color: palette.onPrimarySoft,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _decoration(BuildContext context, String label) {
-    final palette = context.palette;
-    return InputDecoration(
-      labelText: label,
-      filled: true,
-      fillColor: palette.surfaceMuted,
-      border: OutlineInputBorder(
-        borderRadius: AppRadius.mdRadius,
-        borderSide: BorderSide(color: palette.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: AppRadius.mdRadius,
-        borderSide: BorderSide(color: palette.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: AppRadius.mdRadius,
-        borderSide: BorderSide(color: palette.primary, width: 1.5),
-      ),
-    );
-  }
-}
-
-class _TargetDateTile extends StatelessWidget {
-  final DateTime date;
-  final int suggestedPages;
-  final VoidCallback onTap;
-
-  const _TargetDateTile({
-    required this.date,
-    required this.suggestedPages,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final text = context.text;
-    final localizations = MaterialLocalizations.of(context);
-    final formatted = localizations.formatMediumDate(date);
-
-    return Material(
-      color: palette.surfaceMuted,
-      borderRadius: AppRadius.mdRadius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.mdRadius,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-          child: Row(
-            children: [
-              Icon(Icons.calendar_month_rounded, color: palette.primary),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatted,
-                      style: text.body.copyWith(color: palette.text),
-                    ),
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      'المطلوب تقريبًا $suggestedPages صفحة يوميًا',
-                      style: text.caption.copyWith(color: palette.textMuted),
-                    ),
-                  ],
-                ),
+                ],
               ),
-              Icon(Icons.edit_calendar_rounded, color: palette.textMuted),
-            ],
+            ),
           ),
-        ),
+
+          if (_error != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            Text(_error!, style: text.caption.copyWith(color: palette.error)),
+          ],
+          const SizedBox(height: AppSpace.md),
+          AppButton(
+            label: _isEditing ? 'حفظ التعديلات' : 'إنشاء الخطة',
+            icon: _isEditing ? Icons.check_rounded : Icons.add_rounded,
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }

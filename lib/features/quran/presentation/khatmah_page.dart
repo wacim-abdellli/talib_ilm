@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_ui.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/primary_app_bar.dart';
@@ -11,7 +14,10 @@ import '../data/models/khatmah_plan.dart';
 import '../data/services/khatmah_plan_service.dart';
 import 'widgets/khatmah_plan_card.dart';
 import 'widgets/khatmah_plan_editor_sheet.dart';
+import 'widgets/khatmah_record_pages_sheet.dart';
 
+/// Full Khatmah plan manager: overview stats, 1-tap reading & logging,
+/// motivational streaks/milestones, and pause/archive controls.
 class KhatmahPage extends StatefulWidget {
   final int suggestedStartPage;
   final Future<void> Function(int page) onOpenPage;
@@ -35,6 +41,13 @@ class _KhatmahPageState extends State<KhatmahPage> {
   void initState() {
     super.initState();
     _loadPlans();
+    KhatmahPlanService.plansUpdateNotifier.addListener(_loadPlans);
+  }
+
+  @override
+  void dispose() {
+    KhatmahPlanService.plansUpdateNotifier.removeListener(_loadPlans);
+    super.dispose();
   }
 
   Future<void> _loadPlans() async {
@@ -111,59 +124,7 @@ class _KhatmahPageState extends State<KhatmahPage> {
   }
 
   Future<void> _recordPages(KhatmahPlan plan) async {
-    final controller = TextEditingController(
-      text:
-          '${plan.pagesRemainingToday(DateTime.now()).clamp(1, plan.remainingPages)}',
-    );
-    String? inputError;
-    final pages = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('تسجيل القراءة'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('الصفحات التالية في خطتك تبدأ من الصفحة ${plan.nextPage}.'),
-              const SizedBox(height: AppSpace.md),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  labelText: 'عدد الصفحات التي قرأتها',
-                  helperText: 'من 1 إلى ${plan.remainingPages} صفحة',
-                  errorText: inputError,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final value = int.tryParse(controller.text.trim());
-                if (value == null || value < 1 || value > plan.remainingPages) {
-                  setDialogState(() {
-                    inputError = 'أدخل عددًا بين 1 و${plan.remainingPages}.';
-                  });
-                  return;
-                }
-                Navigator.pop(dialogContext, value);
-              },
-              child: const Text('تسجيل'),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
+    final pages = await KhatmahRecordPagesSheet.show(context, plan: plan);
     if (pages == null || !mounted) return;
 
     try {
@@ -263,6 +224,16 @@ class _KhatmahPageState extends State<KhatmahPage> {
     final palette = context.palette;
     final text = context.text;
     final visiblePlans = _visiblePlans;
+    final activePlans = _plans
+        .where((p) => !p.isArchived && !p.isComplete)
+        .toList();
+    final today = DateTime.now();
+    var bestStreak = 0;
+    var totalCompletedPages = 0;
+    for (final p in _plans) {
+      totalCompletedPages += p.completedPages;
+      bestStreak = math.max(bestStreak, p.currentStreakDays(today));
+    }
 
     return Scaffold(
       backgroundColor: palette.bg,
@@ -288,9 +259,17 @@ class _KhatmahPageState extends State<KhatmahPage> {
                   ),
                   const SizedBox(height: AppSpace.xs),
                   Text(
-                    'تُحسب الصفحة تلقائيًا بعد بقائها مفتوحة 15 ثانية في المصحف. أضف يدويًا ما تقرؤه خارجه.',
+                    'تُحسب الصفحة تلقائيًا بعد بقائها مفتوحة 15 ثانية في المصحف، أو سجّل ما قرأته خارج التطبيق بلمسة واحدة.',
                     style: text.bodySmall.copyWith(color: palette.textMuted),
                   ),
+                  if (_plans.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.md),
+                    _KhatmahOverviewStrip(
+                      activeCount: activePlans.length,
+                      bestStreak: bestStreak,
+                      totalCompletedPages: totalCompletedPages,
+                    ),
+                  ],
                   const SizedBox(height: AppSpace.lg),
                   AppButton(
                     label: 'إنشاء خطة ختمة',
@@ -368,6 +347,101 @@ class _KhatmahPageState extends State<KhatmahPage> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _KhatmahOverviewStrip extends StatelessWidget {
+  final int activeCount;
+  final int bestStreak;
+  final int totalCompletedPages;
+
+  const _KhatmahOverviewStrip({
+    required this.activeCount,
+    required this.bestStreak,
+    required this.totalCompletedPages,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return AppCard(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.md,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _MetricCell(
+              icon: Icons.flag_rounded,
+              color: palette.primary,
+              value: '$activeCount',
+              label: 'نشطة',
+            ),
+          ),
+          Expanded(
+            child: _MetricCell(
+              icon: Icons.local_fire_department_rounded,
+              color: palette.gold,
+              value: '$bestStreak ي',
+              label: 'أطول التزام',
+            ),
+          ),
+          Expanded(
+            child: _MetricCell(
+              icon: Icons.auto_stories_rounded,
+              color: palette.success,
+              value: '$totalCompletedPages',
+              label: 'صفحة منجزة',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricCell extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
+
+  const _MetricCell({
+    required this.icon,
+    required this.color,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final text = context.text;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: AppIcon.sm, color: color),
+        const SizedBox(height: AppSpace.xxs),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: text.titleSmall.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: text.caption.copyWith(color: palette.textMuted),
+          ),
+        ),
+      ],
     );
   }
 }

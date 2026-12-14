@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:quran/quran.dart' as quran;
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
+import '../../../../shared/navigation/fade_page_route.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_progress.dart';
 import '../../data/models/khatmah_plan.dart';
 import '../../data/services/khatmah_plan_service.dart';
 import '../khatmah_page.dart';
 
+/// Live-synced entry banner for managing and resuming daily Khatmah progress.
 class QuranKhatmahEntry extends StatefulWidget {
   final int suggestedStartPage;
   final Future<void> Function(int page) onOpenPage;
@@ -23,32 +28,71 @@ class QuranKhatmahEntry extends StatefulWidget {
 }
 
 class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
-  late Future<List<KhatmahPlan>> _plansFuture;
+  List<KhatmahPlan> _plans = const <KhatmahPlan>[];
 
   @override
   void initState() {
     super.initState();
-    _plansFuture = KhatmahPlanService.getPlans();
+    _loadPlans();
+    KhatmahPlanService.plansUpdateNotifier.addListener(_loadPlans);
+  }
+
+  @override
+  void dispose() {
+    KhatmahPlanService.plansUpdateNotifier.removeListener(_loadPlans);
+    super.dispose();
+  }
+
+  Future<void> _loadPlans() async {
+    try {
+      final plans = await KhatmahPlanService.getPlans();
+      if (!mounted) return;
+      setState(() {
+        _plans = plans;
+      });
+    } catch (_) {
+      // Entry stays usable with cached plans on transient storage failure.
+    }
   }
 
   Future<void> _openPlanner() async {
+    HapticFeedback.lightImpact();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => KhatmahPage(
+      buildFadeRoute(
+        page: KhatmahPage(
           suggestedStartPage: widget.suggestedStartPage,
           onOpenPage: widget.onOpenPage,
         ),
       ),
     );
-    if (mounted) {
-      setState(() => _plansFuture = KhatmahPlanService.getPlans());
-    }
+    await _loadPlans();
+  }
+
+  Future<void> _startTodayWird(KhatmahPlan plan) async {
+    HapticFeedback.lightImpact();
+    await widget.onOpenPage(plan.nextPage);
+    await _loadPlans();
+  }
+
+  String _surahForPage(int page) {
+    final data = quran.getPageData(page);
+    if (data.isEmpty) return '';
+    final surah = data.first['surah'] as int?;
+    if (surah == null) return '';
+    return quran.getSurahNameArabic(surah);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final text = context.text;
+    final plans = _plans;
+    final current = plans
+        .where((plan) => !plan.isComplete && !plan.isPaused)
+        .firstOrNull;
+    final pausedOrDone = plans.where((plan) => !plan.isComplete).firstOrNull ??
+        plans.firstOrNull;
+    final featured = current ?? pausedOrDone;
 
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -57,97 +101,288 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
         AppSpace.lg,
         AppSpace.sm,
       ),
-      child: FutureBuilder<List<KhatmahPlan>>(
-        future: _plansFuture,
-        builder: (context, snapshot) {
-          final plans = snapshot.data ?? const <KhatmahPlan>[];
-          final current = plans.where((plan) => !plan.isComplete).firstOrNull;
-          final featuredPlan = current ?? plans.firstOrNull;
-          final title = featuredPlan?.title ?? 'خطة ختم القرآن';
-          final subtitle = current == null
-              ? featuredPlan?.isComplete == true
-                    ? 'أتممت هذه الختمة • أنشئ خطة جديدة متى شئت'
-                    : 'نظّم وردك وتابع تقدمك حتى إتمام الختمة'
-              : current.isPaused
-              ? 'الخطة متوقفة مؤقتًا • ${current.completedPages} من ${current.totalPages} صفحة'
-              : 'بقي اليوم ${current.pagesRemainingToday(DateTime.now())} صفحة • ${current.completedPages} من ${current.totalPages}';
+      child: Builder(
+        builder: (context) {
+          if (featured == null) {
+            return _EmptyKhatmahBanner(
+              palette: palette,
+              text: text,
+              onTap: _openPlanner,
+            );
+          }
+
+          final today = DateTime.now();
+          final remainingToday = featured.pagesRemainingToday(today);
+          final streak = featured.currentStreakDays(today);
+          final pct = (featured.progress * 100).round();
+          final nextSurah = _surahForPage(featured.nextPage);
+          final nextLocation = nextSurah.isEmpty
+              ? 'صفحة ${featured.nextPage}'
+              : 'سورة $nextSurah • ص ${featured.nextPage}';
+
+          final String statusPill;
+          final Color statusBg;
+          final Color statusFg;
+          if (featured.isComplete) {
+            statusPill = 'ختمة مكتملة';
+            statusBg = palette.goldSoft;
+            statusFg = palette.gold;
+          } else if (featured.isPaused) {
+            statusPill = 'متوقفة مؤقتًا';
+            statusBg = palette.surfaceMuted;
+            statusFg = palette.textMuted;
+          } else if (remainingToday == 0) {
+            statusPill = 'أتممت ورد اليوم';
+            statusBg = palette.success.withValues(alpha: 0.14);
+            statusFg = palette.success;
+          } else {
+            statusPill = 'بقي اليوم $remainingToday ص';
+            statusBg = palette.primarySoft;
+            statusFg = palette.onPrimarySoft;
+          }
 
           return AppCard(
             onTap: _openPlanner,
-            padding: const EdgeInsetsDirectional.all(AppSpace.md),
-            child: Row(
+            padding: const EdgeInsetsDirectional.all(AppSpace.lg),
+            border: Border.all(
+              color: palette.border,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    borderRadius: AppRadius.mdRadius,
-                  ),
-                  child: Icon(
-                    Icons.flag_rounded,
-                    color: palette.onPrimarySoft,
-                    size: AppIcon.md,
-                  ),
-                ),
-                const SizedBox(width: AppSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  children: [
+                    Container(
+                      width: AppSize.headerBadge,
+                      height: AppSize.headerBadge,
+                      decoration: BoxDecoration(
+                        color: palette.primarySoft,
+                        borderRadius: AppRadius.mdRadius,
+                      ),
+                      child: Icon(
+                        Icons.flag_rounded,
+                        color: palette.onPrimarySoft,
+                        size: AppIcon.md,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleSmall.copyWith(
-                                color: palette.text,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          Text(
+                            featured.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall.copyWith(
+                              color: palette.text,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (featuredPlan == null)
-                            Text(
-                              'ابدأ',
-                              style: text.captionBold.copyWith(
-                                color: palette.primary,
-                              ),
-                            )
-                          else
-                            Text(
-                              '${plans.length} خطة',
-                              style: text.caption.copyWith(
-                                color: palette.textMuted,
-                              ),
+                          const SizedBox(height: AppSpace.xxs),
+                          Text(
+                            featured.isComplete
+                                ? 'تقبل الله، أتممت ${featured.totalPages} صفحة'
+                                : '$nextLocation • ${featured.completedPages} من ${featured.totalPages} ($pct%)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.caption.copyWith(
+                              color: palette.textMuted,
                             ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.caption.copyWith(color: palette.textMuted),
-                      ),
-                      if (featuredPlan != null) ...[
-                        const SizedBox(height: AppSpace.sm),
-                        AppProgress(progress: featuredPlan.progress),
-                      ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: AppSpace.xs),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: palette.textMuted,
+                      size: AppIcon.md,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpace.sm),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: palette.textMuted,
-                  size: AppIcon.md,
+                const SizedBox(height: AppSpace.sm),
+                AppProgress(
+                  progress: featured.progress,
+                  color: featured.isComplete ? palette.gold : palette.primary,
+                ),
+                const SizedBox(height: AppSpace.sm),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final scale = MediaQuery.textScalerOf(context).scale(1);
+                    final stackControls =
+                        constraints.maxWidth < 310 || scale > 1.35;
+
+                    final statusBadges = Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.sm,
+                            vertical: AppSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: AppRadius.pillRadius,
+                          ),
+                          child: Text(
+                            statusPill,
+                            style: text.captionBold.copyWith(color: statusFg),
+                          ),
+                        ),
+                        if (streak > 0)
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.goldSoft,
+                              borderRadius: AppRadius.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.local_fire_department_rounded,
+                                  size: AppIcon.xs,
+                                  color: palette.gold,
+                                ),
+                                const SizedBox(width: AppSpace.xxs),
+                                Flexible(
+                                  child: Text(
+                                    '$streak ي',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.captionBold.copyWith(
+                                      color: palette.gold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+
+                    final actionButton = !featured.isComplete && !featured.isPaused
+                        ? AppButton.tonal(
+                            label: remainingToday == 0
+                                ? 'تابع القراءة'
+                                : 'ابدأ الورد',
+                            icon: Icons.menu_book_rounded,
+                            size: AppButtonSize.sm,
+                            fullWidth: stackControls,
+                            onPressed: () => _startTodayWird(featured),
+                          )
+                        : AppButton.outline(
+                            label: 'إدارة الخطط',
+                            icon: Icons.tune_rounded,
+                            size: AppButtonSize.sm,
+                            fullWidth: stackControls,
+                            onPressed: _openPlanner,
+                          );
+
+                    if (stackControls) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          statusBadges,
+                          const SizedBox(height: AppSpace.sm),
+                          actionButton,
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: statusBadges),
+                        const SizedBox(width: AppSpace.sm),
+                        actionButton,
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _EmptyKhatmahBanner extends StatelessWidget {
+  final AppPalette palette;
+  final AppTextTheme text;
+  final VoidCallback onTap;
+
+  const _EmptyKhatmahBanner({
+    required this.palette,
+    required this.text,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsetsDirectional.all(AppSpace.md),
+      child: Row(
+        children: [
+          Container(
+            width: AppSize.headerBadge,
+            height: AppSize.headerBadge,
+            decoration: BoxDecoration(
+              color: palette.primarySoft,
+              borderRadius: AppRadius.mdRadius,
+            ),
+            child: Icon(
+              Icons.flag_rounded,
+              color: palette.onPrimarySoft,
+              size: AppIcon.md,
+            ),
+          ),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'خطة ختم القرآن',
+                  style: text.titleSmall.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  'حدّد وردك اليومي وتابع إنجازك وتحدي الختمة',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.caption.copyWith(color: palette.textMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Container(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.md,
+              vertical: AppSpace.xs,
+            ),
+            decoration: BoxDecoration(
+              color: palette.primarySoft,
+              borderRadius: AppRadius.pillRadius,
+            ),
+            child: Text(
+              'ابدأ',
+              style: text.captionHeavy.copyWith(color: palette.onPrimarySoft),
+            ),
+          ),
+        ],
       ),
     );
   }

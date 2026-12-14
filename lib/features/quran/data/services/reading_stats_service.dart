@@ -10,6 +10,10 @@ import '../../../../core/utils/async_lock.dart';
 /// Bound by strict retention budgets, in-memory caching, and isolated clock injection.
 class ReadingStatsService {
   static const String _sessionsKey = 'quran_reading_sessions';
+  static const String categoryQuran = 'quran';
+  static const String categoryAdhkar = 'adhkar';
+  static const String categoryBooks = 'books';
+  static const String _categoryOther = 'other';
   static final AsyncLock _lock = AsyncLock();
 
   /// Reactive notifier that triggers whenever a reading/learning session is committed.
@@ -65,15 +69,28 @@ class ReadingStatsService {
     return valid;
   }
 
+  /// Returns true when [session] represents genuine Quran reading rather
+  /// than Adhkar or non-Quran book study.
+  static bool isQuranSession(Map<String, dynamic> session) {
+    final category = session['category'] as String?;
+    if (category != null) return category == categoryQuran;
+    final surah = session['surah'];
+    return surah is int && surah > 0;
+  }
+
   /// Save a reading session while enforcing retention budgets and input bounds.
   Future<void> recordSession({
     required int durationSeconds,
     required int versesRead,
     required int surahNumber,
+    String? category,
   }) {
     if (durationSeconds < 5 && versesRead == 0) {
       return Future.value(); // Ignore very short accidental opens
     }
+
+    final resolvedCategory =
+        category ?? (surahNumber > 0 ? categoryQuran : _categoryOther);
 
     return _lock.synchronized(() async {
       final prefs = await SharedPreferences.getInstance();
@@ -96,6 +113,7 @@ class ReadingStatsService {
         'duration': durationSeconds > 0 ? durationSeconds : 0,
         'verses': versesRead > 0 ? versesRead : 0,
         'surah': surahNumber,
+        'category': resolvedCategory,
       };
 
       sessions.add(sessionMap);
@@ -115,7 +133,8 @@ class ReadingStatsService {
   }
 
   /// Get stats for today (minutes and verses read).
-  Future<Map<String, int>> getDailyStats() async {
+  /// Pass [quranOnly] = true to include only active Quran reading sessions.
+  Future<Map<String, int>> getDailyStats({bool quranOnly = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final sessions = await _getOrLoadSessions(prefs);
 
@@ -126,6 +145,7 @@ class ReadingStatsService {
     final startOfDay = DateTime(now.year, now.month, now.day);
 
     for (final decoded in sessions) {
+      if (quranOnly && !isQuranSession(decoded)) continue;
       final ts = decoded['timestamp'];
       if (ts is! int) continue;
       final date = DateTime.fromMillisecondsSinceEpoch(ts);
@@ -137,22 +157,27 @@ class ReadingStatsService {
       }
     }
 
-    // Convert total seconds to minutes
-    int totalMinutes = (totalSeconds / 60).ceil();
-    if (totalSeconds > 0 && totalMinutes == 0) {
-      totalMinutes = 1; // Minimum 1 min calculation if any reading
-    }
+    // Round accumulated seconds to nearest whole minute (minimum 30s -> 1 min).
+    final int totalMinutes = (totalSeconds / 60).round();
 
     return {'minutes': totalMinutes, 'verses': totalVerses};
   }
 
+  /// Get today's active Quran reading minutes and verses strictly excluding
+  /// Adhkar and book-reading sessions.
+  Future<Map<String, int>> getDailyQuranStats() => getDailyStats(quranOnly: true);
+
   /// Calculate consecutive day reading streak with civil calendar rollover.
-  int _calculateStreak(List<Map<String, dynamic>> sessions) {
+  int _calculateStreak(
+    List<Map<String, dynamic>> sessions, {
+    bool quranOnly = false,
+  }) {
     if (sessions.isEmpty) return 0;
 
     final SplayTreeSet<String> activeDays = SplayTreeSet<String>();
 
     for (final decoded in sessions) {
+      if (quranOnly && !isQuranSession(decoded)) continue;
       final ts = decoded['timestamp'];
       if (ts is! int) continue;
       final date = DateTime.fromMillisecondsSinceEpoch(ts);
@@ -198,11 +223,13 @@ class ReadingStatsService {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
-  Future<int> getStreak() async {
+  Future<int> getStreak({bool quranOnly = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final sessions = await _getOrLoadSessions(prefs);
-    return _calculateStreak(sessions);
+    return _calculateStreak(sessions, quranOnly: quranOnly);
   }
+
+  Future<int> getQuranStreak() => getStreak(quranOnly: true);
 
   Future<Map<String, int>> getReadingGoal() async {
     return {'minutes': 20, 'verses': 50};

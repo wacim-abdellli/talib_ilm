@@ -64,6 +64,7 @@ class _QuranPageState extends State<QuranPage> {
     super.initState();
     unawaited(QuranRepository.instance.ensureLoaded(604));
     _loadData();
+    ReadingStatsService.statsUpdateNotifier.addListener(_loadData);
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -74,6 +75,7 @@ class _QuranPageState extends State<QuranPage> {
 
   @override
   void dispose() {
+    ReadingStatsService.statsUpdateNotifier.removeListener(_loadData);
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -83,8 +85,8 @@ class _QuranPageState extends State<QuranPage> {
   Future<void> _loadData() async {
     try {
       // Fire all independent I/O concurrently — total wait = slowest, not sum.
-      final dailyFuture = _statsService.getDailyStats();
-      final streakFuture = _statsService.getStreak();
+      final dailyFuture = _statsService.getDailyQuranStats();
+      final streakFuture = _statsService.getQuranStreak();
       final hasSavedPositionFuture = BookmarkService.hasSavedLastRead();
       final lastPageFuture = QuranReaderPreferences.getLastPage();
       final bookmarksFuture = BookmarkService.getBookmarks();
@@ -252,7 +254,6 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   Future<void> _openSurah(int surahNum, {int? ayah}) async {
-    final startTime = DateTime.now();
     final effectiveAyah = ayah ?? 1;
     final targetPage = quran.getPageNumber(surahNum, effectiveAyah);
     // Ensure target page font and Quran page dataset are ready BEFORE pushing
@@ -282,20 +283,10 @@ class _QuranPageState extends State<QuranPage> {
       ),
     );
 
-    final duration = DateTime.now().difference(startTime).inSeconds;
-    if (duration > 5) {
-      await _statsService.recordSession(
-        durationSeconds: duration,
-        versesRead: 0,
-        surahNumber: surahNum,
-      );
-    }
-
     _loadData();
   }
 
   Future<void> _openPage(int pageNumber) async {
-    final startTime = DateTime.now();
     await Future.wait([
       QuranRepository.instance.ensureLoaded(604),
       QcfFontLoader.ensureFontLoaded(pageNumber),
@@ -316,15 +307,6 @@ class _QuranPageState extends State<QuranPage> {
       ),
     );
 
-    final duration = DateTime.now().difference(startTime).inSeconds;
-    if (duration > 5) {
-      await _statsService.recordSession(
-        durationSeconds: duration,
-        versesRead: 0,
-        surahNumber: _lastRead?.surah ?? 1,
-      );
-    }
-
     _loadData();
   }
 
@@ -336,7 +318,6 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   Future<void> _openAyahMatch(QuranAyahMatch match) async {
-    final startTime = DateTime.now();
     final targetPage = quran.getPageNumber(match.surahNumber, match.ayahNumber);
     await Future.wait([
       QuranRepository.instance.ensureLoaded(604),
@@ -361,15 +342,6 @@ class _QuranPageState extends State<QuranPage> {
         ),
       ),
     );
-
-    final duration = DateTime.now().difference(startTime).inSeconds;
-    if (duration > 5) {
-      await _statsService.recordSession(
-        durationSeconds: duration,
-        versesRead: 0,
-        surahNumber: match.surahNumber,
-      );
-    }
 
     _loadData();
   }
@@ -451,7 +423,7 @@ class _QuranPageState extends State<QuranPage> {
                                 },
                               ),
 
-                              // Last read banner (آخر قراءة) and Khatmah entry (Real-time live synced)
+                              // Last read banner (آخر قراءة) when saved + always-accessible Khatmah entry
                               ValueListenableBuilder<LastRead?>(
                                 valueListenable:
                                     BookmarkService.lastReadNotifier,
@@ -459,30 +431,28 @@ class _QuranPageState extends State<QuranPage> {
                                   final effectiveLastRead = _hasExplicitLastRead
                                       ? liveLastRead ?? _lastRead
                                       : _lastRead;
-                                  if (effectiveLastRead == null) {
-                                    return const SizedBox.shrink();
-                                  }
                                   return Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.fromSTEB(
-                                              AppSpace.lg,
-                                              AppSpace.xs,
-                                              AppSpace.lg,
-                                              AppSpace.xs,
+                                      if (effectiveLastRead != null)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.fromSTEB(
+                                                AppSpace.lg,
+                                                AppSpace.xs,
+                                                AppSpace.lg,
+                                                AppSpace.xs,
+                                              ),
+                                          child: QuranLastReadBanner(
+                                            lastRead: effectiveLastRead,
+                                            onTap: () => _continueReading(
+                                              effectiveLastRead,
                                             ),
-                                        child: QuranLastReadBanner(
-                                          lastRead: effectiveLastRead,
-                                          onTap: () => _continueReading(
-                                            effectiveLastRead,
                                           ),
                                         ),
-                                      ),
                                       QuranKhatmahEntry(
                                         suggestedStartPage:
-                                            effectiveLastRead.page,
+                                            effectiveLastRead?.page ?? 1,
                                         onOpenPage: _openPage,
                                       ),
                                     ],

@@ -7,16 +7,14 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_policy.dart';
 import '../../../../app/theme/app_ui.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../data/models/quran_reader_index.dart';
 import '../../data/services/bookmark_service.dart';
+import '../../data/services/mushaf_session_tracker.dart';
 import '../../data/services/quran_audio_service.dart';
 import '../../data/services/quran_reader_preferences.dart';
 import '../../data/services/quran_tafsir_service.dart';
-import '../../data/services/reading_stats_service.dart';
-import '../../data/services/khatmah_plan_service.dart';
 import 'ayah_action_menu_sheet.dart';
 import 'mushaf_reader_overlays.dart';
 
@@ -47,17 +45,11 @@ class MushafPageViewer extends StatefulWidget {
 class _MushafPageViewerState extends State<MushafPageViewer>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   late final PageController _pageController;
-  final ReadingStatsService _statsService = ReadingStatsService();
   final QuranAudioService _audioService = QuranAudioService();
   int _currentPage = 1;
   int _currentSurah = 1;
   int _currentAyah = 1;
-  late int _trackedPage;
-  Duration _trackedPageForegroundTime = Duration.zero;
-  DateTime? _foregroundStartedAt;
-  bool _isAppResumed = true;
-  bool _isPageCovered = false;
-  bool _trackedPageRecorded = false;
+  late final MushafSessionTracker _sessionTracker;
 
   int? _selectedSurah;
   int? _selectedAyah;
@@ -82,14 +74,11 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   bool _showOverlays = true;
   TafsirScholar _defaultTafsir = TafsirScholar.muyassar;
 
-  late final DateTime _sessionStartTime;
-
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addObserver(this);
-    _sessionStartTime = DateTime.now();
 
     _lastReadFadeController = AnimationController(
       vsync: this,
@@ -140,12 +129,14 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     }
 
     _currentPage = startPage;
-    _trackedPage = startPage;
     unawaited(QuranReaderPreferences.saveLastPage(startPage));
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
-    _isAppResumed =
+    final isAppResumed =
         lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
-    if (_isAppResumed) _foregroundStartedAt = DateTime.now();
+    _sessionTracker = MushafSessionTracker(
+      initialPage: startPage,
+      isAppResumed: isAppResumed,
+    );
     _pageController = PageController(initialPage: _currentPage - 1);
     _positionNotifier = ValueNotifier(
       QuranPosition(
@@ -202,8 +193,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _targetedAyahTimer?.cancel();
     _lastReadFadeController.dispose();
     _targetedAyahFadeController.dispose();
-    _accumulateForegroundTime(stop: true);
-    _recordTrackedPageIfReadEnough();
+    unawaited(_sessionTracker.dispose(currentSurah: _currentSurah));
     _audioService.activeAyahNotifier.removeListener(_onAudioAyahChanged);
     _audioService.errorNotifier.removeListener(_onAudioError);
     _preloadDebounceTimer?.cancel();
@@ -212,7 +202,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
 
     _positionNotifier.dispose();
     _pageController.dispose();
-    _recordStats();
     if (_keepScreenAwake) {
       WakelockPlus.disable();
     }
@@ -316,19 +305,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     ]);
   }
 
-  Future<void> _recordStats() async {
-    final duration = DateTime.now().difference(_sessionStartTime).inSeconds;
-    if (duration > 5) {
-      try {
-        await _statsService.recordSession(
-          durationSeconds: duration,
-          versesRead: 0,
-          surahNumber: _currentSurah,
-        );
-      } catch (_) {}
-    }
-  }
-
   void _onPageChanged(int page) {
     _lastReadFadeTimer?.cancel();
     _lastReadFadeController.stop();
@@ -340,16 +316,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _selectedSurah = null;
     _selectedAyah = null;
 
-    if (page != _trackedPage) {
-      _accumulateForegroundTime(stop: true);
-      _recordTrackedPageIfReadEnough();
-      _trackedPage = page;
-      _trackedPageForegroundTime = Duration.zero;
-      _trackedPageRecorded = false;
-      if (_isAppResumed && !_isPageCovered) {
-        _foregroundStartedAt = DateTime.now();
-      }
-    }
+    _sessionTracker.onPageChanged(page);
     _currentPage = page;
     final pageData = quran.getPageData(page);
     if (pageData.isNotEmpty) {
@@ -381,53 +348,20 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final resumed = state == AppLifecycleState.resumed;
-    if (resumed == _isAppResumed) return;
     if (resumed) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      _isAppResumed = true;
-      if (!_isPageCovered) _foregroundStartedAt = DateTime.now();
-      return;
     }
-    _accumulateForegroundTime(stop: true);
-    _recordTrackedPageIfReadEnough();
-    _isAppResumed = false;
+    unawaited(
+      _sessionTracker.onLifecycleChanged(
+        isResumed: resumed,
+        currentSurah: _currentSurah,
+      ),
+    );
   }
 
-  void _accumulateForegroundTime({required bool stop}) {
-    final startedAt = _foregroundStartedAt;
-    if (startedAt != null) {
-      _trackedPageForegroundTime += DateTime.now().difference(startedAt);
-    }
-    _foregroundStartedAt = stop || !_isAppResumed ? null : DateTime.now();
-  }
+  void _pausePageTracking() => _sessionTracker.pausePageCover();
 
-  void _recordTrackedPageIfReadEnough() {
-    if (_trackedPageRecorded ||
-        _trackedPageForegroundTime < AppPolicy.khatmahPageReadThreshold) {
-      return;
-    }
-    _trackedPageRecorded = true;
-    unawaited(_saveTrackedPage(_trackedPage));
-  }
-
-  void _pausePageTracking() {
-    _isPageCovered = true;
-    _accumulateForegroundTime(stop: true);
-    _recordTrackedPageIfReadEnough();
-  }
-
-  void _resumePageTracking() {
-    _isPageCovered = false;
-    if (_isAppResumed) _foregroundStartedAt = DateTime.now();
-  }
-
-  Future<void> _saveTrackedPage(int page) async {
-    try {
-      await KhatmahPlanService.recordPageRead(page: page);
-    } catch (_) {
-      // Reading must remain available if local plan storage is unavailable.
-    }
-  }
+  void _resumePageTracking() => _sessionTracker.resumePageCover();
 
   void _jumpToPage(int page) {
     QcfFontLoader.ensureFontLoaded(page);

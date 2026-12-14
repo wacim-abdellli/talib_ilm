@@ -48,19 +48,14 @@ class AppSheet extends StatelessWidget {
       elevation: 0,
       barrierColor: context.palette.brandDark.withValues(alpha: 0.55),
       builder: (ctx) {
-        final keyboardBottom = MediaQuery.of(ctx).viewInsets.bottom;
-        final maxH = MediaQuery.sizeOf(ctx).height * maxHeightFactor;
-
-        return Padding(
-          padding: EdgeInsets.only(bottom: keyboardBottom),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxH),
-            child: SafeArea(
-              top: false,
-              bottom: false,
-              child: builder(ctx),
-            ),
-          ),
+        final sheetContent = SafeArea(
+          top: false,
+          bottom: false,
+          child: builder(ctx),
+        );
+        return _KeyboardAwareSheetViewport(
+          maxHeightFactor: maxHeightFactor,
+          child: sheetContent,
         );
       },
     );
@@ -152,6 +147,32 @@ class AppSheet extends StatelessWidget {
           if (MediaQuery.paddingOf(context).bottom > 0)
             SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
+      ),
+    );
+  }
+}
+
+/// Isolates keyboard [MediaQuery.viewInsetsOf] updates so the modal child
+/// widget tree is not rebuilt on every frame of software keyboard animation.
+class _KeyboardAwareSheetViewport extends StatelessWidget {
+  final double maxHeightFactor;
+  final Widget child;
+
+  const _KeyboardAwareSheetViewport({
+    required this.maxHeightFactor,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboardBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final maxH = MediaQuery.sizeOf(context).height * maxHeightFactor;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(bottom: keyboardBottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: child,
       ),
     );
   }

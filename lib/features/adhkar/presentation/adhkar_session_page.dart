@@ -604,6 +604,7 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
         durationSeconds: elapsed,
         versesRead: _totalDhikrTaps,
         surahNumber: 0,
+        category: ReadingStatsService.categoryAdhkar,
       );
     }
   }

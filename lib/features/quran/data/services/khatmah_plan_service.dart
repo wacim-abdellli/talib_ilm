@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/utils/async_lock.dart';
@@ -13,6 +14,10 @@ class KhatmahPlanService {
   static const String _storageKey = 'quran_khatmah_plans_v1';
   static const int _schemaVersion = 1;
   static final AsyncLock _lock = AsyncLock();
+
+  /// Broadcasts every Khatmah creation, edit, pause, archive, delete, or page
+  /// read so entry cards and managers stay synced in real time.
+  static final ValueNotifier<int> plansUpdateNotifier = ValueNotifier<int>(0);
 
   static Future<List<KhatmahPlan>> getPlans({bool includeArchived = false}) =>
       _lock.synchronized(() async {
@@ -145,6 +150,7 @@ class KhatmahPlanService {
             'plans': plans.map((plan) => plan.toJson()).toList(),
           }),
         );
+        plansUpdateNotifier.value++;
       }
     });
   }
@@ -243,6 +249,7 @@ class KhatmahPlanService {
           'plans': plans.map((plan) => plan.toJson()).toList(),
         }),
       );
+      plansUpdateNotifier.value++;
       return result;
     });
   }

@@ -77,6 +77,7 @@ class AyahActionMenuSheet extends StatefulWidget {
 class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
   bool _isBookmarked = false;
   bool _isLastRead = false;
+  bool _showMoreStudyTools = false;
 
   @override
   void initState() {
@@ -360,7 +361,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
 
           const SizedBox(height: AppSpace.md),
 
-          // 4. Primary Actions Grid
+          // 4. Prioritized Actions (Tafsir & Listen -> Quick Bar -> Study Tools Tray)
           Flexible(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -368,182 +369,220 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                 horizontal: AppSpace.lg,
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Row 1: Tafsir & Meanings
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.auto_stories_rounded,
-                          title: 'تفسير الآية',
-                          subtitle: 'تفاسير أهل السنة المعتمدة',
-                          color: palette.primary,
-                          onTap: () => _openDetailsAtTab(0),
-                        ),
+                  // Primary #1: Scholarly Tafsir
+                  AyahPrimaryHeroCard(
+                    icon: Icons.auto_stories_rounded,
+                    title: 'تفسير الآية',
+                    subtitle: 'تفاسير أهل السنة المعتمدة والمعاني',
+                    onTap: () => _openDetailsAtTab(0),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+
+                  // Primary #2: Quick Recitation Priority Trio
+                  AyahListenPriorityStrip(
+                    items: [
+                      AyahMenuActionItem(
+                        icon: Icons.playlist_play_rounded,
+                        label: 'تلاوة مستمرة',
+                        semanticLabel: 'تلاوة مستمرة من هذه الآية',
+                        color: palette.primary,
+                        isHighlighted: true,
+                        onTap: _playContinuous,
                       ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.spellcheck_rounded,
-                          title: 'معاني الكلمات',
-                          subtitle: 'شرح الكلمات والتحليل اللغوي',
-                          color: palette.gold,
-                          onTap: () => _openDetailsAtTab(1),
-                        ),
+                      AyahMenuActionItem(
+                        icon: Icons.play_circle_fill_rounded,
+                        label: 'استماع للآية',
+                        semanticLabel: 'استماع لهذه الآية فقط',
+                        color: palette.primary,
+                        onTap: _playVerse,
+                      ),
+                      AyahMenuActionItem(
+                        icon: Icons.repeat_one_rounded,
+                        label: 'تكرار الآية',
+                        semanticLabel: 'تكرار الآية للحفظ',
+                        color: palette.gold,
+                        onTap: _openHifdhRepeatOptions,
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpace.sm),
 
-                  // Row 2: Mutashabihat & Waqf Scholars
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.compare_arrows_rounded,
-                          title: 'المتشابهات والضوابط',
-                          subtitle: 'ربط الآيات المتشابهة وقواعد الحفظ',
-                          color: palette.gold,
-                          onTap: () => _openDetailsAtTab(2),
-                        ),
+                  // Primary #3: 4-Action Quick Everyday Dock
+                  AyahQuickDock(
+                    items: [
+                      AyahMenuActionItem(
+                        icon: _isLastRead
+                            ? Icons.bookmark_added_rounded
+                            : Icons.bookmark_border_rounded,
+                        label: _isLastRead ? 'موضع حالي' : 'موضع قراءة',
+                        semanticLabel: _isLastRead
+                            ? 'إزالة موضع القراءة الحالي'
+                            : 'تعيين كموضع قراءة',
+                        color: _isLastRead ? palette.success : palette.text,
+                        isHighlighted: _isLastRead,
+                        onTap: _toggleLastRead,
                       ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.pause_circle_outline_rounded,
-                          title: 'أحكام الوقف',
-                          subtitle: 'أئمة الوقف الخمسة وعلله',
-                          color: palette.gold,
-                          onTap: () => _openDetailsAtTab(3),
-                        ),
+                      AyahMenuActionItem(
+                        icon: _isBookmarked
+                            ? Icons.bookmarks_rounded
+                            : Icons.bookmark_add_outlined,
+                        label: _isBookmarked ? 'محفوظة' : 'الفواصل',
+                        semanticLabel: _isBookmarked
+                            ? 'إزالة من الفواصل'
+                            : 'حفظ في الفواصل',
+                        color: _isBookmarked ? palette.gold : palette.text,
+                        isHighlighted: _isBookmarked,
+                        onTap: _toggleBookmark,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-
-                  // Row 3: Tadabbur & Recitation Options
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.edit_note_rounded,
-                          title: 'تدبر وملاحظات',
-                          subtitle: 'تدوين خواطر وتأملات إيمانية',
-                          color: palette.primary,
-                          onTap: () => _openDetailsAtTab(5),
-                        ),
+                      AyahMenuActionItem(
+                        icon: Icons.copy_rounded,
+                        label: 'نسخ',
+                        semanticLabel: 'نسخ الآية الكريمة',
+                        color: palette.text,
+                        onTap: _copyVerse,
                       ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.record_voice_over_rounded,
-                          title: 'خيارات التلاوة',
-                          subtitle: 'تغيير القارئ وسرعة الصوت',
-                          color: palette.primary,
-                          onTap: () => _openDetailsAtTab(4),
-                        ),
+                      AyahMenuActionItem(
+                        icon: Icons.share_rounded,
+                        label: 'مشاركة',
+                        semanticLabel: 'مشاركة الآية الكريمة',
+                        color: palette.primary,
+                        onTap: _shareVerse,
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpace.sm),
 
-                  // Row 4: Continuous Recitation & Single Ayah
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.playlist_play_rounded,
-                          title: 'تلاوة مستمرة',
-                          subtitle: 'تابع الآيات التالية',
-                          color: palette.primary,
-                          onTap: _playContinuous,
+                  // Secondary Tray: Collapsed by default to keep initial view calm
+                  Container(
+                    decoration: BoxDecoration(
+                      color: palette.surfaceMuted,
+                      borderRadius: AppRadius.lgRadius,
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Semantics(
+                          button: true,
+                          expanded: _showMoreStudyTools,
+                          label: 'أدوات الدراسة والتدبر',
+                          child: InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(
+                                () => _showMoreStudyTools =
+                                    !_showMoreStudyTools,
+                              );
+                            },
+                            borderRadius: AppRadius.lgRadius,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: AppSize.tap,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: AppSpace.md,
+                                  vertical: AppSpace.sm,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.tune_rounded,
+                                      size: AppIcon.sm,
+                                      color: palette.textMuted,
+                                    ),
+                                    const SizedBox(width: AppSpace.sm),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'أدوات الدراسة والتدبر',
+                                            style: textTheme.bodySmall.copyWith(
+                                              color: palette.text,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            'المعاني • المتشابهات • الوقف • التدبر • القارئ',
+                                            style: textTheme.caption.copyWith(
+                                              color: palette.textMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    AnimatedRotation(
+                                      turns: _showMoreStudyTools ? 0.5 : 0.0,
+                                      duration: AppMotion.base,
+                                      child: Icon(
+                                        Icons.expand_more_rounded,
+                                        size: AppIcon.md,
+                                        color: palette.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.play_circle_fill_rounded,
-                          title: 'استماع للآية',
-                          subtitle: 'هذه الآية فقط',
-                          color: palette.primary,
-                          onTap: _playVerse,
+                        AnimatedSize(
+                          duration: AppMotion.base,
+                          curve: AppMotion.easeOut,
+                          child: _showMoreStudyTools
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Divider(height: 1, color: palette.border),
+                                    AyahActionTile(
+                                      icon: Icons.spellcheck_rounded,
+                                      title: 'معاني الكلمات',
+                                      subtitle: 'شرح الكلمات والتحليل اللغوي',
+                                      color: palette.gold,
+                                      onTap: () => _openDetailsAtTab(1),
+                                    ),
+                                    Divider(height: 1, color: palette.border),
+                                    AyahActionTile(
+                                      icon: Icons.compare_arrows_rounded,
+                                      title: 'المتشابهات والضوابط',
+                                      subtitle: 'ربط الآيات المتشابهة وقواعد الحفظ',
+                                      color: palette.gold,
+                                      onTap: () => _openDetailsAtTab(2),
+                                    ),
+                                    Divider(height: 1, color: palette.border),
+                                    AyahActionTile(
+                                      icon: Icons.pause_circle_outline_rounded,
+                                      title: 'أحكام الوقف',
+                                      subtitle: 'أئمة الوقف الخمسة وعلله',
+                                      color: palette.gold,
+                                      onTap: () => _openDetailsAtTab(3),
+                                    ),
+                                    Divider(height: 1, color: palette.border),
+                                    AyahActionTile(
+                                      icon: Icons.edit_note_rounded,
+                                      title: 'تدبر وملاحظات',
+                                      subtitle: 'تدوين خواطر وتأملات إيمانية',
+                                      color: palette.primary,
+                                      onTap: () => _openDetailsAtTab(5),
+                                    ),
+                                    Divider(height: 1, color: palette.border),
+                                    AyahActionTile(
+                                      icon: Icons.record_voice_over_rounded,
+                                      title: 'خيارات التلاوة',
+                                      subtitle: 'تغيير القارئ وسرعة الصوت',
+                                      color: palette.primary,
+                                      onTap: () => _openDetailsAtTab(4),
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox.shrink(),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-
-                  // Row 5: Repeat & Audio Options
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.repeat_one_rounded,
-                          title: 'تكرار الآية',
-                          subtitle: 'تكرار الآية أو مقطع كامل للحفظ',
-                          color: palette.gold,
-                          onTap: _openHifdhRepeatOptions,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: _isBookmarked
-                              ? Icons.bookmark_added_rounded
-                              : Icons.bookmark_add_outlined,
-                          title: _isBookmarked
-                              ? 'محفوظة في الفواصل'
-                              : 'حفظ في الفواصل',
-                          subtitle: _isBookmarked
-                              ? 'انقر لإلغاء الحفظ'
-                              : 'إضافة إلى المحفوظات',
-                          color: _isBookmarked ? palette.gold : palette.text,
-                          onTap: _toggleBookmark,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-
-                  // Row 6: Bookmark & Last Read
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: _isLastRead
-                              ? Icons.bookmark_remove_rounded
-                              : Icons.bookmark_border_rounded,
-                          title: _isLastRead
-                              ? 'موضع القراءة الحالي'
-                              : 'تعيين كموضع قراءة',
-                          subtitle: _isLastRead
-                              ? 'إزالة الموضع'
-                              : 'حفظ كآخر موضع توقفت عنده',
-                          color: _isLastRead ? palette.success : palette.text,
-                          onTap: _toggleLastRead,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: AyahActionTile(
-                          icon: Icons.copy_rounded,
-                          title: 'نسخ الآية',
-                          subtitle: 'نسخ النص والمرجع',
-                          color: palette.text,
-                          onTap: _copyVerse,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-
-                  // Row 7: Share Verse
-                  AyahActionTile(
-                    icon: Icons.share_rounded,
-                    title: 'مشاركة الآية الكريمة',
-                    subtitle: 'النص مع المرجع',
-                    color: palette.primary,
-                    onTap: _shareVerse,
+                      ],
+                    ),
                   ),
                 ],
               ),

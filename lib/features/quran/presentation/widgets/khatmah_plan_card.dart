@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:quran/quran.dart' as quran;
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
@@ -9,6 +10,8 @@ import '../../data/models/khatmah_plan.dart';
 
 enum _PlanAction { record, edit, pause, resume, archive, restore, delete }
 
+/// Card representing an individual [KhatmahPlan] with pace status, streak,
+/// milestone motivator, and direct actions for reading or logging outside pages.
 class KhatmahPlanCard extends StatelessWidget {
   final KhatmahPlan plan;
   final VoidCallback onStartReading;
@@ -33,6 +36,14 @@ class KhatmahPlanCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  String _nextSurahName(int page) {
+    final pageData = quran.getPageData(page);
+    if (pageData.isEmpty) return '';
+    final surah = pageData.first['surah'] as int?;
+    if (surah == null) return '';
+    return quran.getSurahNameArabic(surah);
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -40,8 +51,16 @@ class KhatmahPlanCard extends StatelessWidget {
     final today = DateTime.now();
     final todayPages = plan.pagesPlannedFor(today);
     final remainingToday = plan.pagesRemainingToday(today);
+    final streak = plan.currentStreakDays(today);
+    final paceDelta = plan.paceDeltaPages(today);
+    final milestone = plan.nextMilestone();
     final isActionable = !plan.isArchived && !plan.isPaused && !plan.isComplete;
     final estimatedDate = plan.estimatedFinishDate(today);
+    final surahName = _nextSurahName(plan.nextPage);
+    final nextPageLabel = surahName.isEmpty
+        ? 'الصفحة ${plan.nextPage}'
+        : 'سورة $surahName • الصفحة ${plan.nextPage}';
+
     final targetLabel = plan.isComplete
         ? 'اكتملت الختمة${plan.completedAt == null ? '' : ' • ${MaterialLocalizations.of(context).formatMediumDate(plan.completedAt!)}'}'
         : plan.targetDate != null
@@ -52,15 +71,15 @@ class KhatmahPlanCard extends StatelessWidget {
 
     String assignmentLabel;
     if (plan.isComplete) {
-      assignmentLabel = 'أتممت صفحات الخطة كلها';
+      assignmentLabel = 'تقبل الله، أتممت صفحات الخطة كلها';
     } else if (plan.isArchived) {
       assignmentLabel = 'الخطة مؤرشفة';
     } else if (plan.isPaused) {
       assignmentLabel = 'الخطة متوقفة مؤقتًا';
     } else if (remainingToday == 0) {
-      assignmentLabel = 'أتممت ورد اليوم • يمكنك مواصلة القراءة متى شئت';
+      assignmentLabel = 'أتممت ورد اليوم • $nextPageLabel';
     } else {
-      assignmentLabel = 'الورد التالي يبدأ من الصفحة ${plan.nextPage}';
+      assignmentLabel = 'الورد التالي: $nextPageLabel';
     }
 
     return AppCard(
@@ -138,6 +157,52 @@ class KhatmahPlanCard extends StatelessWidget {
               ),
             ],
           ),
+
+          if (isActionable && (streak > 0 || paceDelta != 0 || milestone != null)) ...[
+            const SizedBox(height: AppSpace.xs),
+            Wrap(
+              spacing: AppSpace.xs,
+              runSpacing: AppSpace.xs,
+              children: [
+                if (streak > 0)
+                  _PlanBadge(
+                    icon: Icons.local_fire_department_rounded,
+                    label: '$streak أيام متتالية',
+                    bg: palette.goldSoft,
+                    fg: palette.gold,
+                  ),
+                if (paceDelta > 0)
+                  _PlanBadge(
+                    icon: Icons.trending_up_rounded,
+                    label: 'متقدم بـ $paceDelta ص',
+                    bg: palette.success.withValues(alpha: 0.14),
+                    fg: palette.success,
+                  )
+                else if (paceDelta == 0)
+                  _PlanBadge(
+                    icon: Icons.check_circle_outline_rounded,
+                    label: 'على المسار',
+                    bg: palette.primarySoft,
+                    fg: palette.onPrimarySoft,
+                  )
+                else
+                  _PlanBadge(
+                    icon: Icons.schedule_rounded,
+                    label: 'للتدارك ${paceDelta.abs()} ص',
+                    bg: palette.goldSoft,
+                    fg: palette.gold,
+                  ),
+                if (milestone != null)
+                  _PlanBadge(
+                    icon: Icons.flag_outlined,
+                    label: '${milestone.title} بعد ${milestone.pagesLeft} ص',
+                    bg: palette.surfaceMuted,
+                    fg: palette.textMuted,
+                  ),
+              ],
+            ),
+          ],
+
           const SizedBox(height: AppSpace.sm),
           Row(
             children: [
@@ -157,19 +222,30 @@ class KhatmahPlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.sm),
-          AppProgress(progress: plan.progress),
+          AppProgress(
+            progress: plan.progress,
+            color: plan.isComplete ? palette.gold : palette.primary,
+          ),
           const SizedBox(height: AppSpace.md),
           Text(
             assignmentLabel,
             style: text.body.copyWith(
               color: isActionable ? palette.text : palette.textMuted,
+              fontWeight: isActionable ? FontWeight.bold : FontWeight.normal,
             ),
           ),
-          if (!plan.isComplete && !plan.isPaused && !plan.isArchived) ...[
+          if (isActionable) ...[
             const SizedBox(height: AppSpace.xs),
             Text(
               'ورد اليوم: أُنجز ${plan.pagesRecordedOn(today)} من $todayPages • بقي $remainingToday',
-              style: text.caption.copyWith(color: palette.textMuted),
+              style: text.caption.copyWith(
+                color: remainingToday == 0
+                    ? palette.success
+                    : palette.textMuted,
+                fontWeight: remainingToday == 0
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+              ),
             ),
           ],
           const SizedBox(height: AppSpace.xs),
@@ -177,14 +253,87 @@ class KhatmahPlanCard extends StatelessWidget {
             targetLabel,
             style: text.caption.copyWith(color: palette.textMuted),
           ),
+
           if (isActionable) ...[
             const SizedBox(height: AppSpace.md),
-            AppButton.tonal(
-              label: remainingToday == 0 ? 'تابع القراءة' : 'ابدأ ورد اليوم',
-              icon: Icons.menu_book_rounded,
-              onPressed: onStartReading,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                final stacked = constraints.maxWidth < 310 || scale > 1.35;
+                final startBtn = AppButton(
+                  label: remainingToday == 0 ? 'تابع القراءة' : 'ابدأ ورد اليوم',
+                  icon: Icons.menu_book_rounded,
+                  onPressed: onStartReading,
+                );
+                final logBtn = AppButton.tonal(
+                  label: 'سجّل قراءتك',
+                  icon: Icons.check_circle_outline_rounded,
+                  onPressed: onRecordPages,
+                );
+                if (stacked) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      startBtn,
+                      const SizedBox(height: AppSpace.sm),
+                      logBtn,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: startBtn),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(flex: 2, child: logBtn),
+                  ],
+                );
+              },
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanBadge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  const _PlanBadge({
+    required this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppRadius.pillRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: AppIcon.xs, color: fg),
+          const SizedBox(width: AppSpace.xxs),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.captionBold.copyWith(color: fg),
+            ),
+          ),
         ],
       ),
     );

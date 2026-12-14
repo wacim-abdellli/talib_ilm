@@ -56,6 +56,22 @@ class TalibIlmApp extends StatefulWidget {
         return;
       }
     }
+    // Never unfocus when the user taps directly into another text field; doing
+    // so on pointer-down makes the software keyboard hide and immediately reopen.
+    for (final node in FocusManager.instance.rootScope.descendants) {
+      if (node == currentFocus) continue;
+      final nodeCtx = node.context;
+      if (nodeCtx == null) continue;
+      final textFieldState = nodeCtx.findAncestorStateOfType<State<TextField>>();
+      if (textFieldState == null) continue;
+      final fieldRo = textFieldState.context.findRenderObject();
+      if (fieldRo is RenderBox && fieldRo.hasSize) {
+        final fieldBounds = fieldRo.localToGlobal(Offset.zero) & fieldRo.size;
+        if (fieldBounds.contains(event.position)) {
+          return;
+        }
+      }
+    }
     currentFocus.unfocus();
   }
 
