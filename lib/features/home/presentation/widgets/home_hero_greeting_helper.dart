@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/constants/app_strings.dart';
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/widgets/section_header.dart';
 import '../../../prayer/data/models/prayer_models.dart';
 import 'continue_learning_card.dart';
 import 'home_hero_card.dart';
@@ -95,5 +95,49 @@ class HomeHeroGreetingHelper {
             : () => onContinue(data),
       ),
     );
+  }
+
+  static List<Widget> buildLearningSlivers({
+    required BuildContext context,
+    required Listenable presenceListenable,
+    required Widget Function(BuildContext) presenceBuilder,
+    required bool isLoading,
+    required ContinueData? data,
+    required VoidCallback onOpenIlm,
+    required void Function(ContinueData) onContinue,
+  }) {
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpace.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionHeader(
+                title: 'زاد طالب العلم',
+                padding: EdgeInsetsDirectional.only(bottom: AppSpace.xs),
+              ),
+              ListenableBuilder(
+                listenable: presenceListenable,
+                builder: (ctx, _) => presenceBuilder(ctx),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: AppSpace.md)),
+      SliverToBoxAdapter(
+        child: buildContinueSection(
+          context: context,
+          isLoading: isLoading,
+          data: data,
+          onOpenIlm: onOpenIlm,
+          onContinue: onContinue,
+        ),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xl)),
+    ];
   }
 }

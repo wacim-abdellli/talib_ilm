@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../app/app.dart';
 import '../../../app/constants/app_strings.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_ui.dart';
@@ -200,128 +201,155 @@ class _FavoritesPageState extends State<FavoritesPage> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
-    return Scaffold(
-      backgroundColor: palette.bg,
-      appBar: PrimaryAppBar(
-        title: 'المفضلة والمحفوظات',
-        showBack: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSpace.lg,
-              0,
-              AppSpace.lg,
-              AppSpace.md,
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: AppRadius.mdRadius,
-                border: Border.all(color: palette.border),
-              ),
-              padding: const EdgeInsetsDirectional.all(AppSpace.xxs),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: AppRadius.smRadius,
-                      onTap: () => setState(() => _selectedTab = 0),
-                      child: AnimatedContainer(
-                        duration: AppMotion.fast,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          vertical: AppSpace.xs,
-                        ),
+    return ListenableBuilder(
+      listenable: ilmVisibilityService,
+      builder: (context, _) {
+        final isIlmHidden = ilmVisibilityService.isIlmHidden;
+        final activeTab = isIlmHidden ? 0 : _selectedTab;
+        return Scaffold(
+          backgroundColor: palette.bg,
+          appBar: PrimaryAppBar(
+            title: 'المفضلة والمحفوظات',
+            showBack: true,
+            bottom: isIlmHidden
+                ? null
+                : PreferredSize(
+                    preferredSize: const Size.fromHeight(56),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpace.lg,
+                        0,
+                        AppSpace.lg,
+                        AppSpace.md,
+                      ),
+                      child: Container(
                         decoration: BoxDecoration(
-                          color: _selectedTab == 0
-                              ? palette.primarySoft
-                              : Colors.transparent,
-                          borderRadius: AppRadius.smRadius,
+                          color: palette.surfaceRaised,
+                          borderRadius: AppRadius.mdRadius,
+                          border: Border.all(color: palette.border),
                         ),
-                        child: Center(
-                          child: Text(
-                            'المفضلة العامة ($_favoritesCount)',
-                            style: textTheme.caption.copyWith(
-                              color: _selectedTab == 0
-                                  ? palette.primary
-                                  : palette.textMuted,
-                              fontWeight: _selectedTab == 0
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                        padding: const EdgeInsetsDirectional.all(AppSpace.xxs),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: AppRadius.smRadius,
+                                onTap: () => setState(() => _selectedTab = 0),
+                                child: AnimatedContainer(
+                                  duration: AppMotion.fast,
+                                  padding: const EdgeInsetsDirectional.symmetric(
+                                    vertical: AppSpace.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: activeTab == 0
+                                        ? palette.primarySoft
+                                        : Colors.transparent,
+                                    borderRadius: AppRadius.smRadius,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      'المفضلة العامة ($_favoritesCount)',
+                                      style: textTheme.caption.copyWith(
+                                        color: activeTab == 0
+                                            ? palette.primary
+                                            : palette.textMuted,
+                                        fontWeight: activeTab == 0
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: AppRadius.smRadius,
+                                onTap: () => setState(() => _selectedTab = 1),
+                                child: AnimatedContainer(
+                                  duration: AppMotion.fast,
+                                  padding: const EdgeInsetsDirectional.symmetric(
+                                    vertical: AppSpace.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: activeTab == 1
+                                        ? palette.primarySoft
+                                        : Colors.transparent,
+                                    borderRadius: AppRadius.smRadius,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      'إشارات وملاحظات الكتب ($_bookEntriesCount)',
+                                      style: textTheme.caption.copyWith(
+                                        color: activeTab == 1
+                                            ? palette.primary
+                                            : palette.textMuted,
+                                        fontWeight: activeTab == 1
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: AppRadius.smRadius,
-                      onTap: () => setState(() => _selectedTab = 1),
-                      child: AnimatedContainer(
-                        duration: AppMotion.fast,
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          vertical: AppSpace.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _selectedTab == 1
-                              ? palette.primarySoft
-                              : Colors.transparent,
-                          borderRadius: AppRadius.smRadius,
-                        ),
-                        child: Center(
-                          child: Text(
-                            'إشارات وملاحظات الكتب ($_bookEntriesCount)',
-                            style: textTheme.caption.copyWith(
-                              color: _selectedTab == 1
-                                  ? palette.primary
-                                  : palette.textMuted,
-                              fontWeight: _selectedTab == 1
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
-        ),
-      ),
-      body: _selectedTab == 0
-          ? _buildGeneralFavoritesView(palette, textTheme)
-          : FutureBuilder<List<BookmarkEntry>>(
-              future: _bookEntriesFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const AppLoadingIndicator();
-                }
-                final entries = snapshot.data ?? const [];
-                return FavoritesBookEntriesView(
-                  entries: entries,
-                  onSelect: _openBookEntry,
-                  onRemoveBookmark: (BookmarkEntry e) =>
-                      _removeBookEntry(e, isNote: false),
-                  onRemoveNote: (BookmarkEntry e) =>
-                      _removeBookEntry(e, isNote: true),
-                  onEditNote: _editBookNote,
-                );
-              },
-            ),
+          body: activeTab == 0
+              ? _buildGeneralFavoritesView(
+                  palette,
+                  textTheme,
+                  isIlmHidden: isIlmHidden,
+                )
+              : FutureBuilder<List<BookmarkEntry>>(
+                  future: _bookEntriesFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const AppLoadingIndicator();
+                    }
+                    final entries = snapshot.data ?? const [];
+                    return FavoritesBookEntriesView(
+                      entries: entries,
+                      onSelect: _openBookEntry,
+                      onRemoveBookmark: (BookmarkEntry e) =>
+                          _removeBookEntry(e, isNote: false),
+                      onRemoveNote: (BookmarkEntry e) =>
+                          _removeBookEntry(e, isNote: true),
+                      onEditNote: _editBookNote,
+                    );
+                  },
+                ),
+        );
+      },
     );
   }
 
-  Widget _buildGeneralFavoritesView(AppPalette palette, AppTextTheme textTheme) {
+  Widget _buildGeneralFavoritesView(
+    AppPalette palette,
+    AppTextTheme textTheme, {
+    required bool isIlmHidden,
+  }) {
     return FutureBuilder<List<FavoriteItem>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const AppLoadingIndicator();
         }
-        final items = snapshot.data ?? const [];
+        final allItems = snapshot.data ?? const [];
+        final items = isIlmHidden
+            ? allItems
+                .where(
+                  (item) =>
+                      item.type != FavoriteType.book &&
+                      item.type != FavoriteType.lesson &&
+                      item.type != FavoriteType.quote,
+                )
+                .toList()
+            : allItems;
         if (items.isEmpty) {
           return Padding(
             padding: const EdgeInsetsDirectional.all(AppSpace.xl),

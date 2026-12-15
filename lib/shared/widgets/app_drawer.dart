@@ -108,12 +108,13 @@ class AppDrawer extends StatelessWidget {
                   isActive: selectedIndex == 1,
                   onTap: () => _goShell(context, 1),
                 ),
-                _DrawerItem(
-                  icon: Icons.auto_stories_rounded,
-                  label: 'طلب العلم',
-                  isActive: selectedIndex == 2,
-                  onTap: () => _goShell(context, 2),
-                ),
+                if (!ilmVisibilityService.isIlmHidden)
+                  _DrawerItem(
+                    icon: Icons.auto_stories_rounded,
+                    label: 'طلب العلم',
+                    isActive: selectedIndex == 2,
+                    onTap: () => _goShell(context, 2),
+                  ),
                 _DrawerItem(
                   icon: Icons.spa_rounded,
                   label: 'الأذكار والأدعية',

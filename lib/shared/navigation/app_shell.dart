@@ -91,7 +91,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     AppShell._activeState = this;
     WidgetsBinding.instance.addObserver(this);
     themeService.addListener(_onThemeChanged);
+    ilmVisibilityService.addListener(_onIlmVisibilityChanged);
     _currentIndex = widget.initialIndex.clamp(0, 4);
+    if (ilmVisibilityService.isIlmHidden &&
+        _currentIndex == AppShellTab.ilm.index) {
+      _currentIndex = AppShellTab.home.index;
+    }
     _loadedTabs.add(_currentIndex);
     unawaited(_initPrayerNotifications());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,6 +121,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           return;
         }
         for (int i = 0; i < 5; i++) {
+          if (i == AppShellTab.ilm.index && ilmVisibilityService.isIlmHidden) {
+            continue;
+          }
           if (!_loadedTabs.contains(i)) {
             setState(() {
               _loadedTabs.add(i);
@@ -131,6 +139,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _onThemeChanged() {
     HomeWidgetService.invalidateCache();
     unawaited(HomeWidgetService.updateAllWidgets(force: true));
+  }
+
+  void _onIlmVisibilityChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (ilmVisibilityService.isIlmHidden) {
+        _loadedTabs.remove(AppShellTab.ilm.index);
+        if (_currentIndex == AppShellTab.ilm.index) {
+          _currentIndex = AppShellTab.home.index;
+        }
+      }
+    });
   }
 
   @override
@@ -174,7 +194,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       await PrayerScheduleService().refreshSchedulesIfNeeded();
       unawaited(HomeWidgetService.updateAllWidgets());
       unawaited(FastingReminderService(notificationService: notif).syncSchedules());
-      unawaited(QuizDumpService.instance.loadDump());
+      if (!ilmVisibilityService.isIlmHidden) {
+        unawaited(QuizDumpService.instance.loadDump());
+      }
       await FlipToStopService().init();
     } catch (e) {
       debugPrint('AppShell deferred startup housekeeping notice: $e');
@@ -210,6 +232,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       AppShell._activeState = null;
     }
     themeService.removeListener(_onThemeChanged);
+    ilmVisibilityService.removeListener(_onIlmVisibilityChanged);
     WidgetsBinding.instance.removeObserver(this);
     ForegroundPrayerService().stop();
     FlipToStopService().dispose();
@@ -218,6 +241,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void selectTab(int index) {
     final clamped = index.clamp(0, 4);
+    if (ilmVisibilityService.isIlmHidden && clamped == AppShellTab.ilm.index) {
+      return;
+    }
     if (_currentIndex != clamped && mounted) {
       setState(() {
         _currentIndex = clamped;
@@ -228,6 +254,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final isIlmHidden = ilmVisibilityService.isIlmHidden;
+    final visibleTabs = [
+      AppShellTab.home,
+      AppShellTab.prayer,
+      if (!isIlmHidden) AppShellTab.ilm,
+      AppShellTab.adhkar,
+      AppShellTab.more,
+    ];
+    final navItems = [
+      for (final tab in visibleTabs)
+        switch (tab) {
+          AppShellTab.home => const NavBarItem(
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home_rounded,
+              label: AppStrings.navHome,
+            ),
+          AppShellTab.prayer => const NavBarItem(
+              icon: Icons.mosque_outlined,
+              activeIcon: Icons.mosque_rounded,
+              label: AppStrings.navPrayer,
+            ),
+          AppShellTab.ilm => const NavBarItem(
+              icon: Icons.auto_stories_outlined,
+              activeIcon: Icons.auto_stories_rounded,
+              label: 'العلم',
+            ),
+          AppShellTab.adhkar => const NavBarItem(
+              icon: Icons.spa_outlined,
+              activeIcon: Icons.spa_rounded,
+              label: 'الأذكار',
+            ),
+          AppShellTab.more => const NavBarItem(
+              icon: Icons.grid_view_outlined,
+              activeIcon: Icons.grid_view_rounded,
+              label: 'المزيد',
+            ),
+        },
+    ];
+    final visualIndex = visibleTabs
+        .indexOf(AppShellTab.values[_currentIndex])
+        .clamp(0, visibleTabs.length - 1);
+
     final pages = [
       _loadedTabs.contains(0)
           ? TickerMode(
@@ -241,7 +309,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               child: const PrayerPage(),
             )
           : const SizedBox.shrink(),
-      _loadedTabs.contains(2)
+      (!isIlmHidden && _loadedTabs.contains(2))
           ? TickerMode(
               enabled: _currentIndex == 2,
               child: const IlmPage(),
@@ -283,37 +351,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const BookAudioMiniPlayer(),
+          if (!isIlmHidden) const BookAudioMiniPlayer(),
           NavBar(
-            currentIndex: _currentIndex,
-            onTap: selectTab,
-            items: const [
-              NavBarItem(
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
-                label: AppStrings.navHome,
-              ),
-              NavBarItem(
-                icon: Icons.mosque_outlined,
-                activeIcon: Icons.mosque_rounded,
-                label: AppStrings.navPrayer,
-              ),
-              NavBarItem(
-                icon: Icons.auto_stories_outlined,
-                activeIcon: Icons.auto_stories_rounded,
-                label: 'العلم',
-              ),
-              NavBarItem(
-                icon: Icons.spa_outlined,
-                activeIcon: Icons.spa_rounded,
-                label: 'الأذكار',
-              ),
-              NavBarItem(
-                icon: Icons.grid_view_outlined,
-                activeIcon: Icons.grid_view_rounded,
-                label: 'المزيد',
-              ),
-            ],
+            currentIndex: visualIndex,
+            onTap: (idx) => selectTab(visibleTabs[idx].index),
+            items: navItems,
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../shared/navigation/app_shell.dart';
 import '../../../shared/navigation/fade_page_route.dart';
@@ -80,10 +81,13 @@ class _SplashPageState extends State<SplashPage>
   void _startStartupInitialization() {
     // Pre-warm daily cards quietly on background isolates during the 1.3s
     // splash breath so Home renders instantly with smooth first-second scroll.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ilmVisibilityService.load();
       if (!mounted) return;
       unawaited(HadithService().getDailyHadith());
-      unawaited(SalafGemsRepository.instance.getDailyGem());
+      if (!ilmVisibilityService.isIlmHidden) {
+        unawaited(SalafGemsRepository.instance.getDailyGem());
+      }
     });
 
     final elapsed = DateTime.now().difference(_startTime ?? DateTime.now());
@@ -105,6 +109,7 @@ class _SplashPageState extends State<SplashPage>
     _timer = null;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      await ilmVisibilityService.load();
       final prefs = await SharedPreferences.getInstance();
       final hasCompletedOnboarding =
           prefs.getBool(OnboardingPage.prefKey) ?? false;

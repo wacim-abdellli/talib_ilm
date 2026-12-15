@@ -10,6 +10,7 @@ class HomeQuickActions extends StatelessWidget {
   final VoidCallback? onOpenQuizzes;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenQibla;
+  final bool showIlmActions;
 
   const HomeQuickActions({
     super.key,
@@ -18,6 +19,7 @@ class HomeQuickActions extends StatelessWidget {
     this.onOpenQuizzes,
     required this.onOpenAdhkar,
     required this.onOpenQibla,
+    this.showIlmActions = true,
   });
 
   @override
@@ -31,18 +33,20 @@ class HomeQuickActions extends StatelessWidget {
         accentColor: palette.gold,
         onTap: onOpenQuran,
       ),
-      QuickActionButton(
-        icon: Icons.auto_stories_rounded,
-        label: 'العلم',
-        accentColor: palette.primary,
-        onTap: onOpenIlm,
-      ),
-      QuickActionButton(
-        icon: Icons.quiz_rounded,
-        label: 'الاختبارات',
-        accentColor: palette.category('حديث').fg,
-        onTap: onOpenQuizzes ?? () {},
-      ),
+      if (showIlmActions) ...[
+        QuickActionButton(
+          icon: Icons.auto_stories_rounded,
+          label: 'العلم',
+          accentColor: palette.primary,
+          onTap: onOpenIlm,
+        ),
+        QuickActionButton(
+          icon: Icons.quiz_rounded,
+          label: 'الاختبارات',
+          accentColor: palette.category('حديث').fg,
+          onTap: onOpenQuizzes ?? () {},
+        ),
+      ],
       QuickActionButton(
         icon: Icons.spa_rounded,
         label: 'الأذكار',
@@ -81,25 +85,29 @@ class HomeQuickActions extends StatelessWidget {
               );
             }
 
+            final firstRow = tiles.take(3).toList();
+            final secondRow = tiles.skip(3).toList();
             return Column(
               children: [
                 Row(
                   children: [
-                    Expanded(child: tiles[0]),
-                    const SizedBox(width: AppSpace.sm),
-                    Expanded(child: tiles[1]),
-                    const SizedBox(width: AppSpace.sm),
-                    Expanded(child: tiles[2]),
+                    for (int i = 0; i < firstRow.length; i++) ...[
+                      if (i > 0) const SizedBox(width: AppSpace.sm),
+                      Expanded(child: firstRow[i]),
+                    ],
                   ],
                 ),
-                const SizedBox(height: AppSpace.sm),
-                Row(
-                  children: [
-                    Expanded(child: tiles[3]),
-                    const SizedBox(width: AppSpace.sm),
-                    Expanded(child: tiles[4]),
-                  ],
-                ),
+                if (secondRow.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  Row(
+                    children: [
+                      for (int i = 0; i < secondRow.length; i++) ...[
+                        if (i > 0) const SizedBox(width: AppSpace.sm),
+                        Expanded(child: secondRow[i]),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             );
           },

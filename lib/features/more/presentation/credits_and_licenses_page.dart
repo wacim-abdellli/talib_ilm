@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_ui.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -16,6 +17,7 @@ class CreditsAndLicensesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
+    final isIlmHidden = ilmVisibilityService.isIlmHidden;
 
     return Scaffold(
       backgroundColor: palette.bg,
@@ -133,16 +135,17 @@ class CreditsAndLicensesPage extends StatelessWidget {
               iconColor: palette.success,
             ),
 
-            const SizedBox(height: AppSpace.sm),
-
-            _SourceCard(
-              title: 'تسجيلات المتون العلمية وخزانة التراث الصوتية',
-              subtitle: 'مشروع متون طالب العلم، مشروع بوح، والمجموعات العلمية المفتوحة',
-              description:
-                  'قراءات المتون والكتب التراثية بأصوات نخبة من القراء والعلماء عبر المستودعات الوقفية المفتوحة (Archive.org) ومشروع بوح للكتب الصوتية (د. راشد بن فهد الحليبة)، وبأصوات د. عبد العزيز الصيني، رشيد الشيظمي، طه الفهد، د. أيمن رشدي سويد، مشاري العفاسي، سعد الغامدي، أحمد النفيس، د. سليمان العيوني، ومؤسسة خزائن الرحمن العلمية.',
-              icon: Icons.graphic_eq_rounded,
-              iconColor: palette.gold,
-            ),
+            if (!isIlmHidden) ...[
+              const SizedBox(height: AppSpace.sm),
+              _SourceCard(
+                title: 'تسجيلات المتون العلمية وخزانة التراث الصوتية',
+                subtitle: 'مشروع متون طالب العلم، مشروع بوح، والمجموعات العلمية المفتوحة',
+                description:
+                    'قراءات المتون والكتب التراثية بأصوات نخبة من القراء والعلماء عبر المستودعات الوقفية المفتوحة (Archive.org) ومشروع بوح للكتب الصوتية (د. راشد بن فهد الحليبة)، وبأصوات د. عبد العزيز الصيني، رشيد الشيظمي، طه الفهد، د. أيمن رشدي سويد، مشاري العفاسي، سعد الغامدي، أحمد النفيس، د. سليمان العيوني، ومؤسسة خزائن الرحمن العلمية.',
+                icon: Icons.graphic_eq_rounded,
+                iconColor: palette.gold,
+              ),
+            ],
 
             const SizedBox(height: AppSpace.lg),
 
@@ -246,7 +249,7 @@ class CreditsAndLicensesPage extends StatelessWidget {
                     '3. إحداثيات الموقع ومواقيت الصلاة:\n'
                     'تُحسب مواقيت الصلاة واتجاه القبلة محلياً بالكامل على الجهاز. لا يتم إرسال إحداثيات الموقع لأي خادم افتراضياً. عند تعذر تحديد المدينة محلياً وتفعيل خيار البحث عن اسم المدينة صراحة من الإعدادات، يتم إرسال الإحداثيات فقط إلى خدمة (BigDataCloud) وخدمة النظام الجغرافية لجلب اسم المدينة بالعربية، ويمكن إيقاف هذا الخيار في أي وقت.\n\n'
                     '4. الاتصال بالإنترنت ومحتوى الوسائط:\n'
-                    'يقتصر الاتصال بالإنترنت على جلب المحتوى الإسلامي بطلب مباشر من المستخدم: التلاوات الصوتية (EveryAyah.com)، التفاسير (Quran.com)، إذاعات القرآن (mp3quran.net)، الكتب الإلكترونية (Shamela.ws)، ودروس الفيديو (YouTube). تعالج خوادم هذه المنصات طلبات الاتصال القياسية (كعنوان IP) لتقديم الوسائط المطلوبة وفقاً لسياسات الخصوصية الخاصة بها.',
+                    '${isIlmHidden ? 'يقتصر الاتصال بالإنترنت على جلب المحتوى الإسلامي بطلب مباشر من المستخدم: التلاوات الصوتية (EveryAyah.com)، التفاسير (Quran.com)، وإذاعات القرآن (mp3quran.net).' : 'يقتصر الاتصال بالإنترنت على جلب المحتوى الإسلامي بطلب مباشر من المستخدم: التلاوات الصوتية (EveryAyah.com)، التفاسير (Quran.com)، إذاعات القرآن (mp3quran.net)، الكتب الإلكترونية (Shamela.ws)، ودروس الفيديو (YouTube).'} تعالج خوادم هذه المنصات طلبات الاتصال القياسية (كعنوان IP) لتقديم الوسائط المطلوبة وفقاً لسياسات الخصوصية الخاصة بها.',
                     style: textTheme.caption.copyWith(
                       color: palette.textMuted,
                       height: 1.6,

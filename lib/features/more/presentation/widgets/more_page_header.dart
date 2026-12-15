@@ -26,6 +26,7 @@ class MorePageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
+    final isIlmHidden = ilmVisibilityService.isIlmHidden;
 
     return Container(
       width: double.infinity,
@@ -47,10 +48,12 @@ class MorePageHeader extends StatelessWidget {
                 goldAccent: true,
               ),
               const SizedBox(width: AppSpace.md),
-              const Expanded(
+              Expanded(
                 child: AppHeaderTitleBlock(
                   title: 'الإعدادات والمزيد',
-                  subtitle: 'طالب علم • سائر في الطلب 🌿',
+                  subtitle: isIlmHidden
+                      ? 'ذكر الله وطمأنينة القلب 🌿'
+                      : 'طالب علم • سائر في الطلب 🌿',
                 ),
               ),
               const SizedBox(width: AppSpace.xs),
@@ -187,7 +190,9 @@ class MorePageHeader extends StatelessWidget {
                     const SizedBox(width: AppSpace.xs),
                     Flexible(
                       child: Text(
-                        '$minutesToday دقيقة تعلّم اليوم',
+                        isIlmHidden
+                            ? '$minutesToday دقيقة قراءة اليوم'
+                            : '$minutesToday دقيقة تعلّم اليوم',
                         style: textTheme.captionBold.copyWith(
                           color: palette.text,
                         ),

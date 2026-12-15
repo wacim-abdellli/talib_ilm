@@ -1,3 +1,19 @@
+## Stage R112 — Discreet Compact Worship Mode / Ilm Visibility Toggle (15 December 2026)
+
+- **Branch / Tag**: `ui/r112-discreet-ilm-visibility-mode` (`ui-r112-done`), fast-forward merged to `main`.
+- **Non-Destructive Toggle & Discreet Entry Point**:
+  - Added `IlmVisibilityService` in `lib/core/services/ilm_visibility_service.dart` (wired via global `ilmVisibilityService` in `lib/app/app.dart` and loaded during splash in `lib/features/splash/presentation/splash_page.dart` before `AppShell` mounts). Persists `ui_compact_worship_mode_v1`, never deletes reading progress/bookmarks/downloads/favorites, and stops `MutunAudioService` when hiding.
+  - Added `AppDisplayModeSheet` (`lib/features/more/presentation/widgets/app_display_mode_sheet.dart`) triggered discreetly by tapping `'طالب علم • الإصدار 2.0.0'` 5 times within 2 seconds on `lib/features/more/presentation/more_page.dart` (no visible switch or ripple on `MorePage`).
+- **Complete Visual Suppression Across App Surfaces**:
+  - `lib/shared/navigation/app_shell.dart`: Collapses `NavBar` cleanly between 5 and 4 tabs while keeping canonical `AppShellTab` indices intact for notification routing; unmounts `IlmPage`, skips background quiz dump loading, redirects off `Ilm` if active, and hides `BookAudioMiniPlayer`.
+  - `lib/features/home/presentation/home_page.dart`, `home_hero_greeting_helper.dart`, `home_quick_actions.dart`, `home_header.dart`: Hides `'زاد طالب العلم'` continue-reading card, `'العلم'`, `'الاختبارات'`, `HomeSalafGemCard`, and `'حفظ المتون'` header modal copy while preserving Quran/Adhkar/Qibla tiles cleanly across tight widths (`300px`/`390px`) and `1.0x`/`1.5x`/`2.0x` text scales; reloads continue-reading progress immediately on unhide.
+  - `lib/features/more/presentation/more_page.dart`, `more_page_header.dart`, `credits_and_licenses_page.dart`, `lib/features/favorites/presentation/favorites_page.dart`, `lib/shared/widgets/app_drawer.dart`: Hides `موسوعة درر السلف والآثار`, `حقيبة المحتوى بدون إنترنت`, `طلب العلم` drawer item, book bookmarks/notes tab and book/lesson/quote favorites (non-destructively), and Mutun/Shamela attribution strings while swapping header subtitles cleanly.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`9` suites including `test/r112_ilm_visibility_mode_test.dart`): `67` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R111 — Notifications & Fasting Audit Hardening + Masjid Iqamah Settings (15 December 2026)
 
 - **Branch / Tag**: `ui/r111-notifications-hardening-and-iqama-settings` (`ui-r111-done`), fast-forward merged to `main`.

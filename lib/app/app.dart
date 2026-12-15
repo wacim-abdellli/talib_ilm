@@ -9,10 +9,14 @@ import '../features/splash/presentation/splash_page.dart';
 import '../shared/animations/theme_switcher.dart';
 import '../shared/widgets/app_scroll_behavior.dart';
 import '../core/services/theme_service.dart';
+import '../core/services/ilm_visibility_service.dart';
 import '../core/services/dhikr_moment_service.dart';
 
 /// Global theme service instance
 final themeService = ThemeService();
+
+/// Global service controlling discreet hiding of the library/Ilm surface
+final ilmVisibilityService = IlmVisibilityService();
 
 /// Global root navigator key for deep links, notification taps, and top-level navigation
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -85,8 +89,9 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // Load saved theme preference
+    // Load saved theme and display mode preferences
     themeService.loadTheme();
+    ilmVisibilityService.load();
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../shared/animations/staggered_entrance.dart';
@@ -15,6 +16,7 @@ import '../../quran/presentation/quran_audio_downloads_page.dart';
 import 'credits_and_licenses_page.dart';
 import 'dhikr_moment_settings_sheet.dart';
 import '../../salaf_gems/presentation/salaf_gems_explorer_page.dart';
+import 'widgets/app_display_mode_sheet.dart';
 import 'widgets/diagnostics_report_sheet.dart';
 import 'widgets/more_page_header.dart';
 import 'widgets/more_section_card.dart';
@@ -30,6 +32,8 @@ class MorePage extends StatefulWidget {
 class _MorePageState extends State<MorePage> {
   int _streak = 0;
   int _minutesToday = 0;
+  int _versionTapCount = 0;
+  DateTime? _lastVersionTapAt;
 
   @override
   void initState() {
@@ -61,14 +65,32 @@ class _MorePageState extends State<MorePage> {
     }
   }
 
+  void _onVersionTap() {
+    final now = DateTime.now();
+    final last = _lastVersionTapAt;
+    if (last == null || now.difference(last) > AppMotion.twoSeconds) {
+      _versionTapCount = 1;
+    } else {
+      _versionTapCount += 1;
+    }
+    _lastVersionTapAt = now;
+    if (_versionTapCount >= 5) {
+      _versionTapCount = 0;
+      _lastVersionTapAt = null;
+      HapticFeedback.mediumImpact();
+      AppDisplayModeSheet.show(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
 
     return ListenableBuilder(
-      listenable: themeService,
+      listenable: Listenable.merge([themeService, ilmVisibilityService]),
       builder: (context, _) {
+        final isIlmHidden = ilmVisibilityService.isIlmHidden;
         return Scaffold(
           backgroundColor: palette.bg,
           body: SafeArea(
@@ -175,27 +197,28 @@ class _MorePageState extends State<MorePage> {
                               'العناصر التي حفظتها والتلاوات التي نزّلتها',
                         ),
                       ),
-                      StaggeredEntrance(
-                        index: 5,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                          child: MoreSectionCard(
-                            section: MoreSection(
-                              title: 'موسوعة درر السلف والآثار',
-                              subtitle:
-                                  'أقوال الصحابة، حكم السلف، وفوائد المحققين (8,650+ أثر)',
-                              icon: Icons.auto_awesome_rounded,
-                              color: palette.gold,
-                              onTap: () => Navigator.push(
-                                context,
-                                buildFadeRoute(
-                                  page: const SalafGemsExplorerPage(),
+                      if (!isIlmHidden)
+                        StaggeredEntrance(
+                          index: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                            child: MoreSectionCard(
+                              section: MoreSection(
+                                title: 'موسوعة درر السلف والآثار',
+                                subtitle:
+                                    'أقوال الصحابة، حكم السلف، وفوائد المحققين (8,650+ أثر)',
+                                icon: Icons.auto_awesome_rounded,
+                                color: palette.gold,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  buildFadeRoute(
+                                    page: const SalafGemsExplorerPage(),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                       StaggeredEntrance(
                         index: 6,
                         child: Padding(
@@ -203,8 +226,9 @@ class _MorePageState extends State<MorePage> {
                           child: MoreSectionCard(
                             section: MoreSection(
                               title: 'المفضلة والمحفوظات',
-                              subtitle:
-                                  'إشارات القراءة، الأذكار، المتون، والفوائد المحفوظة',
+                              subtitle: isIlmHidden
+                                  ? 'إشارات القرآن الكريم، الأذكار، والأحاديث المحفوظة'
+                                  : 'إشارات القراءة، الأذكار، المتون، والفوائد المحفوظة',
                               icon: Icons.bookmark_rounded,
                               color: palette.gold,
                               onTap: () => Navigator.push(
@@ -215,36 +239,37 @@ class _MorePageState extends State<MorePage> {
                           ),
                         ),
                       ),
-                      StaggeredEntrance(
-                        index: 7,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                          child: MoreSectionCard(
-                            section: MoreSection(
-                              title: 'حقيبة المحتوى بدون إنترنت',
-                              subtitle:
-                                  'تصفح الكتب التراثية المحملة ومتون طالب العلم دون اتصال',
-                              icon: Icons.download_done_rounded,
-                              color: palette.primary,
-                              onTap: () => OfflineDownloadsHubSheet.show(
-                                context: context,
-                                onOpenShamelaBook: (book) => Navigator.push(
-                                  context,
-                                  buildFadeRoute(
-                                    page: ShamelaReaderPage(book: book),
+                      if (!isIlmHidden)
+                        StaggeredEntrance(
+                          index: 7,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                            child: MoreSectionCard(
+                              section: MoreSection(
+                                title: 'حقيبة المحتوى بدون إنترنت',
+                                subtitle:
+                                    'تصفح الكتب التراثية المحملة ومتون طالب العلم دون اتصال',
+                                icon: Icons.download_done_rounded,
+                                color: palette.primary,
+                                onTap: () => OfflineDownloadsHubSheet.show(
+                                  context: context,
+                                  onOpenShamelaBook: (book) => Navigator.push(
+                                    context,
+                                    buildFadeRoute(
+                                      page: ShamelaReaderPage(book: book),
+                                    ),
                                   ),
-                                ),
-                                onOpenMutunBook: (book) => Navigator.push(
-                                  context,
-                                  buildFadeRoute(
-                                    page: BookViewPage(book: book),
+                                  onOpenMutunBook: (book) => Navigator.push(
+                                    context,
+                                    buildFadeRoute(
+                                      page: BookViewPage(book: book),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                       StaggeredEntrance(
                         index: 8,
                         child: Padding(
@@ -329,28 +354,47 @@ class _MorePageState extends State<MorePage> {
                             ),
                             child: Column(
                               children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Image.asset(
-                                      palette.logoSymbol,
-                                      width: 22,
-                                      height: 22,
-                                      errorBuilder:
-                                          (context, error, stackTrace) => Icon(
-                                            Icons.mosque_rounded,
-                                            size: AppIcon.sm,
-                                            color: palette.gold,
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _onVersionTap,
+                                    splashColor: Colors.transparent,
+                                    highlightColor: Colors.transparent,
+                                    hoverColor: Colors.transparent,
+                                    borderRadius: AppRadius.smRadius,
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.symmetric(
+                                        horizontal: AppSpace.sm,
+                                        vertical: AppSpace.xs,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Image.asset(
+                                            palette.logoSymbol,
+                                            width: 22,
+                                            height: 22,
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    Icon(
+                                                      Icons.mosque_rounded,
+                                                      size: AppIcon.sm,
+                                                      color: palette.gold,
+                                                    ),
                                           ),
-                                    ),
-                                    const SizedBox(width: AppSpace.sm),
-                                    Text(
-                                      'طالب علم • الإصدار 2.0.0',
-                                      style: textTheme.captionHeavy.copyWith(
-                                        color: palette.textMuted,
+                                          const SizedBox(width: AppSpace.sm),
+                                          Text(
+                                            'طالب علم • الإصدار 2.0.0',
+                                            style: textTheme.captionHeavy
+                                                .copyWith(
+                                              color: palette.textMuted,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
                                 const SizedBox(height: AppSpace.xs),
                                 Text(

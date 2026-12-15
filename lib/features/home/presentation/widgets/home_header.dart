@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hijri/hijri_calendar.dart';
 
+import '../../../../app/app.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/navigation/app_shell.dart';
 import '../../../../shared/navigation/fade_page_route.dart';
@@ -87,7 +88,9 @@ class HomeHeader extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.sm),
             Text(
-              'تطبيق إسلامي شامل لطلب العلم الشرعي، حفظ المتون، القرآن الكريم، ومواقيت الصلاة.',
+              ilmVisibilityService.isIlmHidden
+                  ? 'تطبيق إسلامي شامل للقرآن الكريم، الأذكار اليومية، ومواقيت الصلاة.'
+                  : 'تطبيق إسلامي شامل لطلب العلم الشرعي، حفظ المتون، القرآن الكريم، ومواقيت الصلاة.',
               textAlign: TextAlign.center,
               style: textTheme.caption.copyWith(
                 color: palette.textMuted,

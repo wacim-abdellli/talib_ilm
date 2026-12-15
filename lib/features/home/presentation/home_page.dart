@@ -35,8 +35,8 @@ import 'widgets/home_daily_hadith_card.dart';
 import 'widgets/home_hero_greeting_helper.dart';
 import '../../salaf_gems/presentation/widgets/home_salaf_gem_card.dart';
 import '../../radio/presentation/widgets/quran_radio_sheet.dart';
+import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
-import '../../../shared/widgets/section_header.dart';
 import '../data/home_state_controller.dart';
 
 class HomePage extends StatefulWidget {
@@ -69,6 +69,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     LocationService.onLocationChanged.addListener(_onLocationChanged);
+    ilmVisibilityService.addListener(_onIlmVisibilityChanged);
     _prayerTimeService = PrayerTimeService(
       now: widget.currentTime != null ? () => widget.currentTime! : null,
     );
@@ -155,6 +156,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadAllData(forceRefresh: true);
   }
 
+  void _onIlmVisibilityChanged() {
+    if (!mounted) return;
+    if (!ilmVisibilityService.isIlmHidden && _continueData == null) {
+      _refreshStats();
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -168,7 +178,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final prayerFuture = _prayerTimeService
           .getPrayerTimesDay(forceRefresh: forceRefresh)
           .catchError((_) => _prayerTimeService.getCachedOrFallbackPrayerTimesDay());
-      final continueFuture = _loadContinueData().catchError((_) => null);
+      final continueFuture = ilmVisibilityService.isIlmHidden
+          ? Future<ContinueData?>.value(null)
+          : _loadContinueData().catchError((_) => null);
       final settingsFuture = AdhanSettingsService().getSettings();
 
       final prayerDay = await prayerFuture;
@@ -256,6 +268,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     LocationService.onLocationChanged.removeListener(_onLocationChanged);
+    ilmVisibilityService.removeListener(_onIlmVisibilityChanged);
     _stateRefreshTimer?.cancel();
     super.dispose();
   }
@@ -318,6 +331,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final ilmHidden = ilmVisibilityService.isIlmHidden;
     return Scaffold(
       backgroundColor: context.palette.bg,
       extendBody: true,
@@ -385,43 +399,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: SizedBox(height: AppSpace.lg),
                   ),
 
-                  // Continue Learning & Progress — Modules 2 & 3
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xl,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SectionHeader(
-                            title: 'زاد طالب العلم',
-                            padding: EdgeInsetsDirectional.only(bottom: AppSpace.xs),
-                          ),
-                          ListenableBuilder(
-                            listenable: _stateController,
-                            builder: (context, _) => _buildPresenceMessage(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpace.md),
-                  ),
-                  SliverToBoxAdapter(
-                    child: HomeHeroGreetingHelper.buildContinueSection(
+                  if (!ilmHidden)
+                    ...HomeHeroGreetingHelper.buildLearningSlivers(
                       context: context,
+                      presenceListenable: _stateController,
+                      presenceBuilder: _buildPresenceMessage,
                       isLoading: _isLoading,
                       data: _continueData,
                       onOpenIlm: () => _openIlm(context),
                       onContinue: (d) => _continueLearning(context, d),
                     ),
-                  ),
-
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpace.xl),
-                  ),
 
                   // Quick actions (أبواب الخير) — Module 4
                   SliverToBoxAdapter(
@@ -435,6 +422,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         onOpenQuizzes: () => _openQuizzes(context),
                         onOpenAdhkar: () => _openAdhkar(context),
                         onOpenQibla: () => _openQibla(context),
+                        showIlmActions: !ilmHidden,
                       ),
                     ),
                   ),
@@ -456,18 +444,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: SizedBox(height: AppSpace.xl),
                   ),
 
-                  // Durar Al-Salaf (درر السلف والآثار)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xl,
+                  if (!ilmHidden) ...[
+                    // Durar Al-Salaf (درر السلف والآثار)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.xl,
+                        ),
+                        child: HomeSalafGemCard(),
                       ),
-                      child: HomeSalafGemCard(),
                     ),
-                  ),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpace.xl),
-                  ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpace.xl),
+                    ),
+                  ],
 
                   // Below-the-fold: Daily Ayah / Short Du'a (Compact)
                   const SliverToBoxAdapter(
@@ -506,6 +496,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
 
   void _openIlm(BuildContext context) {
+    if (ilmVisibilityService.isIlmHidden) return;
     _stateController.recordLearningContinued();
     final handled = AppShell.switchToTab(context, 2);
     if (!handled) {
@@ -514,6 +505,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _openQuizzes(BuildContext context) {
+    if (ilmVisibilityService.isIlmHidden) return;
     Navigator.push(
       context,
       buildFadeRoute(page: const IslamicQuizHubPage(showAppBar: true)),
