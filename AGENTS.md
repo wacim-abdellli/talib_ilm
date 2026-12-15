@@ -1,32 +1,30 @@
-# AGENTS.md — talib_ilm UI Overhaul Guidelines
+# AGENTS.md — talib_ilm Engineering & UI Guidelines
 
-**talib_ilm**: Islamic knowledge app (Arabic-only RTL, Light & Dark modes) transitioning from "consistent" to "excellent".
+**talib_ilm**: Arabic-only RTL Islamic knowledge app (Light Warm Ivory & Burnished Gold / Dark AMOLED Obsidian & Radiant Gold).
 
-> **MANDATORY FIRST STEP**: Read `DESIGN_SYSTEM.md`, `ROUND2.md`, and `UI_PROGRESS.md` before doing any work. Execute ONE stage per session only, commit, report, and stop.
+> **FAST STARTUP (low token budget)**: Read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [UI_PROGRESS.md](UI_PROGRESS.md) (only latest stages) before editing. Avoid reading `docs/archive/` unless specifically asked about older history.
 
-## Core Rules (14)
-1. **Visual layer only** (unless explicitly lifted by R5/R6b). Never change models, services, routes, or Arabic strings.
-2. **Forbidden outside `lib/app/theme/`**: `Color(...)`, `Colors.*` (except `transparent`), raw `TextStyle(`, `fontSize`/`fontFamily`, `Radius.circular`, `BorderRadius.circular`, numeric `EdgeInsets`, `Duration(...)`, `size:` in Icon, brightness/isDark branching, `BoxShadow`, bare `GestureDetector`, `.withOpacity`. Max 10 `// ui-lint: allow` repo-wide.
-3. Propose tokens before use (name, value, contrast proof).
-4. Contrast: text ≥ 4.5:1, UI/icons ≥ 3.0:1 via `tool/contrast.py`.
-5. Min text 12sp; min tap target 48dp with ripple + Semantics/tooltip.
-6. RTL-correct: `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`, mirror directional icons.
-7. Must survive text scale 1.0, 1.5, 2.0 without overflow. No fixed heights on text containers.
-8. Split files > 600 lines before restyling (separate commit).
-9. Branch/tag discipline: `ui/r<n>-<name>`, tag `ui-r<n>-done` on stage completion. Never rewrite history.
-10. Verify before reporting: analyze 0, ui_lint_v2 OK, tests pass, apk builds. Never claim unrun checks.
-11. Max ~25 files changed per stage; stop and write `CONTINUE FROM R<n> step <k>` if exceeded.
-12. Never run `git clean` or delete unlisted files.
-13. Radical honesty: record any failures or skips under "Open issues" in `UI_PROGRESS.md`.
-14. **Push to GitHub**: Always push branches, commits, and tags to GitHub (`git push -u origin <branch> --tags` and `git push origin main`) immediately upon completing each coded part. Never skip or forget this.
+## Core Rules
+1. **Scope discipline**: Keep changes focused on the user's request. Preserve existing comments/docstrings unrelated to your changes. Never alter verified Arabic strings or religious rulings without explicit instruction. Ensure all Islamic content strictly follows Ahl al-Sunnah wal-Jama'ah.
+2. **Forbidden outside `lib/app/theme/`** (`ui_lint_v2.py --strict`): `Color(...)`, `Colors.*` (except `Colors.transparent`), raw `TextStyle(`, `fontSize`/`fontFamily`, `Radius.circular`, `BorderRadius.circular`, numeric `EdgeInsets`, `Duration(...)`, `size:` on `Icon` (use `AppIcon.*`), `brightness`/`isDark` branching, `BoxShadow`, bare `GestureDetector`, `.withOpacity` (use `.withValues(alpha: ...)`). Max **10** `// ui-lint: allow` markers repo-wide.
+3. **Tokens & Contrast**: Propose new tokens in `lib/app/theme/` before use. Text contrast ≥ 4.5:1; UI/icons ≥ 3.0:1 (`python tool/contrast.py`).
+4. **Accessibility, RTL & Scaling**: Min text 12sp; min tap target 48×48dp with ripple + `Semantics`/tooltip. Always use `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`, and mirrored directional icons. Layouts must survive `1.0x`, `1.5x`, and `2.0x` text scale with zero overflow (`Flexible`, `Wrap`, `FittedBox`, no fixed text heights).
+5. **File Size Limit**: Keep files ≤ 600 lines. Split any file > 600 lines in a separate structural commit before behavior/UI edits.
+6. **Platform & Coding Guards**:
+   - Shell is **Windows PowerShell 5.1**: chain with `;` and check `$LASTEXITCODE` (never `&&`, `||`, or POSIX flags like `head`/`rm -rf`).
+   - Never return a `Future` from `setState(...)` (use block body `{ ... }`, not arrow `=>` on async calls).
+   - Never rely on `debugCreator` (stripped in release builds).
+   - Normalize numeric user input with `toWesternDigits(...)` (`lib/core/utils/arabic_digits.dart`) so Arabic-Indic (`٠–٩`) and Western (`0–9`) digits both parse.
+7. **Git, Safety & Honesty**:
+   - Work on branch `ui/r<n>-<name>`, tag `ui-r<n>-done`, fast-forward merge to `main`, and push branch + `main` + `--tags` immediately on completion.
+   - Never rewrite history, run `git clean`, or touch pre-existing unstaged files (`.vscode/settings.json`, `android/build/reports/problems/problems-report.html`, `talib_ilm_logo_pack/*`, `test/golden/failures/`).
+   - Record honest results and any skips/failures in `UI_PROGRESS.md`. Only report checks actually run after your final edit.
+   - **Communication**: Report in clear, plain, natural language (not terse `Stage RXX` summary shorthand).
 
 ## Verification Commands
-```bash
-flutter analyze
-python tool/ui_lint_v2.py
-flutter test
-flutter build apk --debug
+```powershell
+flutter analyze --no-pub
+python tool/ui_lint_v2.py --strict
+flutter test --no-pub <relevant_tests>
+flutter build apk --debug --no-pub
 ```
-
-## Report Format (≤ 8 lines per session)
-`Stage · branch · commits · files changed · lint v2 before→after · analyze/tests/build results (what you actually ran) · what you looked at (goldens/screenshots) · open issues / owner actions`
