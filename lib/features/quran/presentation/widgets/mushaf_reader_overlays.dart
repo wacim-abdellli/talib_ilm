@@ -30,6 +30,7 @@ class MushafReaderTopBar extends StatelessWidget {
   final ValueChanged<int> onJumpToPage;
   final VoidCallback onOpenSettings;
   final VoidCallback? onToggleTheme;
+  final VoidCallback? onToggleOverlays;
 
   const MushafReaderTopBar({
     super.key,
@@ -42,6 +43,7 @@ class MushafReaderTopBar extends StatelessWidget {
     required this.onJumpToPage,
     required this.onOpenSettings,
     this.onToggleTheme,
+    this.onToggleOverlays,
   });
 
   @override
@@ -85,64 +87,70 @@ class MushafReaderTopBar extends StatelessWidget {
 
           // Surah & Page Title (Tap to Jump)
           Expanded(
-            child: InkWell(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                QuickJumpSheet.show(context, onJumpToPage: onJumpToPage);
-              },
-              borderRadius: AppRadius.smRadius,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.xs,
-                  vertical: AppSpace.xxs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              surahTitle,
-                              style: textTheme.titleSmall.copyWith(
-                                color: textColor,
-                                fontWeight: FontWeight.bold,
+            child: Tooltip(
+              message: 'انتقال سريع وفهرس السور',
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  QuickJumpSheet.show(context, onJumpToPage: onJumpToPage);
+                },
+                borderRadius: AppRadius.smRadius,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.xs,
+                    vertical: AppSpace.xxs,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                surahTitle,
+                                style: textTheme.titleSmall.copyWith(
+                                  color: textColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpace.xs),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: palette.gold,
-                          size: AppIcon.sm,
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '${getArabicJuzName(juzNum)} • الصفحة $currentPage',
-                      style: textTheme.caption.copyWith(color: textMutedColor),
-                    ),
-                  ],
+                          const SizedBox(width: AppSpace.xs),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: palette.gold,
+                            size: AppIcon.sm,
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${getArabicJuzName(juzNum)} • الصفحة $currentPage',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.caption.copyWith(color: textMutedColor),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
 
-          // Quick Jump Button
-          AppIconButton(
-            icon: Icons.explore_rounded,
-            tooltip: 'انتقال سريع وفهرس السور',
-            color: palette.gold,
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              QuickJumpSheet.show(context, onJumpToPage: onJumpToPage);
-            },
-          ),
+          // Hide Top/Bottom Menus (Distraction-free Fullscreen Reading)
+          if (onToggleOverlays != null)
+            AppIconButton(
+              icon: Icons.fullscreen_rounded,
+              tooltip: 'إخفاء القوائم للقراءة',
+              color: textColor,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onToggleOverlays!();
+              },
+            ),
 
           // Surah Objectives Info Button
           AppIconButton(
@@ -201,6 +209,7 @@ class MushafViewerOverlayStack extends StatelessWidget {
   final ValueChanged<int> onJumpToPage;
   final VoidCallback onOpenSettings;
   final VoidCallback onToggleTheme;
+  final VoidCallback? onToggleOverlays;
 
   const MushafViewerOverlayStack({
     super.key,
@@ -212,65 +221,77 @@ class MushafViewerOverlayStack extends StatelessWidget {
     required this.onJumpToPage,
     required this.onOpenSettings,
     required this.onToggleTheme,
+    this.onToggleOverlays,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned.fill(child: child),
-        PositionedDirectional(
-          top: 0,
-          start: 0,
-          end: 0,
-          child: IgnorePointer(
-            ignoring: !showOverlays,
-            child: AnimatedSlide(
-              duration: AppMotion.slow,
-              curve: AppMotion.easeOut,
-              offset: showOverlays ? Offset.zero : const Offset(0, -1.15),
-              child: ValueListenableBuilder<QuranPosition>(
-                valueListenable: positionNotifier,
-                builder: (context, pos, _) {
-                  return MushafReaderTopBar(
-                    currentSurah: pos.surah,
-                    currentPage: pos.page,
-                    currentAyah: pos.ayah,
-                    themeMode: themeMode,
-                    onJumpToPage: onJumpToPage,
-                    onOpenSettings: onOpenSettings,
-                    onToggleTheme: onToggleTheme,
-                  );
-                },
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(child: child),
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            child: IgnorePointer(
+              ignoring: !showOverlays,
+              child: AnimatedOpacity(
+                opacity: showOverlays ? 1.0 : 0.0,
+                duration: AppMotion.fast,
+                child: AnimatedSlide(
+                  duration: AppMotion.slow,
+                  curve: AppMotion.easeOut,
+                  offset: showOverlays ? Offset.zero : const Offset(0, -1.3),
+                  child: ValueListenableBuilder<QuranPosition>(
+                    valueListenable: positionNotifier,
+                    builder: (context, pos, _) {
+                      return MushafReaderTopBar(
+                        currentSurah: pos.surah,
+                        currentPage: pos.page,
+                        currentAyah: pos.ayah,
+                        themeMode: themeMode,
+                        onJumpToPage: onJumpToPage,
+                        onOpenSettings: onOpenSettings,
+                        onToggleTheme: onToggleTheme,
+                        onToggleOverlays: onToggleOverlays,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        PositionedDirectional(
-          bottom: 0,
-          start: 0,
-          end: 0,
-          child: IgnorePointer(
-            ignoring: !showOverlays,
-            child: AnimatedSlide(
-              duration: AppMotion.slow,
-              curve: AppMotion.easeOut,
-              offset: showOverlays ? Offset.zero : const Offset(0, 1.15),
-              child: ValueListenableBuilder<QuranPosition>(
-                valueListenable: positionNotifier,
-                builder: (context, pos, _) {
-                  return MushafReaderBottomBar(
-                    currentPage: pos.page,
-                    themeMode: themeMode,
-                    onPageChanged: onJumpToPage,
-                    audioService: audioService,
-                  );
-                },
+          PositionedDirectional(
+            bottom: 0,
+            start: 0,
+            end: 0,
+            child: IgnorePointer(
+              ignoring: !showOverlays,
+              child: AnimatedOpacity(
+                opacity: showOverlays ? 1.0 : 0.0,
+                duration: AppMotion.fast,
+                child: AnimatedSlide(
+                  duration: AppMotion.slow,
+                  curve: AppMotion.easeOut,
+                  offset: showOverlays ? Offset.zero : const Offset(0, 1.3),
+                  child: ValueListenableBuilder<QuranPosition>(
+                    valueListenable: positionNotifier,
+                    builder: (context, pos, _) {
+                      return MushafReaderBottomBar(
+                        currentPage: pos.page,
+                        themeMode: themeMode,
+                        onPageChanged: onJumpToPage,
+                        audioService: audioService,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

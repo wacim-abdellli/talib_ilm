@@ -476,7 +476,7 @@ void main() {
       audioService.dispose();
     });
 
-    testWidgets('MushafViewerOverlayStack hides bottom bar cleanly off-screen with IgnorePointer when collapsed', (tester) async {
+    testWidgets('MushafViewerOverlayStack hides top and bottom bars completely with ClipRect, opacity 0, and 1-tap fullscreen toggle', (tester) async {
       final player = _FakePlayer();
       final audioService = createWidgetAudioService(player);
       audioService.activeSurahNotifier.value = 2;
@@ -484,27 +484,57 @@ void main() {
       final notifier = ValueNotifier(
         const QuranPosition(surah: 2, ayah: 10, page: 3, juz: 1),
       );
+      bool showOverlays = true;
 
       await tester.pumpWidget(
         _wrapTestApp(
-          MushafViewerOverlayStack(
-            showOverlays: false,
-            positionNotifier: notifier,
-            themeMode: MushafThemeMode.sepia,
-            onJumpToPage: (_) {},
-            onOpenSettings: () {},
-            onToggleTheme: () {},
-            audioService: audioService,
-            child: const SizedBox.expand(),
+          SafeArea(
+            child: StatefulBuilder(
+              builder: (context, setModalState) => MushafViewerOverlayStack(
+                showOverlays: showOverlays,
+                positionNotifier: notifier,
+                themeMode: MushafThemeMode.sepia,
+                onJumpToPage: (_) {},
+                onOpenSettings: () {},
+                onToggleTheme: () {},
+                onToggleOverlays: () => setModalState(() => showOverlays = !showOverlays),
+                audioService: audioService,
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
+      // When overlays are visible, 1-tap Hide Menus button & QuickJump tooltip are present
+      expect(find.byTooltip('إخفاء القوائم للقراءة'), findsOneWidget);
+      expect(find.byTooltip('انتقال سريع وفهرس السور'), findsOneWidget);
+      expect(find.byIcon(Icons.fullscreen_rounded), findsOneWidget);
+
+      var opacities = tester.widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity)).toList();
+      expect(opacities.every((o) => o.opacity == 1.0), isTrue);
+
+      // Tapping Hide Menus collapses both bars completely with zero opacity & ClipRect
+      await tester.tap(find.byTooltip('إخفاء القوائم للقراءة'));
+      await tester.pumpAndSettle();
+      expect(showOverlays, isFalse);
+
+      expect(
+        find.descendant(
+          of: find.byType(MushafViewerOverlayStack),
+          matching: find.byType(ClipRect),
+        ),
+        findsOneWidget,
+      );
       final slides = tester.widgetList<AnimatedSlide>(find.byType(AnimatedSlide)).toList();
       expect(slides.length, equals(2));
-      expect(slides[0].offset.dy, lessThanOrEqualTo(-1.0));
-      expect(slides[1].offset.dy, greaterThanOrEqualTo(1.0));
+      expect(slides[0].offset.dy, lessThanOrEqualTo(-1.3));
+      expect(slides[1].offset.dy, greaterThanOrEqualTo(1.3));
+
+      opacities = tester.widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity)).toList();
+      expect(opacities.every((o) => o.opacity == 0.0), isTrue);
+
       audioService.dispose();
       notifier.dispose();
     });

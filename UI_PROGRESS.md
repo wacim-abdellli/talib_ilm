@@ -1,3 +1,15 @@
+## Stage R118 — Mushaf Fullscreen Overlay Toggle & Complete Top-Bar Hiding (15 December 2026)
+
+- **Branch / Tag**: `ui/r118-mushaf-fullscreen-overlay-fix` (`ui-r118-done`), fast-forward merged to `main`.
+- **Complete Top/Bottom Overlay Hiding & 1-Tap Fullscreen Button**:
+  - Wrapped `MushafViewerOverlayStack` in `ClipRect` with `AnimatedOpacity` (`1.0`/`0.0`) + `AnimatedSlide` (`-1.3`/`1.3`) in `lib/features/quran/presentation/widgets/mushaf_reader_overlays.dart` so zero bar pixels or shadows ever peek into the top `SafeArea` strip when overlays are hidden.
+  - Added a dedicated 1-tap hide-menus button (`Icons.fullscreen_rounded`, tooltip `'إخفاء القوائم للقراءة'`) to `MushafReaderTopBar` (wired via `onToggleOverlays` from `lib/features/quran/presentation/widgets/mushaf_page_viewer.dart`), consolidating the duplicate quick-jump button onto the Surah/Page title (`Tooltip: 'انتقال سريع وفهرس السور'`) while tapping anywhere on the hidden Mushaf restores the bars smoothly.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`17` Quran & Mushaf suites including `test/mushaf_page_viewer_test.dart`, `test/mushaf_single_page_test.dart`, and `test/r116_quran_players_audit_and_qari_test.dart`): `126` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R117 — Multi-Function Mushaf Mini-Player, Ayah Tools Refinement & Live Qari Switch Fix (15 December 2026)
 
 - **Branch / Tag**: `ui/r117-ayah-menu-and-mini-player` (`ui-r117-done`), fast-forward merged to `main`.

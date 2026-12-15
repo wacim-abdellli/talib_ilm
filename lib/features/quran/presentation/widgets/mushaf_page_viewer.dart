@@ -518,6 +518,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
             onJumpToPage: _jumpToPage,
             onOpenSettings: _openSettings,
             onToggleTheme: _toggleTheme,
+            onToggleOverlays: _toggleOverlays,
             child: MushafPageScrollView(
               controller: _pageController,
               audioService: _audioService,
