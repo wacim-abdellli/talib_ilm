@@ -19,6 +19,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
     final surah = activeSurahNotifier.value;
     if (surah == null || durMs <= 0) return;
 
+    final currentReciter = activeReciter;
     if (_pendingInitialSeekAyah > 1) {
       final targetAyah = _pendingInitialSeekAyah;
       _pendingInitialSeekAyah = 1;
@@ -27,6 +28,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
         targetAyah,
         durMs,
         includeOpeningOnFirstAyah: false,
+        reciter: currentReciter,
       );
       activeAyahNotifier.value = targetAyah;
       unawaited(_seekWithinFullSurah(startMs));
@@ -41,15 +43,21 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
     if (rangeConfig != null && rangeConfig.surah == surah) {
       final trackedAyah = (activeAyahNotifier.value ?? rangeConfig.startAyah)
           .clamp(rangeConfig.startAyah, rangeConfig.endAyah);
-      final ayahEnd = HifdhAudioRangeHelper.ayahEndMs(surah, trackedAyah, durMs);
+      final ayahEnd = HifdhAudioRangeHelper.ayahEndMs(
+        surah,
+        trackedAyah,
+        durMs,
+        reciter: currentReciter,
+      );
 
-      if (posMs >= ayahEnd - 150) {
+      if (posMs >= ayahEnd - 120) {
         if (isInfiniteVerse) {
           final startMs = HifdhAudioRangeHelper.ayahStartMs(
             surah,
             trackedAyah,
             durMs,
             includeOpeningOnFirstAyah: false,
+            reciter: currentReciter,
           );
           unawaited(_seekWithinFullSurah(startMs));
           return;
@@ -61,6 +69,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
             trackedAyah,
             durMs,
             includeOpeningOnFirstAyah: false,
+            reciter: currentReciter,
           );
           unawaited(_seekWithinFullSurah(startMs));
           return;
@@ -81,6 +90,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
               nextRange.startAyah,
               durMs,
               includeOpeningOnFirstAyah: false,
+              reciter: currentReciter,
             );
             unawaited(_seekWithinFullSurah(startMs));
           } else {
@@ -94,14 +104,20 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
 
     if (isInfiniteVerse || repeatTarget > 1) {
       final trackedAyah = (activeAyahNotifier.value ?? 1).clamp(1, totalVerses);
-      final ayahEnd = HifdhAudioRangeHelper.ayahEndMs(surah, trackedAyah, durMs);
-      if (posMs >= ayahEnd - 150) {
+      final ayahEnd = HifdhAudioRangeHelper.ayahEndMs(
+        surah,
+        trackedAyah,
+        durMs,
+        reciter: currentReciter,
+      );
+      if (posMs >= ayahEnd - 120) {
         if (isInfiniteVerse) {
           final startMs = HifdhAudioRangeHelper.ayahStartMs(
             surah,
             trackedAyah,
             durMs,
             includeOpeningOnFirstAyah: false,
+            reciter: currentReciter,
           );
           unawaited(_seekWithinFullSurah(startMs));
           return;
@@ -113,6 +129,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
             trackedAyah,
             durMs,
             includeOpeningOnFirstAyah: false,
+            reciter: currentReciter,
           );
           unawaited(_seekWithinFullSurah(startMs));
           return;
@@ -129,6 +146,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
       surah,
       posMs,
       durMs,
+      reciter: currentReciter,
     );
     if (activeAyahNotifier.value != detectedAyah) {
       activeAyahNotifier.value = detectedAyah;
@@ -200,6 +218,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
           effectiveStart,
           durMs,
           includeOpeningOnFirstAyah: effectiveStart == 1,
+          reciter: r,
         );
         _playWhenReady = autoPlay;
         await _seekWithinFullSurah(startMs);

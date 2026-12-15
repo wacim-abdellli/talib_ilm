@@ -1,3 +1,20 @@
+## Stage R119 — Exact Ayah-Start Timing, Hifdh UX Overhaul & Single-Ayah Player Polish (16 December 2026)
+
+- **Branch / Tag**: `ui/r119-hifz-ayah-start-and-player` (`ui-r119-done`), fast-forward merged to `main`.
+- **Exact Ayah-Start Alignment (`0ms` Error)**:
+  - Created `QuranAyahTimingService` (`lib/features/quran/data/services/quran_ayah_timing_service.dart`) fetching and caching MP3Quran per-ayah millisecond timings (`ayat_timing_v1_...` in memory + `SharedPreferences`), and added `timingReadId` across 42 matched reciters in `lib/features/quran/data/models/quran_reciter.dart`.
+  - Updated `HifdhAudioRangeHelper` (`lib/features/quran/data/services/hifdh_audio_range_helper.dart`), `_playFullSurahImpl`, `_startPlaySourceImpl`, `_startPlayImpl`, and `_handleFullSurahPositionTickImpl` so `setAudioSource(..., initialPosition: ...)` seeks directly before decoding audio for both surah-based reciters (exact `start_time`, skipping opening Basmallah on single-ayah loops) and EveryAyah reciters (`Duration.zero`).
+- **Hifdh UI & Engine Improvements**:
+  - Updated `HifdhAyahStepper`, `HifdhCountPill`, `HifdhScopeChip`, and `HifdhSingleVerseSection` in `lib/features/quran/presentation/widgets/hifdh_repeat_controls.dart` (`48x48dp` targets + tap-to-enter direct Ayah number dialog supporting Arabic `٠–٩` and Western digits).
+  - Upgraded `lib/features/quran/presentation/widgets/hifdh_repeat_options_sheet.dart` with a live reciter switcher in the header, a one-tap `'تشغيل الآية الحالية بالتكرار المختار'` action, a `'هذه الصفحة'` page-scope preset chip, and clean Arabic headings.
+- **Single-Ayah Player Polish**:
+  - Refined timeline height and padding in `lib/features/quran/presentation/widgets/mushaf_mini_player.dart` and `mushaf_mini_player_controls.dart`.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`19` Quran, Hifdh & Mushaf suites including `test/r119_hifdh_timing_and_single_ayah_player_test.dart` and `test/hifdh_repeat_engine_test.dart`): `142` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R118 — Mushaf Fullscreen Overlay Toggle & Complete Top-Bar Hiding (15 December 2026)
 
 - **Branch / Tag**: `ui/r118-mushaf-fullscreen-overlay-fix` (`ui-r118-done`), fast-forward merged to `main`.

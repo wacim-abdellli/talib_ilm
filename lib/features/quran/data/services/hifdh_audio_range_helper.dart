@@ -1,5 +1,8 @@
 import 'package:quran/quran.dart' as quran;
 
+import '../models/quran_reciter.dart';
+import 'quran_ayah_timing_service.dart';
+
 /// Phonetic & Tajweed-weighted verse boundary calculator for full-surah MP3
 /// recitations (`isSurahBased == true` or merged `full_surah.mp3`).
 ///
@@ -91,13 +94,33 @@ class HifdhAudioRangeHelper {
   }
 
   /// Start timestamp in milliseconds for [ayah] (1-based) within [totalDurationMs].
-  /// When [ayah] == 1, returns 0 so playback starts cleanly from the beginning.
+  /// Uses real MP3Quran per-ayah timing when [reciter] has [timingReadId] cached,
+  /// otherwise falls back cleanly to phonetic weighting.
   static int ayahStartMs(
     int surah,
     int ayah,
     int totalDurationMs, {
     bool includeOpeningOnFirstAyah = true,
+    QuranReciter? reciter,
   }) {
+    final timingMap = QuranAyahTimingService.getCachedTiming(
+      reciter?.timingReadId,
+      surah,
+    );
+    if (timingMap != null) {
+      final count = quran.getVerseCount(surah);
+      final clamped = ayah.clamp(1, count);
+      final span = timingMap[clamped];
+      if (span != null) {
+        if (clamped == 1 && includeOpeningOnFirstAyah) {
+          return 0;
+        }
+        return totalDurationMs > 0
+            ? span.startMs.clamp(0, totalDurationMs)
+            : span.startMs;
+      }
+    }
+
     if (totalDurationMs <= 0 || ayah <= 1) {
       if (ayah <= 1 && !includeOpeningOnFirstAyah) {
         return _openingOffsetMs(surah, totalDurationMs);
@@ -117,7 +140,27 @@ class HifdhAudioRangeHelper {
   }
 
   /// End timestamp in milliseconds for [ayah] (1-based) within [totalDurationMs].
-  static int ayahEndMs(int surah, int ayah, int totalDurationMs) {
+  static int ayahEndMs(
+    int surah,
+    int ayah,
+    int totalDurationMs, {
+    QuranReciter? reciter,
+  }) {
+    final timingMap = QuranAyahTimingService.getCachedTiming(
+      reciter?.timingReadId,
+      surah,
+    );
+    if (timingMap != null) {
+      final count = quran.getVerseCount(surah);
+      final clamped = ayah.clamp(1, count);
+      final span = timingMap[clamped];
+      if (span != null) {
+        return totalDurationMs > 0
+            ? span.endMs.clamp(0, totalDurationMs)
+            : span.endMs;
+      }
+    }
+
     if (totalDurationMs <= 0) return 0;
     final count = quran.getVerseCount(surah);
     final clampedAyah = ayah.clamp(1, count);
@@ -132,8 +175,27 @@ class HifdhAudioRangeHelper {
   }
 
   /// Resolves which Ayah (1-based) corresponds to [positionMs] inside [totalDurationMs].
-  static int ayahAtPosition(int surah, int positionMs, int totalDurationMs) {
+  static int ayahAtPosition(
+    int surah,
+    int positionMs,
+    int totalDurationMs, {
+    QuranReciter? reciter,
+  }) {
     final count = quran.getVerseCount(surah);
+    final timingMap = QuranAyahTimingService.getCachedTiming(
+      reciter?.timingReadId,
+      surah,
+    );
+    if (timingMap != null && timingMap.isNotEmpty) {
+      for (var i = 1; i <= count; i++) {
+        final span = timingMap[i];
+        if (span == null) continue;
+        if (positionMs < span.endMs || i == count) {
+          return i;
+        }
+      }
+    }
+
     if (totalDurationMs <= 0 || positionMs <= 0 || count <= 1) return 1;
     if (positionMs >= totalDurationMs) return count;
 

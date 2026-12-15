@@ -236,25 +236,28 @@ class MushafAudioProgressStrip extends StatelessWidget {
                   style: textTheme.caption.copyWith(color: mutedColor),
                 ),
                 Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 6,
+                  child: SizedBox(
+                    height: AppSize.buttonSmallMinHeight,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 12,
+                        ),
                       ),
-                      overlayShape: const RoundSliderOverlayShape(
-                        overlayRadius: 12,
+                      child: Slider(
+                        value: posMs.toDouble(),
+                        min: 0.0,
+                        max: totalMs > 0 ? totalMs.toDouble() : 1.0,
+                        activeColor: accentColor,
+                        inactiveColor: trackColor,
+                        onChanged: totalMs > 0
+                            ? (val) => audioService.seekMilliseconds(val.round())
+                            : null,
                       ),
-                    ),
-                    child: Slider(
-                      value: posMs.toDouble(),
-                      min: 0.0,
-                      max: totalMs > 0 ? totalMs.toDouble() : 1.0,
-                      activeColor: accentColor,
-                      inactiveColor: trackColor,
-                      onChanged: totalMs > 0
-                          ? (val) => audioService.seekMilliseconds(val.round())
-                          : null,
                     ),
                   ),
                 ),

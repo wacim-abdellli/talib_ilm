@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/icon_badge.dart';
 import '../../data/services/quran_audio_service.dart';
 import 'hifdh_repeat_controls.dart';
+import 'reciter_selection_sheet.dart';
 
 /// Interactive modal sheet providing scholarly Hifdh repetition tools:
 /// 1. Single Ayah Repetitions (1x, 2x, 3x, 5x, 10x, ∞) for all reciters.
@@ -74,6 +75,22 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
     }
   }
 
+  ({int start, int end}) _pageBoundsForCurrentAyah(int totalAyahs) {
+    final safeCurrent = widget.currentAyah.clamp(1, totalAyahs);
+    final page = quran.getPageNumber(widget.surahNumber, safeCurrent);
+    final pageRanges = quran.getPageData(page);
+    for (final entry in pageRanges) {
+      if ((entry['surah'] as num?)?.toInt() == widget.surahNumber) {
+        final s = ((entry['start'] as num?)?.toInt() ?? safeCurrent)
+            .clamp(1, totalAyahs);
+        final e = ((entry['end'] as num?)?.toInt() ?? safeCurrent)
+            .clamp(s, totalAyahs);
+        return (start: s, end: e);
+      }
+    }
+    return (start: safeCurrent, end: (safeCurrent + 4).clamp(safeCurrent, totalAyahs));
+  }
+
   void _onVerseRepeatSelected(int count) {
     HapticFeedback.selectionClick();
     widget.audioService.setVerseRepeatCount(count);
@@ -89,6 +106,20 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
     };
     AppSnackbar.info(context, message);
     setState(() {});
+  }
+
+  void _playSingleAyahNow() {
+    HapticFeedback.mediumImpact();
+    final safeCurrent =
+        widget.currentAyah.clamp(1, quran.getVerseCount(widget.surahNumber));
+    Navigator.of(context).pop();
+    unawaited(
+      widget.audioService.playVerse(
+        widget.surahNumber,
+        safeCurrent,
+        singleVerse: false,
+      ),
+    );
   }
 
   void _startRangePlayback() {
@@ -132,9 +163,10 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
     final textTheme = context.text;
     final surahName = quran.getSurahNameArabic(widget.surahNumber);
     final totalAyahs = quran.getVerseCount(widget.surahNumber);
-    final reciterName = widget.audioService.selectedReciter.name;
+    final reciterName = widget.audioService.activeReciter.name;
     final safeCurrent = widget.currentAyah.clamp(1, totalAyahs);
     final fiveEnd = (safeCurrent + 4).clamp(safeCurrent, totalAyahs);
+    final pageBounds = _pageBoundsForCurrentAyah(totalAyahs);
 
     return Container(
       padding: const EdgeInsetsDirectional.only(
@@ -190,6 +222,26 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: AppSpace.xxs),
+                      AnimatedBuilder(
+                        animation: widget.audioService.selectedReciterNotifier,
+                        builder: (context, _) {
+                          final activeName =
+                              widget.audioService.activeReciter.name;
+                          return ReciterQuickSwitchPill(
+                            reciterName: activeName,
+                            foregroundColor: palette.primary,
+                            mutedColor: palette.primary,
+                            borderColor:
+                                palette.primary.withValues(alpha: 0.35),
+                            backgroundColor: palette.primarySoft,
+                            onTap: () => ReciterSelectionSheet.showAndSwitch(
+                              context: context,
+                              audioService: widget.audioService,
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -217,103 +269,10 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // ── Section 1: Verse Repetition (تكرار الآية الواحدة) ───
-                  Container(
-                    padding: const EdgeInsetsDirectional.all(AppSpace.md),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceMuted,
-                      borderRadius: AppRadius.mdRadius,
-                      border: Border.all(color: palette.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.repeat_one_rounded,
-                              color: palette.gold,
-                            ),
-                            const SizedBox(width: AppSpace.xs),
-                            Expanded(
-                              child: Text(
-                                'تكرار الآية الواحدة',
-                                style: textTheme.label.copyWith(
-                                  color: palette.text,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(
-                          'تكرار الآية الحالية عدة مرات لتثبيتها قبل الانتقال للتالية:',
-                          style: textTheme.caption.copyWith(
-                            color: palette.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.sm),
-                        AnimatedBuilder(
-                          animation: Listenable.merge([
-                            widget.audioService.verseRepeatTargetNotifier,
-                            widget.audioService.repeatModeNotifier,
-                          ]),
-                          builder: (context, _) {
-                            final activeTarget = widget
-                                .audioService.verseRepeatTargetNotifier.value;
-                            final repeatMode =
-                                widget.audioService.repeatModeNotifier.value;
-                            final currentCount =
-                                repeatMode == AudioRepeatMode.infinite
-                                    ? 0
-                                    : activeTarget;
-
-                            return Wrap(
-                              spacing: AppSpace.xs,
-                              runSpacing: AppSpace.xs,
-                              children: [
-                                HifdhCountPill(
-                                  label: 'معطل (1×)',
-                                  count: 1,
-                                  isSelected: currentCount == 1,
-                                  onTap: () => _onVerseRepeatSelected(1),
-                                ),
-                                HifdhCountPill(
-                                  label: 'مرتان (2×)',
-                                  count: 2,
-                                  isSelected: currentCount == 2,
-                                  onTap: () => _onVerseRepeatSelected(2),
-                                ),
-                                HifdhCountPill(
-                                  label: '3 مرات (سنة)',
-                                  count: 3,
-                                  isSelected: currentCount == 3,
-                                  onTap: () => _onVerseRepeatSelected(3),
-                                ),
-                                HifdhCountPill(
-                                  label: '5 مرات',
-                                  count: 5,
-                                  isSelected: currentCount == 5,
-                                  onTap: () => _onVerseRepeatSelected(5),
-                                ),
-                                HifdhCountPill(
-                                  label: '10 مرات (حفظ)',
-                                  count: 10,
-                                  isSelected: currentCount == 10,
-                                  onTap: () => _onVerseRepeatSelected(10),
-                                ),
-                                HifdhCountPill(
-                                  label: 'مستمر (∞)',
-                                  count: 0,
-                                  isSelected: currentCount == 0,
-                                  onTap: () => _onVerseRepeatSelected(0),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                  HifdhSingleVerseSection(
+                    audioService: widget.audioService,
+                    onSelectCount: _onVerseRepeatSelected,
+                    onPlayCurrentAyah: _playSingleAyahNow,
                   ),
 
                   const SizedBox(height: AppSpace.md),
@@ -335,12 +294,13 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
                           children: [
                             Icon(
                               Icons.all_inclusive_rounded,
+                              size: AppIcon.md,
                               color: palette.primary,
                             ),
                             const SizedBox(width: AppSpace.xs),
                             Expanded(
                               child: Text(
-                                'تكرار مقطع كامل للحفظ (Range Loop)',
+                                'تكرار مقطع كامل للحفظ',
                                 style: textTheme.label.copyWith(
                                   color: palette.primary,
                                   fontWeight: FontWeight.bold,
@@ -375,6 +335,20 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
                                 });
                               },
                             ),
+                            if (pageBounds.end > pageBounds.start)
+                              HifdhScopeChip(
+                                label:
+                                    'هذه الصفحة (${pageBounds.start} - ${pageBounds.end})',
+                                isSelected: _startAyah == pageBounds.start &&
+                                    _endAyah == pageBounds.end,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    _startAyah = pageBounds.start;
+                                    _endAyah = pageBounds.end;
+                                  });
+                                },
+                              ),
                             if (totalAyahs > 1)
                               HifdhScopeChip(
                                 label: '5 آيات ($safeCurrent - $fiveEnd)',

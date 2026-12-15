@@ -13,6 +13,7 @@ import '../models/quran_reciter.dart';
 import 'hifdh_audio_range_helper.dart';
 import 'quran_audio_downloader.dart';
 import 'quran_audio_frame_merger.dart';
+import 'quran_ayah_timing_service.dart';
 import 'quran_surah_queue_resolver.dart';
 
 export '../models/audio_playback_error.dart';

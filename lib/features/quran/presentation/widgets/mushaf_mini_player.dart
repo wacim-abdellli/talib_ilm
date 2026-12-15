@@ -92,7 +92,10 @@ class MushafMiniPlayer extends StatelessWidget {
             : Icons.repeat_rounded;
 
     return Container(
-      padding: const EdgeInsetsDirectional.all(AppSpace.sm),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xs,
+      ),
       decoration: BoxDecoration(
         color: pillBg,
         borderRadius: AppRadius.lgRadius,
@@ -294,7 +297,7 @@ class MushafMiniPlayer extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: AppSpace.xs),
+          const SizedBox(height: AppSpace.xxs),
 
           // ── 4. Multi-Function Utility Pills (Mode, Repeat/Hifdh, Speed, Timer)
           Wrap(

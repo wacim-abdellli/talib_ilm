@@ -169,6 +169,19 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     }
     final totalVerses = quran.getVerseCount(surah);
     final startAyah = initialAyah.clamp(1, totalVerses);
+    if (r.timingReadId != null) {
+      final needsExactStart =
+          startAyah > 1 ||
+          hifdhRangeNotifier.value != null ||
+          _verseRepeatTarget != 1;
+      if (needsExactStart) {
+        await QuranAyahTimingService.fetchSurahTimings(r.timingReadId, surah);
+      } else {
+        unawaited(
+          QuranAyahTimingService.fetchSurahTimings(r.timingReadId, surah),
+        );
+      }
+    }
     File? fullFile;
     if (_sourceResolver == null) {
       try {

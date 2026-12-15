@@ -117,7 +117,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
           }
           if (!_ownsOperation(operation)) return;
           await player
-              .setAudioSource(audioSource)
+              .setAudioSource(audioSource, initialPosition: Duration.zero)
               .timeout(AppPolicy.networkTimeout);
           loaded = true;
         } catch (sourceErr) {
@@ -127,6 +127,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
           );
           try {
             await player.setUrl(url).timeout(AppPolicy.networkTimeout);
+            await player.seek(Duration.zero);
             loaded = true;
           } catch (urlErr) {
             debugPrint('Direct setUrl failed ($url): $urlErr');
@@ -198,8 +199,29 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
       if (player.playing || player.processingState == ProcessingState.idle) {
         await player.stop();
       }
+      final targetSeekAyah = _pendingInitialSeekAyah;
+      final isBoundedAyahStart =
+          hifdhRangeNotifier.value != null || _verseRepeatTarget != 1;
+      int preloadedStartMs = 0;
+      if (targetSeekAyah > 1 || (targetSeekAyah == 1 && isBoundedAyahStart)) {
+        final timingMap =
+            QuranAyahTimingService.getCachedTiming(r.timingReadId, surah);
+        if (timingMap != null && timingMap[targetSeekAyah] != null) {
+          preloadedStartMs = HifdhAudioRangeHelper.ayahStartMs(
+            surah,
+            targetSeekAyah,
+            0,
+            includeOpeningOnFirstAyah: !isBoundedAyahStart,
+            reciter: r,
+          );
+          _pendingInitialSeekAyah = 1;
+        }
+      }
       await player
-          .setAudioSource(audioSource)
+          .setAudioSource(
+            audioSource,
+            initialPosition: Duration(days: 0, milliseconds: preloadedStartMs),
+          )
           .timeout(AppPolicy.networkTimeout);
       if (!_ownsOperation(operation)) return;
       await player.setSpeed(speedNotifier.value);
@@ -214,6 +236,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
             targetAyah,
             durMs,
             includeOpeningOnFirstAyah: false,
+            reciter: r,
           );
           await seekMilliseconds(startMs);
         }
