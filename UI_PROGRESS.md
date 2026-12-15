@@ -1,3 +1,15 @@
+## Stage R120 — Cleaner Single-Ayah Player UI & 1-Tap Easy Repeat Toggle (16 December 2026)
+
+- **Branch / Tag**: `ui/r120-clean-ayah-player-and-repeat` (`ui-r120-done`), fast-forward merged to `main`.
+- **Cleaner Layout & Dedicated 1-Tap Repeat**:
+  - Redesigned `MushafMiniPlayer` (`lib/features/quran/presentation/widgets/mushaf_mini_player.dart`) into four distinct, breathable bands: clean header (no redundant playing badge), slim progress strip, balanced transport row (`Repeat | Prev · Play/Pause · Next | Speed` wrapped with `Flexible`/`FittedBox` for overflow safety), and a calm secondary row (`آية فقط`/`متابعة`, `'الحفظ'`, `'المؤقت'`).
+  - Changed the Repeat button to cycle cleanly in one tap (`off 1× → repeat one extra time 2× → infinite ∞ → off 1×`, or Surah repeat in full-Surah mode) without interrupting playback to open the memorization sheet; full memorization options (`HifdhRepeatOptionsSheet`) now open only when the user taps the dedicated `'الحفظ'` button.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`19` Quran, Hifdh & Mushaf suites including `test/r119_hifdh_timing_and_single_ayah_player_test.dart` and `test/r116_quran_players_audit_and_qari_test.dart`): `143` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R119 — Exact Ayah-Start Timing, Hifdh UX Overhaul & Single-Ayah Player Polish (16 December 2026)
 
 - **Branch / Tag**: `ui/r119-hifz-ayah-start-and-player` (`ui-r119-done`), fast-forward merged to `main`.

@@ -10,7 +10,7 @@ import 'hifdh_repeat_options_sheet.dart';
 import 'mushaf_mini_player_controls.dart';
 import 'reciter_selection_sheet.dart';
 
-/// Polished, multi-function bottom audio player for the Medina Mushaf reader.
+/// Clean, balanced bottom audio player for the Medina Mushaf reader.
 class MushafMiniPlayer extends StatelessWidget {
   final QuranAudioService audioService;
   final MushafThemeMode themeMode;
@@ -44,6 +44,25 @@ class MushafMiniPlayer extends StatelessWidget {
     return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
+  void _cycleEasyRepeat(bool isFullSurah) {
+    HapticFeedback.selectionClick();
+    if (isFullSurah) {
+      audioService.cycleRepeatMode();
+      return;
+    }
+    final currentVerseRepeat = audioService.verseRepeatTargetNotifier.value;
+    final repeatMode = audioService.repeatModeNotifier.value;
+    if (repeatMode == AudioRepeatMode.infinite || currentVerseRepeat == 0) {
+      audioService.setVerseRepeatCount(1);
+    } else if (currentVerseRepeat <= 1) {
+      audioService.setVerseRepeatCount(2);
+    } else if (currentVerseRepeat == 2) {
+      audioService.setVerseRepeatCount(0);
+    } else {
+      audioService.setVerseRepeatCount(1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -56,45 +75,61 @@ class MushafMiniPlayer extends StatelessWidget {
     final repeatMode = audioService.repeatModeNotifier.value;
     final isSingleVerse = audioService.isSingleVerseNotifier.value;
 
-    final String statusLabel;
-    if (isLoading) {
-      statusLabel = 'جارٍ التحميل...';
-    } else if (hifdhRange != null) {
-      final iterText = hifdhRange.isInfinite
-          ? '∞'
-          : '${hifdhRange.currentIteration + 1}/${hifdhRange.repeatCount}';
-      statusLabel =
-          'مقطع حفظ ${hifdhRange.startAyah}–${hifdhRange.endAyah} ($iterText)';
-    } else if (isPlaying) {
-      statusLabel = 'يُتلى الآن';
+    final bool repeatActive;
+    final IconData repeatIcon;
+    final String repeatTooltip;
+    final String? repeatBadgeText;
+    if (isFullSurah) {
+      repeatActive = repeatMode != AudioRepeatMode.none;
+      repeatIcon = switch (repeatMode) {
+        AudioRepeatMode.none => Icons.repeat_rounded,
+        AudioRepeatMode.repeatOnce => Icons.repeat_one_rounded,
+        AudioRepeatMode.infinite => Icons.all_inclusive_rounded,
+      };
+      repeatTooltip = switch (repeatMode) {
+        AudioRepeatMode.none => 'تكرار السورة: معطل',
+        AudioRepeatMode.repeatOnce => 'تكرار السورة: مرة واحدة',
+        AudioRepeatMode.infinite => 'تكرار السورة: مستمر (∞)',
+      };
+      repeatBadgeText = switch (repeatMode) {
+        AudioRepeatMode.none => null,
+        AudioRepeatMode.repeatOnce => 'تكرار السورة مرة',
+        AudioRepeatMode.infinite => 'تكرار مستمر ∞',
+      };
     } else {
-      statusLabel = 'متوقف مؤقتاً';
+      final isInfinite =
+          repeatMode == AudioRepeatMode.infinite || verseRepeat == 0;
+      repeatActive = isInfinite || verseRepeat > 1;
+      repeatIcon = isInfinite
+          ? Icons.all_inclusive_rounded
+          : verseRepeat > 1
+              ? Icons.repeat_one_rounded
+              : Icons.repeat_rounded;
+      repeatTooltip = isInfinite
+          ? 'تكرار الآية: مستمر (∞) • اضغط للإيقاف'
+          : verseRepeat == 2
+              ? 'تكرار الآية: مرة واحدة • اضغط للتكرار المستمر'
+              : verseRepeat > 2
+                  ? 'تكرار الآية $verseRepeat× • اضغط للإيقاف'
+                  : 'تكرار الآية: معطل • اضغط للتكرار مرة واحدة';
+      repeatBadgeText = isInfinite
+          ? 'تكرار ∞'
+          : verseRepeat == 2
+              ? 'تكرار مرة واحدة'
+              : verseRepeat > 2
+                  ? 'تكرار $verseRepeat×'
+                  : null;
     }
 
-    final repeatActive = hifdhRange != null ||
-        verseRepeat != 1 ||
-        repeatMode != AudioRepeatMode.none;
-    final repeatLabel = hifdhRange != null
+    final hifdhActive = hifdhRange != null;
+    final hifdhLabel = hifdhActive
         ? 'حفظ ${hifdhRange.startAyah}–${hifdhRange.endAyah}'
-        : verseRepeat == 0 || repeatMode == AudioRepeatMode.infinite
-            ? 'تكرار ∞'
-            : verseRepeat > 1
-                ? 'تكرار $verseRepeat×'
-                : repeatMode == AudioRepeatMode.repeatOnce
-                    ? 'تكرار ١×'
-                    : 'التكرار';
-    final repeatIcon = hifdhRange != null ||
-            repeatMode == AudioRepeatMode.infinite ||
-            verseRepeat == 0
-        ? Icons.all_inclusive_rounded
-        : verseRepeat > 1 || repeatMode == AudioRepeatMode.repeatOnce
-            ? Icons.repeat_one_rounded
-            : Icons.repeat_rounded;
+        : 'الحفظ';
 
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.sm,
-        vertical: AppSpace.xs,
+        horizontal: AppSpace.md,
+        vertical: AppSpace.sm,
       ),
       decoration: BoxDecoration(
         color: pillBg,
@@ -105,7 +140,7 @@ class MushafMiniPlayer extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── 1. Header: Status + Surah/Ayah Jump + Qari Switcher + Close ──
+          // ── 1. Clean Header: Avatar + Surah/Ayah + Qari Picker + Close ───
           Row(
             children: [
               Container(
@@ -167,29 +202,44 @@ class MushafMiniPlayer extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              Container(
-                                padding: const EdgeInsetsDirectional.symmetric(
-                                  horizontal: AppSpace.xs,
-                                  vertical: AppSpace.xxs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: hifdhRange != null
-                                      ? palette.goldSoft
-                                      : palette.primarySoft.withValues(
-                                          alpha: 0.2,
-                                        ),
-                                  borderRadius: AppRadius.pillRadius,
-                                ),
-                                child: Text(
-                                  statusLabel,
-                                  style: textTheme.caption.copyWith(
-                                    color: hifdhRange != null
-                                        ? palette.gold
-                                        : palette.primary,
-                                    fontWeight: FontWeight.bold,
+                              if (repeatBadgeText != null && !hifdhActive)
+                                Container(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                    horizontal: AppSpace.xs,
+                                    vertical: AppSpace.xxs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.goldSoft,
+                                    borderRadius: AppRadius.pillRadius,
+                                  ),
+                                  child: Text(
+                                    repeatBadgeText,
+                                    style: textTheme.caption.copyWith(
+                                      color: palette.gold,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              if (hifdhActive)
+                                Container(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                    horizontal: AppSpace.xs,
+                                    vertical: AppSpace.xxs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.goldSoft,
+                                    borderRadius: AppRadius.pillRadius,
+                                  ),
+                                  child: Text(
+                                    'حفظ ${hifdhRange.startAyah}–${hifdhRange.endAyah}',
+                                    style: textTheme.caption.copyWith(
+                                      color: palette.gold,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -200,7 +250,7 @@ class MushafMiniPlayer extends StatelessWidget {
                       foregroundColor: textColor,
                       mutedColor: textMutedColor,
                       borderColor: barBorder,
-                      backgroundColor: textColor.withValues(alpha: 0.08),
+                      backgroundColor: textColor.withValues(alpha: 0.06),
                       onTap: () => ReciterSelectionSheet.showAndSwitch(
                         context: context,
                         audioService: audioService,
@@ -229,127 +279,86 @@ class MushafMiniPlayer extends StatelessWidget {
             mutedColor: textMutedColor,
           ),
 
-          const SizedBox(height: AppSpace.xxs),
-
-          // ── 3. Primary Transport Controls (RTL: Prev | Play/Pause | Next) ─
+          // ── 3. Main Transport Bar (Repeat | Prev | Play/Pause | Next | Speed)
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               AppIconButton(
-                icon: Icons.skip_next_rounded,
-                tooltip: isFullSurah ? 'السورة السابقة' : 'الآية السابقة',
-                color: textColor,
-                onPressed: isLoading
-                    ? null
-                    : isFullSurah || audioService.activeReciter.isSurahBased
-                        ? audioService.previousSurah
-                        : audioService.previousAyah,
-              ),
-              if (isFullSurah)
-                AppIconButton(
-                  icon: Icons.forward_10_rounded,
-                  tooltip: 'تراجع 10 ثوانٍ',
-                  color: textColor,
-                  onPressed: isLoading
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          audioService.seekRelativeSeconds(-10);
-                        },
-                ),
-              const SizedBox(width: AppSpace.sm),
-              MushafPlayPauseButton(
-                isLoading: isLoading,
-                isPlaying: isPlaying,
-                palette: palette,
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  if (isPlaying) {
-                    audioService.pause();
-                  } else {
-                    audioService.resume();
-                  }
-                },
-              ),
-              const SizedBox(width: AppSpace.sm),
-              if (isFullSurah)
-                AppIconButton(
-                  icon: Icons.replay_10_rounded,
-                  tooltip: 'تقديم 10 ثوانٍ',
-                  color: textColor,
-                  onPressed: isLoading
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          audioService.seekRelativeSeconds(10);
-                        },
-                ),
-              AppIconButton(
-                icon: Icons.skip_previous_rounded,
-                tooltip: isFullSurah ? 'السورة التالية' : 'الآية التالية',
-                color: textColor,
-                onPressed: isLoading
-                    ? null
-                    : isFullSurah || audioService.activeReciter.isSurahBased
-                        ? audioService.nextSurah
-                        : audioService.nextAyah,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpace.xxs),
-
-          // ── 4. Multi-Function Utility Pills (Mode, Repeat/Hifdh, Speed, Timer)
-          Wrap(
-            alignment: WrapAlignment.spaceEvenly,
-            spacing: AppSpace.xs,
-            runSpacing: AppSpace.xxs,
-            children: [
-              if (!isFullSurah && hifdhRange == null)
-                MushafPlayerUtilityPill(
-                  icon: isSingleVerse
-                      ? Icons.looks_one_rounded
-                      : Icons.playlist_play_rounded,
-                  label: isSingleVerse ? 'آية فقط' : 'متابعة',
-                  tooltip: isSingleVerse
-                      ? 'وضع آية فقط • اضغط للمتابعة التلقائية'
-                      : 'التلاوة مستمرة • اضغط للتوقف بعد الآية',
-                  isActive: !isSingleVerse,
-                  foregroundColor: !isSingleVerse ? palette.primary : textColor,
-                  borderColor: !isSingleVerse ? palette.primary : barBorder,
-                  backgroundColor: !isSingleVerse
-                      ? palette.primarySoft.withValues(alpha: 0.2)
-                      : textColor.withValues(alpha: 0.06),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    audioService.setContinuousMode(isSingleVerse);
-                  },
-                ),
-              MushafPlayerUtilityPill(
                 icon: repeatIcon,
-                label: repeatLabel,
-                tooltip: 'خيارات التكرار والحفظ',
-                isActive: repeatActive,
-                foregroundColor: repeatActive ? palette.gold : textColor,
-                borderColor: repeatActive ? palette.gold : barBorder,
-                backgroundColor: repeatActive
-                    ? palette.goldSoft
-                    : textColor.withValues(alpha: 0.06),
-                onTap: isLoading
-                    ? null
-                    : () {
-                        HapticFeedback.selectionClick();
-                        if (isFullSurah) {
-                          audioService.cycleRepeatMode();
-                        } else {
-                          HifdhRepeatOptionsSheet.show(
-                            context,
-                            audioService: audioService,
-                            surahNumber: surah,
-                            currentAyah: ayah,
-                          );
-                        }
-                      },
+                tooltip: repeatTooltip,
+                color: repeatActive ? palette.gold : textMutedColor,
+                onPressed: isLoading ? null : () => _cycleEasyRepeat(isFullSurah),
+              ),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIconButton(
+                        icon: Icons.skip_next_rounded,
+                        tooltip: isFullSurah ? 'السورة السابقة' : 'الآية السابقة',
+                        color: textColor,
+                        onPressed: isLoading
+                            ? null
+                            : isFullSurah ||
+                                    audioService.activeReciter.isSurahBased
+                                ? audioService.previousSurah
+                                : audioService.previousAyah,
+                      ),
+                      if (isFullSurah)
+                        AppIconButton(
+                          icon: Icons.forward_10_rounded,
+                          tooltip: 'تراجع 10 ثوانٍ',
+                          color: textColor,
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  HapticFeedback.selectionClick();
+                                  audioService.seekRelativeSeconds(-10);
+                                },
+                        ),
+                      const SizedBox(width: AppSpace.xs),
+                      MushafPlayPauseButton(
+                        isLoading: isLoading,
+                        isPlaying: isPlaying,
+                        palette: palette,
+                        onTap: () {
+                          HapticFeedback.mediumImpact();
+                          if (isPlaying) {
+                            audioService.pause();
+                          } else {
+                            audioService.resume();
+                          }
+                        },
+                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      if (isFullSurah)
+                        AppIconButton(
+                          icon: Icons.replay_10_rounded,
+                          tooltip: 'تقديم 10 ثوانٍ',
+                          color: textColor,
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  HapticFeedback.selectionClick();
+                                  audioService.seekRelativeSeconds(10);
+                                },
+                        ),
+                      AppIconButton(
+                        icon: Icons.skip_previous_rounded,
+                        tooltip: isFullSurah ? 'السورة التالية' : 'الآية التالية',
+                        color: textColor,
+                        onPressed: isLoading
+                            ? null
+                            : isFullSurah ||
+                                    audioService.activeReciter.isSurahBased
+                                ? audioService.nextSurah
+                                : audioService.nextAyah,
+                      ),
+                    ],
+                  ),
+                ),
               ),
               ValueListenableBuilder<double>(
                 valueListenable: audioService.speedNotifier,
@@ -374,6 +383,61 @@ class MushafMiniPlayer extends StatelessWidget {
                             ),
                   );
                 },
+              ),
+            ],
+          ),
+
+          const SizedBox(height: AppSpace.xxs),
+          Divider(height: 1, color: barBorder.withValues(alpha: 0.5)),
+          const SizedBox(height: AppSpace.xxs),
+
+          // ── 4. Calm Secondary Actions (Continue/Single · Hifdh · Timer) ─
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: AppSpace.xs,
+            runSpacing: AppSpace.xxs,
+            children: [
+              if (!isFullSurah && !hifdhActive)
+                MushafPlayerUtilityPill(
+                  icon: isSingleVerse
+                      ? Icons.looks_one_rounded
+                      : Icons.playlist_play_rounded,
+                  label: isSingleVerse ? 'آية فقط' : 'متابعة',
+                  tooltip: isSingleVerse
+                      ? 'وضع آية فقط • اضغط للمتابعة التلقائية'
+                      : 'التلاوة مستمرة • اضغط للتوقف بعد الآية',
+                  isActive: !isSingleVerse,
+                  foregroundColor: !isSingleVerse ? palette.primary : textColor,
+                  borderColor: !isSingleVerse ? palette.primary : barBorder,
+                  backgroundColor: !isSingleVerse
+                      ? palette.primarySoft.withValues(alpha: 0.2)
+                      : textColor.withValues(alpha: 0.06),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    audioService.setContinuousMode(isSingleVerse);
+                  },
+                ),
+              MushafPlayerUtilityPill(
+                icon: Icons.auto_stories_outlined,
+                label: hifdhLabel,
+                tooltip: 'خطة الحفظ وتكرار مقطع',
+                isActive: hifdhActive,
+                foregroundColor: hifdhActive ? palette.gold : textColor,
+                borderColor: hifdhActive ? palette.gold : barBorder,
+                backgroundColor: hifdhActive
+                    ? palette.goldSoft
+                    : textColor.withValues(alpha: 0.06),
+                onTap: isLoading
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        HifdhRepeatOptionsSheet.show(
+                          context,
+                          audioService: audioService,
+                          surahNumber: surah,
+                          currentAyah: ayah,
+                        );
+                      },
               ),
               ValueListenableBuilder<int?>(
                 valueListenable: audioService.sleepTimerRemainingSecondsNotifier,

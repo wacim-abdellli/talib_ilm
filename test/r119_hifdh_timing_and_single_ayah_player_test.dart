@@ -290,5 +290,60 @@ void main() {
       expect(find.text('142'), findsAtLeastNWidgets(1));
       audioService.dispose();
     });
+
+    testWidgets('MushafMiniPlayer provides 1-tap easy repeat (once -> infinite -> off) and separates Hifdh sheet behind الحفظ', (tester) async {
+      final player = _TimingCapturingPlayer();
+      final audioService = QuranAudioService.forTesting(
+        player: player,
+        sourceResolver: (surah, ayah, reciter) async => AudioSource.uri(
+          Uri.parse('https://everyayah.com/data/${reciter.subfolder}/001002.mp3'),
+        ),
+        retryDelay: () async {},
+      );
+      await audioService.playVerse(1, 2, singleVerse: true);
+
+      await tester.pumpWidget(
+        _wrapApp(
+          MushafReaderBottomBar(
+            currentPage: 1,
+            themeMode: MushafThemeMode.white,
+            onPageChanged: (_) {},
+            audioService: audioService,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Default repeat is 1x (disabled) and Hifdh sheet is NOT opened
+      expect(audioService.verseRepeatTarget, equals(1));
+      expect(find.text('الحفظ'), findsOneWidget);
+      expect(find.byType(HifdhRepeatOptionsSheet), findsNothing);
+
+      // Tap 1: enables easy 1x extra repeat (plays twice total) without opening Hifdh
+      await tester.tap(find.byIcon(Icons.repeat_rounded));
+      await tester.pump();
+      expect(audioService.verseRepeatTarget, equals(2));
+      expect(find.text('تكرار مرة واحدة'), findsOneWidget);
+      expect(find.byType(HifdhRepeatOptionsSheet), findsNothing);
+
+      // Tap 2: cycles to infinite repeat (∞)
+      await tester.tap(find.byIcon(Icons.repeat_one_rounded));
+      await tester.pump();
+      expect(audioService.verseRepeatTarget, equals(0));
+      expect(find.text('تكرار ∞'), findsOneWidget);
+
+      // Tap 3: turns repeat back off
+      await tester.tap(find.byIcon(Icons.all_inclusive_rounded));
+      await tester.pump();
+      expect(audioService.verseRepeatTarget, equals(1));
+
+      // Tapping الحفظ explicitly opens HifdhRepeatOptionsSheet
+      await tester.tap(find.text('الحفظ'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HifdhRepeatOptionsSheet), findsOneWidget);
+
+      await audioService.stop();
+      audioService.dispose();
+    });
   });
 }
