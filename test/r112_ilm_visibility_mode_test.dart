@@ -28,12 +28,10 @@ import 'package:talib_ilm/features/ilm/presentation/widgets/book_audio_mini_play
 import 'package:talib_ilm/features/more/presentation/credits_and_licenses_page.dart';
 import 'package:talib_ilm/features/more/presentation/more_page.dart';
 import 'package:talib_ilm/features/more/presentation/widgets/app_display_mode_sheet.dart';
-import 'package:talib_ilm/features/more/presentation/widgets/more_page_header.dart';
 import 'package:talib_ilm/features/salaf_gems/data/repositories/salaf_gems_repository.dart';
 import 'package:talib_ilm/features/salaf_gems/presentation/widgets/home_salaf_gem_card.dart';
 import 'package:talib_ilm/shared/navigation/app_shell.dart';
 import 'package:talib_ilm/shared/widgets/app_drawer.dart';
-import 'package:talib_ilm/shared/widgets/app_page_header.dart';
 import 'package:talib_ilm/shared/widgets/nav_bar.dart';
 
 Map<String, Object> _seededPrefs({bool compactMode = false}) => {
@@ -149,31 +147,37 @@ void main() {
     });
   });
 
-  group('R112 — MorePage Asymmetric UX + Privacy Trigger & AppDisplayModeSheet', () {
-    testWidgets('visible card enables privacy mode easily, hides itself, and restores via header emblem or version long-press', (tester) async {
+  group('R114 — Fixed Discrete تخطيط الواجهة Card & AppDisplayModeSheet', () {
+    testWidgets('fixed تخطيط الواجهة card stays in place in both modes with no noticeable label and no multi-tap puzzle', (tester) async {
       await tester.pumpWidget(_wrapTestApp(const MorePage()));
       await tester.pumpAndSettle();
 
-      // User can reach the compact mode option directly under تفضيلات التطبيق, with no diagnostics noise.
+      // Subtle, fixed card under تفضيلات التطبيق (with no diagnostics or "إخفاء الكتب" label).
       expect(find.text('التشخيص والدعم الفني'), findsNothing);
-      final visibleCard = find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)');
-      await tester.scrollUntilVisible(visibleCard, 250);
-      await tester.pumpAndSettle();
-      await tester.tap(visibleCard);
-      await tester.pumpAndSettle();
+      expect(find.textContaining('إخفاء الكتب'), findsNothing);
 
+      final layoutCard = find.text('تخطيط الواجهة');
+      await tester.scrollUntilVisible(layoutCard, 250);
+      await tester.pumpAndSettle();
+      expect(layoutCard, findsOneWidget);
+      expect(find.text('شامل'), findsOneWidget);
+
+      await tester.tap(layoutCard);
+      await tester.pumpAndSettle();
       expect(find.byType(AppDisplayModeSheet), findsOneWidget);
-      expect(find.text('تخصيص واجهة التطبيق'), findsOneWidget);
-      expect(find.text('طريقة الاستعادة بخصوصية تامة'), findsOneWidget);
+      expect(find.text('الوضع المختصر'), findsOneWidget);
+      expect(find.textContaining('5 مرات'), findsNothing);
+      expect(find.textContaining('إخفاء الكتب'), findsNothing);
 
-      // Enable compact mode inside sheet -> visible entry card vanishes for total privacy.
+      // Toggle compact mode ON -> card remains fixed & easy to reach, showing 'مختصر'.
       await tester.tap(find.descendant(of: find.byType(AppDisplayModeSheet), matching: find.byType(Switch)));
       await tester.pumpAndSettle();
 
       expect(ilmVisibilityService.isIlmHidden, isTrue);
       expect(find.byType(AppDisplayModeSheet), findsNothing);
-      expect(find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'), findsNothing);
-      expect(find.text('بيانات الإسناد ومصادر المحتوى'), findsOneWidget);
+      expect(find.text('تخطيط الواجهة'), findsOneWidget);
+      expect(find.text('مختصر'), findsOneWidget);
+      expect(find.text('شامل'), findsNothing);
       expect(find.text('ذكر الله وطمأنينة القلب 🌿'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('المفضلة والمحفوظات'), -250);
@@ -182,12 +186,10 @@ void main() {
       expect(find.text('حقيبة المحتوى بدون إنترنت'), findsNothing);
       expect(find.text('إشارات القرآن الكريم، الأذكار، والأحاديث المحفوظة'), findsOneWidget);
 
-      // Restore effortlessly by long-pressing the header emblem badge without scrolling.
-      final headerBadge = find.descendant(
-        of: find.byType(MorePageHeader),
-        matching: find.byType(AppHeaderBadge),
-      );
-      await tester.longPress(headerBadge);
+      // Restore directly via the exact same fixed 'تخطيط الواجهة' card (no secret taps needed).
+      await tester.scrollUntilVisible(layoutCard, 250);
+      await tester.pumpAndSettle();
+      await tester.tap(layoutCard);
       await tester.pumpAndSettle();
       expect(find.byType(AppDisplayModeSheet), findsOneWidget);
 
@@ -195,28 +197,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ilmVisibilityService.isIlmHidden, isFalse);
+      expect(find.text('شامل'), findsOneWidget);
       expect(find.text('طالب علم • سائر في الطلب 🌿'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('حقيبة المحتوى بدون إنترنت'), 250);
+      await tester.scrollUntilVisible(find.text('حقيبة المحتوى بدون إنترنت'), -250);
       await tester.pumpAndSettle();
       expect(find.text('حقيبة المحتوى بدون إنترنت'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('موسوعة درر السلف والآثار'), -250);
       await tester.pumpAndSettle();
       expect(find.text('موسوعة درر السلف والآثار'), findsOneWidget);
-
-      // Long-pressing version footer also opens AppDisplayModeSheet cleanly as an alternate gesture.
-      final versionFinder = find.text('طالب علم • الإصدار 2.0.0');
-      await tester.scrollUntilVisible(versionFinder, 250);
-      await tester.pumpAndSettle();
-      await tester.longPress(versionFinder);
-      await tester.pumpAndSettle();
-      expect(find.byType(AppDisplayModeSheet), findsOneWidget);
     });
 
     for (final scale in [1.0, 1.5, 2.0]) {
       testWidgets('AppDisplayModeSheet renders cleanly at ${scale}x text scale', (tester) async {
         await tester.pumpWidget(_wrapTestApp(const Scaffold(body: AppDisplayModeSheet()), textScale: scale));
         await tester.pumpAndSettle();
-        expect(find.text('الوضع المبسط'), findsOneWidget);
+        expect(find.text('الوضع المختصر'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

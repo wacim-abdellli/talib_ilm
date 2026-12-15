@@ -1,3 +1,15 @@
+## Stage R114 — Fixed Discrete Layout Setting Replacing Hidden Multi-Tap Triggers (15 December 2026)
+
+- **Branch / Tag**: `ui/r114-fixed-compact-layout-setting` (`ui-r114-done`), fast-forward merged to `main`.
+- **Fixed One-Tap Access Without Hidden Puzzles**:
+  - Replaced the version-footer 5-tap/long-press triggers and header badge long-press in `lib/features/more/presentation/more_page.dart`, `lib/features/more/presentation/widgets/more_page_header.dart`, and `lib/shared/widgets/app_page_header.dart` with a single fixed, understated setting card (`'تخطيط الواجهة'`, badge `'شامل'` / `'مختصر'`) inside `تفضيلات التطبيق`.
+  - Updated `lib/features/more/presentation/widgets/app_display_mode_sheet.dart` to show only the calm `'الوضع المختصر'` toggle without conspicuous wording (`إخفاء الكتب` / `5 مرات`) so turning compact worship mode on or off is always one direct tap in both states.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`11` suites including `test/r112_ilm_visibility_mode_test.dart`, `test/more_page_test.dart`, `test/credits_and_licenses_page_test.dart`, and `test/privacy_and_play_disclosures_test.dart`): `71` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R113 — More Page UX & Privacy Refinement + Simplified Sources Page (15 December 2026)
 
 - **Branch / Tag**: `ui/r113-more-ux-sources-and-privacy-placement` (`ui-r113-done`), fast-forward merged to `main`.

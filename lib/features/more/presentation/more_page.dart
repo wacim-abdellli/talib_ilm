@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../shared/animations/staggered_entrance.dart';
@@ -31,8 +30,6 @@ class MorePage extends StatefulWidget {
 class _MorePageState extends State<MorePage> {
   int _streak = 0;
   int _minutesToday = 0;
-  int _versionTapCount = 0;
-  DateTime? _lastVersionTapAt;
 
   @override
   void initState() {
@@ -64,25 +61,23 @@ class _MorePageState extends State<MorePage> {
     }
   }
 
-  void _openDisplayModeSheet() {
-    HapticFeedback.mediumImpact();
-    AppDisplayModeSheet.show(context);
-  }
-
-  void _onVersionTap() {
-    final now = DateTime.now();
-    final last = _lastVersionTapAt;
-    if (last == null || now.difference(last) > AppMotion.twoSeconds) {
-      _versionTapCount = 1;
-    } else {
-      _versionTapCount += 1;
-    }
-    _lastVersionTapAt = now;
-    if (_versionTapCount >= 5) {
-      _versionTapCount = 0;
-      _lastVersionTapAt = null;
-      _openDisplayModeSheet();
-    }
+  Widget _buildModeBadge(
+    AppPalette palette,
+    AppTextTheme textTheme,
+    String label,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: 2),
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(color: palette.border, width: 1),
+      ),
+      child: Text(
+        label,
+        style: textTheme.captionBold.copyWith(color: palette.textMuted),
+      ),
+    );
   }
 
   @override
@@ -104,7 +99,6 @@ class _MorePageState extends State<MorePage> {
                   streak: _streak,
                   minutesToday: _minutesToday,
                   onThemeLongPress: () => _showThemeSelector(context),
-                  onEmblemLongPress: _openDisplayModeSheet,
                 ),
 
                 Expanded(
@@ -314,48 +308,37 @@ class _MorePageState extends State<MorePage> {
                                   'تخصيص وضع الرؤية وألوان الواجهة للقراءة المريحة',
                               icon: themeService.themeIcon,
                               color: palette.gold,
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpace.sm,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.surfaceMuted,
-                                  borderRadius: AppRadius.pillRadius,
-                                  border: Border.all(
-                                    color: palette.border,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Text(
-                                  themeService.themeDisplayName,
-                                  style: textTheme.captionBold.copyWith(
-                                    color: palette.textMuted,
-                                  ),
-                                ),
+                              trailing: _buildModeBadge(
+                                palette,
+                                textTheme,
+                                themeService.themeDisplayName,
                               ),
                               onTap: () => _showThemeSelector(context),
                             ),
                           ),
                         ),
                       ),
-                      if (!isIlmHidden)
-                        StaggeredEntrance(
-                          index: 11,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                            child: MoreSectionCard(
-                              section: MoreSection(
-                                title: 'الوضع المبسط (إخفاء الكتب مؤقتاً)',
-                                subtitle:
-                                    'عرض القرآن والصلاة والأذكار فقط دون حذف أي بيانات أو تقدم',
-                                icon: Icons.visibility_off_outlined,
-                                color: palette.primary,
-                                onTap: () => AppDisplayModeSheet.show(context),
+                      StaggeredEntrance(
+                        index: 11,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                          child: MoreSectionCard(
+                            section: MoreSection(
+                              title: 'تخطيط الواجهة',
+                              subtitle:
+                                  'التبديل بين العرض الشامل وعرض القرآن والصلاة والأذكار فقط',
+                              icon: Icons.view_agenda_outlined,
+                              color: palette.primary,
+                              trailing: _buildModeBadge(
+                                palette,
+                                textTheme,
+                                isIlmHidden ? 'مختصر' : 'شامل',
                               ),
+                              onTap: () => AppDisplayModeSheet.show(context),
                             ),
                           ),
                         ),
+                      ),
                       StaggeredEntrance(
                         index: 12,
                         child: Padding(
@@ -397,48 +380,28 @@ class _MorePageState extends State<MorePage> {
                             ),
                             child: Column(
                               children: [
-                                Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: _onVersionTap,
-                                    onLongPress: _openDisplayModeSheet,
-                                    splashColor: Colors.transparent,
-                                    highlightColor: Colors.transparent,
-                                    hoverColor: Colors.transparent,
-                                    borderRadius: AppRadius.smRadius,
-                                    child: Padding(
-                                      padding:
-                                          const EdgeInsetsDirectional.symmetric(
-                                        horizontal: AppSpace.sm,
-                                        vertical: AppSpace.xs,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Image.asset(
-                                            palette.logoSymbol,
-                                            width: 22,
-                                            height: 22,
-                                            errorBuilder:
-                                                (context, error, stackTrace) =>
-                                                    Icon(
-                                                      Icons.mosque_rounded,
-                                                      size: AppIcon.sm,
-                                                      color: palette.gold,
-                                                    ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.asset(
+                                      palette.logoSymbol,
+                                      width: 22,
+                                      height: 22,
+                                      errorBuilder:
+                                          (context, error, stackTrace) => Icon(
+                                            Icons.mosque_rounded,
+                                            size: AppIcon.sm,
+                                            color: palette.gold,
                                           ),
-                                          const SizedBox(width: AppSpace.sm),
-                                          Text(
-                                            'طالب علم • الإصدار 2.0.0',
-                                            style: textTheme.captionHeavy
-                                                .copyWith(
-                                              color: palette.textMuted,
-                                            ),
-                                          ),
-                                        ],
+                                    ),
+                                    const SizedBox(width: AppSpace.sm),
+                                    Text(
+                                      'طالب علم • الإصدار 2.0.0',
+                                      style: textTheme.captionHeavy.copyWith(
+                                        color: palette.textMuted,
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                                 const SizedBox(height: AppSpace.xs),
                                 Text(

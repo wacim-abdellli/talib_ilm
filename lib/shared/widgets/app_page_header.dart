@@ -12,7 +12,6 @@ class AppHeaderBadge extends StatelessWidget {
   final String? assetPath;
   final String? tooltip;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
   final bool goldAccent;
 
   const AppHeaderBadge({
@@ -21,7 +20,6 @@ class AppHeaderBadge extends StatelessWidget {
     this.assetPath,
     this.tooltip,
     this.onTap,
-    this.onLongPress,
     this.goldAccent = false,
   }) : assert(icon != null || assetPath != null);
 
@@ -68,44 +66,34 @@ class AppHeaderBadge extends StatelessWidget {
             ),
           );
 
-    if (onTap == null && onLongPress == null) return badgeBox;
-
-    final inkChild = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                onTap?.call();
-              },
-        onLongPress: onLongPress,
-        splashColor: onTap == null ? Colors.transparent : null,
-        highlightColor: onTap == null ? Colors.transparent : null,
-        hoverColor: onTap == null ? Colors.transparent : null,
-        borderRadius: AppRadius.mdRadius,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppSize.tap,
-            minHeight: AppSize.tap,
-          ),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: badgeBox,
-          ),
-        ),
-      ),
-    );
-
-    if (onTap == null) return inkChild;
+    if (onTap == null) return badgeBox;
 
     return Semantics(
       button: true,
       label: tooltip ?? '',
       child: Tooltip(
         message: tooltip ?? '',
-        child: inkChild,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap?.call();
+            },
+            borderRadius: AppRadius.mdRadius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: AppSize.tap,
+                minHeight: AppSize.tap,
+              ),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: badgeBox,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

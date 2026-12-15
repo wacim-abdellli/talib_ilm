@@ -37,11 +37,12 @@ void main() {
       expect(find.text('تفضيلات التطبيق'), findsOneWidget);
       expect(find.text('المظهر والسمة'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'),
+        find.text('تخطيط الواجهة'),
         250,
       );
       await tester.pumpAndSettle();
-      expect(find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'), findsOneWidget);
+      expect(find.text('تخطيط الواجهة'), findsOneWidget);
+      expect(find.text('شامل'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('بيانات الإسناد ومصادر المحتوى'),
         250,

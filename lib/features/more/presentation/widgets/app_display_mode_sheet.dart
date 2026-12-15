@@ -8,12 +8,12 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 
-/// Discreet bottom sheet allowing users to switch between the full layout and
-/// a compact Quran/Prayer/Adhkar-only layout without modifying any stored data.
+/// Calm bottom sheet letting users switch between the full view and a minimal
+/// layout focused on Quran, Prayer, and Adhkar without altering saved data.
 class AppDisplayModeSheet extends StatelessWidget {
   const AppDisplayModeSheet({super.key});
 
-  /// Opens the display customization sheet from the current [BuildContext].
+  /// Opens the interface layout sheet from the current [BuildContext].
   static Future<void> show(BuildContext context) {
     return AppSheet.show<void>(
       context: context,
@@ -26,7 +26,7 @@ class AppDisplayModeSheet extends StatelessWidget {
     await ilmVisibilityService.setIlmHidden(hidden);
     if (!context.mounted) return;
     Navigator.of(context).pop();
-    AppSnackbar.info(context, 'تم تحديث عرض الواجهة');
+    AppSnackbar.info(context, 'تم تحديث تخطيط الواجهة');
   }
 
   @override
@@ -35,8 +35,8 @@ class AppDisplayModeSheet extends StatelessWidget {
     final textTheme = context.text;
 
     return AppSheet(
-      titleText: 'تخصيص واجهة التطبيق',
-      icon: Icons.tune_rounded,
+      titleText: 'تخطيط الواجهة',
+      icon: Icons.view_agenda_outlined,
       showCloseButton: true,
       child: ListenableBuilder(
         listenable: ilmVisibilityService,
@@ -70,9 +70,7 @@ class AppDisplayModeSheet extends StatelessWidget {
                             ),
                           ),
                           child: Icon(
-                            isHidden
-                                ? Icons.visibility_off_outlined
-                                : Icons.view_compact_alt_outlined,
+                            Icons.view_agenda_outlined,
                             size: AppIcon.md,
                             color: isHidden ? palette.primary : palette.textMuted,
                           ),
@@ -84,14 +82,14 @@ class AppDisplayModeSheet extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'الوضع المبسط',
+                                'الوضع المختصر',
                                 style: textTheme.bodyBold.copyWith(
                                   color: palette.text,
                                 ),
                               ),
                               const SizedBox(height: AppSpace.xxs),
                               Text(
-                                'عرض القرآن والصلاة والأذكار فقط وإخفاء قسم المكتبة والكتب مؤقتاً دون حذف أي بيانات أو تقدم',
+                                'الاكتفاء بالقرآن والصلاة والأذكار في الواجهة الرئيسية مع بقاء جميع بياناتك محفوظة دون تغيير',
                                 style: textTheme.caption.copyWith(
                                   color: palette.textMuted,
                                 ),
@@ -101,7 +99,7 @@ class AppDisplayModeSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: AppSpace.sm),
                         Semantics(
-                          label: 'الوضع المبسط',
+                          label: 'الوضع المختصر',
                           toggled: isHidden,
                           child: Switch(
                             value: isHidden,
@@ -112,46 +110,6 @@ class AppDisplayModeSheet extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: AppSpace.md),
-                AppCard(
-                  color: palette.goldSoft.withValues(alpha: 0.45),
-                  border: Border.all(
-                    color: palette.gold.withValues(alpha: 0.3),
-                  ),
-                  padding: const EdgeInsetsDirectional.all(AppSpace.md),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.privacy_tip_outlined,
-                        size: AppIcon.sm,
-                        color: palette.gold,
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'طريقة الاستعادة بخصوصية تامة',
-                              style: textTheme.captionBold.copyWith(
-                                color: palette.text,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpace.xxs),
-                            Text(
-                              'عند التفعيل يختفي هذا الخيار أيضاً من صفحة المزيد للخصوصية. لاستعادة قسم العلم والكتب لاحقاً: افتح «المزيد» ثم اضغط مطولاً على شارة التطبيق أعلى الصفحة أو على «طالب علم • الإصدار 2.0.0» في الأسفل.',
-                              style: textTheme.caption.copyWith(
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpace.sm),
