@@ -377,10 +377,11 @@ class _DownloadedRecitersListViewState
                       animation: Listenable.merge([
                         _audioService.activeSurahNotifier,
                         _audioService.isPlayingNotifier,
+                        _audioService.selectedReciterNotifier,
                       ]),
                       builder: (context, _) {
                         final isReciterActive =
-                            _audioService.selectedReciter.id == reciter.id;
+                            _audioService.activeReciter.id == reciter.id;
 
                         return Padding(
                           padding: const EdgeInsetsDirectional.only(

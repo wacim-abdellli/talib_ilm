@@ -100,8 +100,10 @@ class QuranAudioStorageHeader extends StatelessWidget {
                                   Text(
                                     currentReciter.isCompleteMushaf
                                         ? (currentReciter.isSurahBased
-                                            ? 'المصحف المرتل الكامل'
-                                            : 'تلاوة آية بآية • مرتل')
+                                            ? 'المصحف المرتل الكامل (بالسورة)'
+                                            : currentReciter.supportsFullSurahUrl
+                                                ? 'سور كاملة وآية بآية • مرتل'
+                                                : 'تلاوة آية بآية • مرتل')
                                         : 'تلاوات وسور مختارة (${currentReciter.surahCount} سورة)',
                                     style: textTheme.caption.copyWith(
                                       color: palette.textMuted,

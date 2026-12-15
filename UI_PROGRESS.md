@@ -1,3 +1,19 @@
+## Stage R116 — Full-Surah Streaming Fix, Quran Players Audit & Mushaf Qari Picker (15 December 2026)
+
+- **Branch / Tag**: `ui/r116-quran-players-audit-and-qari-picker` (`ui-r116-done`), fast-forward merged to `main`.
+- **Whole-Surah Streaming & Player Audit Fixes**:
+  - Added HTTP-verified `surahBaseUrl` (`https://cdn.mp3quran.net/audio/...`) to 30 dual-capable reciters in `lib/features/quran/data/models/quran_reciter.dart` (`43` of `44` reciters now support full-surah streaming cleanly), and separated `supportsVerseAudio`, `supportsFullSurahUrl`, and `isSurahBased` (surah-only).
+  - Updated `QuranSurahQueueResolver.buildAudioUrl` (`fullSurah` flag), `QuranAudioService.playFullSurah` (`downloadedOnly` flag, defaulting to `false` for online lists), `_switchReciterImpl`, `_getAudioSourceImpl`, and `stop()` so playing or streaming any Surah from `QuranAudioDownloadsPage` plays a single continuous Surah MP3 track rather than restarting 5s/7s ayah files, preserves online queue advancement (`1 -> 2 -> 3`), resets queues cleanly on `stop()`, and allows switching back to `_selectedReciter` when `_playbackReciter` differs.
+  - Fixed `_handlePlaySurah` & `AnimatedBuilder` listeners in `lib/features/quran/presentation/quran_audio_downloads_page.dart` and `lib/features/quran/presentation/widgets/downloaded_reciters_list_view.dart` (`activeReciter` + `isFullSurahMode` checks), fixed overlay hide translation in `lib/features/quran/presentation/widgets/mushaf_reader_overlays.dart` (`AnimatedSlide` + `IgnorePointer` so the bottom audio bar never peeks when collapsed), and cleaned a dead ternary in `lib/features/quran/presentation/widgets/ayah_details_tabs.dart`.
+- **Mushaf Player Qari Picker & Settings Cleanup**:
+  - Added `ReciterSelectionSheet.showAndSwitch`, `ReciterQuickSwitchPill`, and `AyahReciterQuickBar` in `lib/features/quran/presentation/widgets/reciter_selection_sheet.dart`, wired directly into the Mushaf bottom mini-player (`lib/features/quran/presentation/widgets/mushaf_reader_bottom_bar.dart`) and the Ayah quick-action menu (`lib/features/quran/presentation/widgets/ayah_action_menu_sheet.dart`).
+  - Removed the redundant `'القارئ الافتراضي'` selector (`MushafReciterDropdownCard`) from `lib/features/quran/presentation/widgets/mushaf_settings_sheet.dart` and `lib/features/quran/presentation/widgets/mushaf_settings_widgets.dart`.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`16` Quran & Mushaf suites including `test/r116_quran_players_audit_and_qari_test.dart`): `121` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R115 — Home Quran Recitations Card & Pre-Download Surah Streaming (15 December 2026)
 
 - **Branch / Tag**: `ui/r115-home-quran-audio-and-streaming` (`ui-r115-done`), fast-forward merged to `main`.

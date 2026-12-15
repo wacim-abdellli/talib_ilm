@@ -35,14 +35,18 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
     final r = reciter ?? _selectedReciter;
     if (_sourceResolver != null) return _sourceResolver!(surah, ayah, r);
     final surahName = quran.getSurahNameArabic(surah);
-    final tag = QuranSurahQueueResolver.buildAyahMediaItem(
-      surah,
-      ayah,
-      r,
-      surahName,
-    );
+    final useSurahStream =
+        r.isSurahBased || (isFullSurahMode && r.supportsFullSurahUrl);
+    final tag = useSurahStream
+        ? QuranSurahQueueResolver.buildSurahMediaItem(surah, r, surahName)
+        : QuranSurahQueueResolver.buildAyahMediaItem(
+            surah,
+            ayah,
+            r,
+            surahName,
+          );
 
-    if (r.isSurahBased) {
+    if (useSurahStream) {
       final fullFile = await QuranAudioFrameMerger.getFullSurahAudioFile(
         surah,
         reciter: r,
@@ -50,7 +54,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
       if (fullFile != null && fullFile.existsSync()) {
         return AudioSource.file(fullFile.path, tag: tag);
       }
-      final url = getAudioUrl(surah, ayah, reciter: r);
+      final url = getAudioUrl(surah, ayah, reciter: r, fullSurah: true);
       return AudioSource.uri(Uri.parse(url), tag: tag);
     }
 
@@ -97,7 +101,12 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
         final player = _player;
         final audioSource = await getAudioSource(surah, ayah, reciter: r);
         if (!_ownsOperation(operation)) return;
-        final url = getAudioUrl(surah, ayah, reciter: r);
+        final url = getAudioUrl(
+          surah,
+          ayah,
+          reciter: r,
+          fullSurah: isFullSurahMode,
+        );
 
         bool loaded = false;
         try {

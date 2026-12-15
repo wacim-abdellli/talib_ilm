@@ -130,6 +130,7 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
             reciterQueue ??
             _downloadedByReciter[item.reciter]?.map((s) => s.surah).toList(),
         isDownloaded: true,
+        downloadedOnly: true,
       );
 
   Future<void> _handlePlaySurah(
@@ -137,10 +138,11 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
     required QuranReciter reciter,
     List<int>? queue,
     required bool isDownloaded,
+    bool downloadedOnly = false,
   }) async {
     final isSameSurah = _audioService.activeSurahNotifier.value == surah;
-    final isSameReciter = _audioService.selectedReciter.id == reciter.id;
-    if (isSameSurah && isSameReciter) {
+    final isSameReciter = _audioService.activeReciter.id == reciter.id;
+    if (isSameSurah && isSameReciter && _audioService.isFullSurahMode) {
       if (_audioService.isPlayingNotifier.value) {
         await _audioService.pause();
       } else {
@@ -170,6 +172,7 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
       surah: surah,
       reciter: reciter,
       queue: queue,
+      downloadedOnly: downloadedOnly,
     );
   }
 
@@ -518,6 +521,8 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
                           animation: Listenable.merge([
                             _audioService.activeSurahNotifier,
                             _audioService.isPlayingNotifier,
+                            _audioService.selectedReciterNotifier,
+                            _audioService.isLoadingNotifier,
                           ]),
                           builder: (context, _) {
                             return ValueListenableBuilder<
@@ -539,6 +544,7 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
                                     final isDownloaded = _surahDownloadedStatus[surah] ?? false;
                                     final isCurrentPlaying = _audioService.activeSurahNotifier.value == surah &&
                                         _audioService.activeReciter == _currentReciter &&
+                                        _audioService.isFullSurahMode &&
                                         _audioService.isPlayingNotifier.value;
 
                                     return QuranAudioDownloadItem(

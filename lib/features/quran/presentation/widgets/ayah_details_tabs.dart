@@ -301,9 +301,7 @@ class AyahAudioTabView extends StatelessWidget {
     return Row(
       children: [
         AppIconButton(
-          icon: isFullSurah || reciter.isSurahBased
-              ? Icons.skip_next_rounded
-              : Icons.skip_next_rounded,
+          icon: Icons.skip_next_rounded,
           tooltip: previousTooltip,
           onPressed: !hasActivePlayback || isLoading
               ? null

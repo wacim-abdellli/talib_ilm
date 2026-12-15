@@ -16,6 +16,7 @@ import '../../data/services/quran_tafsir_service.dart';
 import 'ayah_action_tile.dart';
 import 'ayah_details_sheet.dart';
 import 'hifdh_repeat_options_sheet.dart';
+import 'reciter_selection_sheet.dart';
 
 /// Interactive Quick Action Menu displayed on Ayah Hold / Long-Press.
 ///
@@ -407,6 +408,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                       ),
                     ],
                   ),
+                  AyahReciterQuickBar(audioService: widget.audioService),
                   const SizedBox(height: AppSpace.sm),
 
                   // Primary #3: 4-Action Quick Everyday Dock

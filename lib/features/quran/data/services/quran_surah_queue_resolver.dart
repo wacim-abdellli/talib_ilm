@@ -23,10 +23,14 @@ class QuranSurahQueueResolver {
   static String formatNumber(int n) => n.toString().padLeft(3, '0');
 
   /// Builds the streaming audio URL for a reciter and (surah, ayah) pair.
+  ///
+  /// When [fullSurah] is true and [reciter] provides a [QuranReciter.surahBaseUrl]
+  /// (or when [reciter] is surah-only), returns the full-surah MP3 URL.
   static String buildAudioUrl(
     int surah,
     int ayah, {
     required QuranReciter reciter,
+    bool fullSurah = false,
   }) {
     if (!isValidSurah(surah)) {
       throw ArgumentError('Invalid surah number: $surah. Must be 1..114');
@@ -34,11 +38,14 @@ class QuranSurahQueueResolver {
     if (!isValidVerse(surah, ayah)) {
       throw ArgumentError('Invalid ayah number: $ayah for surah $surah');
     }
-    final effectiveReciter = (reciter.isSurahBased && !reciter.hasSurah(surah))
+    final wantsSurahStream =
+        (fullSurah && reciter.supportsFullSurahUrl) || reciter.isSurahBased;
+    final effectiveReciter = (wantsSurahStream && !reciter.hasSurah(surah))
         ? QuranReciter.defaultReciters.first
         : reciter;
     final sStr = formatNumber(surah);
-    if (effectiveReciter.isSurahBased) {
+    if ((fullSurah && effectiveReciter.supportsFullSurahUrl) ||
+        effectiveReciter.isSurahBased) {
       return '${effectiveReciter.surahBaseUrl}$sStr.mp3';
     }
     final aStr = formatNumber(ayah);

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_ui.dart';
 import '../../data/services/quran_audio_downloader.dart';
 import '../../data/services/quran_audio_service.dart';
+import '../../data/services/quran_reader_preferences.dart';
 
 /// Modern, clean modal bottom sheet for choosing a Quran reciter with search,
 /// audio riwayah details, and storage badges.
@@ -30,6 +33,24 @@ class ReciterSelectionSheet extends StatefulWidget {
         selectedReciter: selectedReciter,
         onSelected: onSelected,
       ),
+    );
+  }
+
+  /// Opens the reciter sheet bound directly to [audioService], saving the
+  /// chosen reciter to preferences and switching active playback smoothly.
+  static Future<void> showAndSwitch({
+    required BuildContext context,
+    required QuranAudioService audioService,
+  }) {
+    return show(
+      context: context,
+      selectedReciter: audioService.activeReciter,
+      onSelected: (reciter) {
+        unawaited(() async {
+          await QuranReaderPreferences.saveReciter(reciter);
+          await audioService.switchReciter(reciter);
+        }());
+      },
     );
   }
 
@@ -300,8 +321,10 @@ class _ReciterSelectionSheetState extends State<ReciterSelectionSheet> {
                                       Text(
                                         reciter.isCompleteMushaf
                                             ? (reciter.isSurahBased
-                                                ? 'المصحف المرتل الكامل'
-                                                : 'تلاوة آية بآية • مرتل')
+                                                ? 'المصحف المرتل الكامل (بالسورة)'
+                                                : reciter.supportsFullSurahUrl
+                                                    ? 'سور كاملة وآية بآية • مرتل'
+                                                    : 'تلاوة آية بآية • مرتل')
                                             : 'تلاوات وسور مختارة (${reciter.surahCount} سورة)',
                                         style: textTheme.caption.copyWith(
                                           color: palette.textMuted,
@@ -360,6 +383,147 @@ class _ReciterSelectionSheetState extends State<ReciterSelectionSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Compact interactive pill button for displaying and changing the active Qari.
+class ReciterQuickSwitchPill extends StatelessWidget {
+  final String reciterName;
+  final Color foregroundColor;
+  final Color mutedColor;
+  final Color borderColor;
+  final Color backgroundColor;
+  final VoidCallback onTap;
+
+  const ReciterQuickSwitchPill({
+    super.key,
+    required this.reciterName,
+    required this.foregroundColor,
+    required this.mutedColor,
+    required this.borderColor,
+    required this.backgroundColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.text;
+    return Semantics(
+      button: true,
+      label: 'تغيير القارئ: $reciterName',
+      child: Tooltip(
+        message: 'تغيير القارئ',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            borderRadius: AppRadius.pillRadius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSize.tap,
+                minWidth: AppSize.tap,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: 1.0,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: backgroundColor,
+                    borderRadius: AppRadius.pillRadius,
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.record_voice_over_rounded,
+                        size: AppIcon.xs,
+                        color: foregroundColor,
+                      ),
+                      const SizedBox(width: AppSpace.xxs),
+                      Flexible(
+                        child: Text(
+                          reciterName,
+                          style: textTheme.caption.copyWith(
+                            color: foregroundColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.xxs),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: AppIcon.xs,
+                        color: mutedColor,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Live-updating Qari selector row for use in the Ayah quick-action sheet.
+class AyahReciterQuickBar extends StatelessWidget {
+  final QuranAudioService audioService;
+
+  const AyahReciterQuickBar({super.key, required this.audioService});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = context.text;
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        audioService.selectedReciterNotifier,
+        audioService.activeSurahNotifier,
+      ]),
+      builder: (context, _) {
+        final reciter = audioService.activeReciter;
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(top: AppSpace.sm),
+          child: Row(
+            children: [
+              Text(
+                'القارئ:',
+                style: textTheme.caption.copyWith(
+                  color: palette.textMuted,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: ReciterQuickSwitchPill(
+                  reciterName: reciter.name,
+                  foregroundColor: palette.primary,
+                  mutedColor: palette.primary,
+                  borderColor: palette.primary.withValues(alpha: 0.35),
+                  backgroundColor: palette.primarySoft,
+                  onTap: () => ReciterSelectionSheet.showAndSwitch(
+                    context: context,
+                    audioService: audioService,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

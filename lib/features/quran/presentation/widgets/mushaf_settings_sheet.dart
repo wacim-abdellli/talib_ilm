@@ -7,7 +7,6 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../../../shared/widgets/icon_badge.dart';
-import '../../data/services/quran_audio_service.dart';
 import '../../data/services/quran_tafsir_service.dart';
 import 'mushaf_settings_widgets.dart';
 // MushafThemeMode & QuranReadingMode enums live in app_palette.dart; re-export for compatibility.
@@ -17,12 +16,10 @@ class MushafSettingsSheet extends StatefulWidget {
   final MushafThemeMode currentTheme;
   final bool isTajweedEnabled;
   final bool keepScreenAwake;
-  final QuranReciter selectedReciter;
   final TafsirScholar selectedTafsir;
   final ValueChanged<MushafThemeMode> onThemeChanged;
   final ValueChanged<bool> onTajweedChanged;
   final ValueChanged<bool> onKeepScreenAwakeChanged;
-  final ValueChanged<QuranReciter> onReciterChanged;
   final ValueChanged<TafsirScholar> onTafsirChanged;
 
   const MushafSettingsSheet({
@@ -30,12 +27,10 @@ class MushafSettingsSheet extends StatefulWidget {
     required this.currentTheme,
     required this.isTajweedEnabled,
     required this.keepScreenAwake,
-    required this.selectedReciter,
     required this.selectedTafsir,
     required this.onThemeChanged,
     required this.onTajweedChanged,
     required this.onKeepScreenAwakeChanged,
-    required this.onReciterChanged,
     required this.onTafsirChanged,
   });
 
@@ -44,12 +39,10 @@ class MushafSettingsSheet extends StatefulWidget {
     required MushafThemeMode currentTheme,
     required bool isTajweedEnabled,
     required bool keepScreenAwake,
-    required QuranReciter selectedReciter,
     required TafsirScholar selectedTafsir,
     required ValueChanged<MushafThemeMode> onThemeChanged,
     required ValueChanged<bool> onTajweedChanged,
     required ValueChanged<bool> onKeepScreenAwakeChanged,
-    required ValueChanged<QuranReciter> onReciterChanged,
     required ValueChanged<TafsirScholar> onTafsirChanged,
   }) {
     return AppSheet.show<void>(
@@ -59,12 +52,10 @@ class MushafSettingsSheet extends StatefulWidget {
         currentTheme: currentTheme,
         isTajweedEnabled: isTajweedEnabled,
         keepScreenAwake: keepScreenAwake,
-        selectedReciter: selectedReciter,
         selectedTafsir: selectedTafsir,
         onThemeChanged: onThemeChanged,
         onTajweedChanged: onTajweedChanged,
         onKeepScreenAwakeChanged: onKeepScreenAwakeChanged,
-        onReciterChanged: onReciterChanged,
         onTafsirChanged: onTafsirChanged,
       ),
     );
@@ -78,7 +69,6 @@ class _MushafSettingsSheetState extends State<MushafSettingsSheet> {
   late MushafThemeMode _theme;
   late bool _tajweed;
   late bool _keepScreenAwake;
-  late QuranReciter _reciter;
   late TafsirScholar _tafsir;
 
   @override
@@ -87,7 +77,6 @@ class _MushafSettingsSheetState extends State<MushafSettingsSheet> {
     _theme = widget.currentTheme;
     _tajweed = widget.isTajweedEnabled;
     _keepScreenAwake = widget.keepScreenAwake;
-    _reciter = widget.selectedReciter;
     _tafsir = widget.selectedTafsir;
   }
 
@@ -144,7 +133,7 @@ class _MushafSettingsSheetState extends State<MushafSettingsSheet> {
                         ),
                       ),
                       Text(
-                        'نمط العرض، ألوان الصفحات، التجويد، والقارئ',
+                        'نمط العرض، ألوان الصفحات، والتجويد',
                         style: textTheme.caption.copyWith(
                           color: palette.textMuted,
                         ),
@@ -339,16 +328,6 @@ class _MushafSettingsSheetState extends State<MushafSettingsSheet> {
                       ),
                     ],
                   ),
-                ),
-
-                const SizedBox(height: AppSpace.md),
-
-                MushafReciterDropdownCard(
-                  selectedReciter: _reciter,
-                  onSelected: (val) {
-                    setState(() => _reciter = val);
-                    widget.onReciterChanged(val);
-                  },
                 ),
 
                 const SizedBox(height: AppSpace.md),

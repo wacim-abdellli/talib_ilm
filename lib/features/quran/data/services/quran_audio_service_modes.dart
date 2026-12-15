@@ -2,7 +2,9 @@ part of 'quran_audio_service.dart';
 
 extension _QuranAudioModesHandlers on QuranAudioService {
   Future<void> _switchReciterImpl(QuranReciter reciter) async {
-    if (_selectedReciter.id == reciter.id) return;
+    if (_selectedReciter.id == reciter.id && activeReciter.id == reciter.id) {
+      return;
+    }
 
     final surah = activeSurahNotifier.value;
     final ayah = activeAyahNotifier.value;
@@ -116,12 +118,13 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     bool hasExplicitEnd = false,
     int initialAyah = 1,
     List<int>? queue,
+    bool downloadedOnly = false,
     bool isRepeatCycle = false,
   }) async {
     if (!QuranAudioService.isValidSurah(surah)) return;
     final r = reciter ?? _selectedReciter;
     if (queue != null && queue.isNotEmpty) {
-      setSurahPlaybackQueue(queue, downloadedOnly: true);
+      setSurahPlaybackQueue(queue, downloadedOnly: downloadedOnly);
     }
     final totalVerses = quran.getVerseCount(surah);
     final startAyah = initialAyah.clamp(1, totalVerses);
@@ -167,7 +170,7 @@ extension _QuranAudioModesHandlers on QuranAudioService {
       _downloadedQueueOnly = false;
     }
 
-    if (r.isSurahBased) {
+    if (r.supportsFullSurahUrl) {
       if (!r.hasSurah(surah)) {
         final fallback = QuranReciter.defaultReciters.first;
         await playFullSurah(
@@ -193,8 +196,12 @@ extension _QuranAudioModesHandlers on QuranAudioService {
         r,
         surahName,
       );
-      final url =
-          '${r.surahBaseUrl}${QuranSurahQueueResolver.formatNumber(surah)}.mp3';
+      final url = QuranSurahQueueResolver.buildAudioUrl(
+        surah,
+        startAyah,
+        reciter: r,
+        fullSurah: true,
+      );
       await _startPlaySource(
         surah,
         startAyah,

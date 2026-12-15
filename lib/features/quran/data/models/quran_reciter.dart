@@ -13,7 +13,10 @@ class QuranReciter {
     this.availableSurahs,
   });
 
-  bool get isSurahBased => surahBaseUrl != null && surahBaseUrl!.isNotEmpty;
+  bool get supportsVerseAudio => subfolder.isNotEmpty;
+  bool get supportsFullSurahUrl =>
+      surahBaseUrl != null && surahBaseUrl!.isNotEmpty;
+  bool get isSurahBased => supportsFullSurahUrl && !supportsVerseAudio;
   bool get isCompleteMushaf => availableSurahs == null;
   bool hasSurah(int surah) =>
       availableSurahs == null || availableSurahs!.contains(surah);
@@ -32,6 +35,7 @@ class QuranReciter {
       id: 'alafasy',
       name: 'مشاري راشد العفاسي',
       subfolder: 'Alafasy_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',
     ),
     QuranReciter(
       id: 'ahmad_talib',
@@ -106,121 +110,145 @@ class QuranReciter {
       id: 'qatami',
       name: 'ناصر القطامي',
       subfolder: 'Nasser_Alqatami_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/nasser-qatami/r1/',
     ),
     QuranReciter(
       id: 'dossari',
       name: 'ياسر الدوسري',
       subfolder: 'Yasser_Ad-Dussary_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/',
     ),
     QuranReciter(
       id: 'muaiqly',
       name: 'ماهر المعيقلي',
       subfolder: 'MaherAlMuaiqly128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',
     ),
     QuranReciter(
       id: 'sudais',
       name: 'عبد الرحمن السديس',
       subfolder: 'Abdurrahmaan_As-Sudais_192kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/',
     ),
     QuranReciter(
       id: 'shuraym',
       name: 'سعود الشريم',
       subfolder: 'Saood_ash-Shuraym_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/saud-shuraim/r1/',
     ),
     QuranReciter(
       id: 'ajamy',
       name: 'أحمد بن علي العجمي',
       subfolder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',
     ),
     QuranReciter(
       id: 'abbad',
       name: 'فارس عباد',
       subfolder: 'Fares_Abbad_64kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/fares-abbad/r1/',
     ),
     QuranReciter(
       id: 'ali_jaber',
       name: 'علي جابر',
       subfolder: 'Ali_Jaber_64kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/ali-jaber/r1/',
     ),
     QuranReciter(
       id: 'juhaynee',
       name: 'عبد الله عواد الجهني',
       subfolder: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdullah-juhani/r1/',
     ),
     QuranReciter(
       id: 'ayyoub',
       name: 'محمد أيوب',
       subfolder: 'Muhammad_Ayyoub_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/',
     ),
     QuranReciter(
       id: 'ghamadi',
       name: 'سعد الغامدي',
       subfolder: 'Ghamadi_40kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/',
     ),
     QuranReciter(
       id: 'shatri',
       name: 'أبو بكر الشاطري',
       subfolder: 'Abu_Bakr_Ash-Shaatree_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/',
     ),
     QuranReciter(
       id: 'hudhaify',
       name: 'علي بن عبد الرحمن الحذيفي',
       subfolder: 'Hudhaify_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/',
     ),
     QuranReciter(
       id: 'budair',
       name: 'صلاح البدير',
       subfolder: 'Salah_Al_Budair_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/salah-budair/r1/',
     ),
     QuranReciter(
       id: 'qasim',
       name: 'عبد المحسن القاسم',
       subfolder: 'Muhsin_Al_Qasim_192kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdulmohsen-qasim/r1/',
     ),
     QuranReciter(
       id: 'rifai',
       name: 'هاني الرفاعي',
       subfolder: 'Hani_Rifai_192kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/hani-rifai/r1/',
     ),
     QuranReciter(
       id: 'jibreel',
       name: 'محمد جبريل',
       subfolder: 'Muhammad_Jibreel_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/',
     ),
     QuranReciter(
       id: 'basfar',
       name: 'عبد الله بصفر',
       subfolder: 'Abdullah_Basfar_192kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdullah-basfar/r1/',
     ),
     QuranReciter(
       id: 'matroud',
       name: 'عبد الله مطرود',
       subfolder: 'Abdullah_Matroud_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdullah-matrood/r1/',
     ),
     QuranReciter(
       id: 'tunaiji',
       name: 'خليفة الطنيجي',
       subfolder: 'khalefa_al_tunaiji_64kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/khalifa-tunaiji/r1/',
     ),
     QuranReciter(
       id: 'minshawi',
       name: 'محمد صديق المنشاوي',
       subfolder: 'Minshawy_Murattal_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/',
     ),
     QuranReciter(
       id: 'minshawi_mujawwad',
       name: 'محمد صديق المنشاوي (المجود)',
       subfolder: 'Minshawy_Mujawwad_192kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/',
     ),
     QuranReciter(
       id: 'husary',
       name: 'محمود خليل الحصري',
       subfolder: 'Husary_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/',
     ),
     QuranReciter(
       id: 'husary_mujawwad',
       name: 'محمود خليل الحصري (المجود)',
       subfolder: 'Husary_128kbps_Mujawwad',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r2/',
     ),
     QuranReciter(
       id: 'husary_muallim',
@@ -231,26 +259,31 @@ class QuranReciter {
       id: 'abdulbasit',
       name: 'عبد الباسط عبد الصمد',
       subfolder: 'AbdulSamad_64kbps_QuranExplorer.Com',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/',
     ),
     QuranReciter(
       id: 'abdulbasit_mujawwad',
       name: 'عبد الباسط عبد الصمد (المجود)',
       subfolder: 'Abdul_Basit_Mujawwad_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/',
     ),
     QuranReciter(
       id: 'tablaway',
       name: 'محمد محمود الطبلاوي',
       subfolder: 'Mohammad_al_Tablaway_128kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/',
     ),
     QuranReciter(
       id: 'banna',
       name: 'محمود علي البنا',
       subfolder: 'mahmoud_ali_al_banna_32kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/',
     ),
     QuranReciter(
       id: 'mustafa_ismail',
       name: 'مصطفى إسماعيل',
       subfolder: 'Mustafa_Ismail_48kbps',
+      surahBaseUrl: 'https://cdn.mp3quran.net/audio/mustafa-ismail/r1/',
     ),
   ];
 }

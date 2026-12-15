@@ -220,11 +220,17 @@ class QuranAudioService {
     } catch (_) {}
   }
 
-  String getAudioUrl(int surah, int ayah, {QuranReciter? reciter}) =>
+  String getAudioUrl(
+    int surah,
+    int ayah, {
+    QuranReciter? reciter,
+    bool fullSurah = false,
+  }) =>
       QuranSurahQueueResolver.buildAudioUrl(
         surah,
         ayah,
         reciter: reciter ?? _selectedReciter,
+        fullSurah: fullSurah,
       );
 
   /// Play a single verse
@@ -244,7 +250,8 @@ class QuranAudioService {
       );
 
   /// Plays full surah recorded audio as a single continuous track if downloaded
-  /// or if reciter is surah-based; otherwise delegates to continuous verse playback.
+  /// or if reciter provides a full-surah stream URL; otherwise delegates to
+  /// continuous verse playback.
   Future<void> playFullSurah({
     required int surah,
     QuranReciter? reciter,
@@ -252,6 +259,7 @@ class QuranAudioService {
     bool hasExplicitEnd = false,
     int initialAyah = 1,
     List<int>? queue,
+    bool downloadedOnly = false,
     bool isRepeatCycle = false,
   }) =>
       _playFullSurahImpl(
@@ -261,6 +269,7 @@ class QuranAudioService {
         hasExplicitEnd: hasExplicitEnd,
         initialAyah: initialAyah,
         queue: queue,
+        downloadedOnly: downloadedOnly,
         isRepeatCycle: isRepeatCycle,
       );
 
@@ -387,6 +396,8 @@ class QuranAudioService {
     _completionArmed = false;
     _playWhenReady = false;
     _playbackReciter = null;
+    _surahPlaybackQueue = null;
+    _downloadedQueueOnly = false;
     _ayahRepeatCount = 0;
     _surahRepeatIteration = 0;
     _isTransitioning = false;

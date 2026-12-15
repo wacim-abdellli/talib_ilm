@@ -9,7 +9,6 @@ import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/models/quran_reader_index.dart';
 import '../../data/services/quran_audio_service.dart';
-import '../../data/services/quran_reader_preferences.dart';
 import '../../data/services/quran_tafsir_service.dart';
 import 'ayah_details_sheet.dart';
 import 'mushaf_reader_bottom_bar.dart';
@@ -220,43 +219,55 @@ class MushafViewerOverlayStack extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(child: child),
-        AnimatedPositioned(
-          duration: AppMotion.slow,
-          curve: AppMotion.easeOut,
-          top: showOverlays ? 0 : -100,
-          left: 0,
-          right: 0,
-          child: ValueListenableBuilder<QuranPosition>(
-            valueListenable: positionNotifier,
-            builder: (context, pos, _) {
-              return MushafReaderTopBar(
-                currentSurah: pos.surah,
-                currentPage: pos.page,
-                currentAyah: pos.ayah,
-                themeMode: themeMode,
-                onJumpToPage: onJumpToPage,
-                onOpenSettings: onOpenSettings,
-                onToggleTheme: onToggleTheme,
-              );
-            },
+        PositionedDirectional(
+          top: 0,
+          start: 0,
+          end: 0,
+          child: IgnorePointer(
+            ignoring: !showOverlays,
+            child: AnimatedSlide(
+              duration: AppMotion.slow,
+              curve: AppMotion.easeOut,
+              offset: showOverlays ? Offset.zero : const Offset(0, -1.15),
+              child: ValueListenableBuilder<QuranPosition>(
+                valueListenable: positionNotifier,
+                builder: (context, pos, _) {
+                  return MushafReaderTopBar(
+                    currentSurah: pos.surah,
+                    currentPage: pos.page,
+                    currentAyah: pos.ayah,
+                    themeMode: themeMode,
+                    onJumpToPage: onJumpToPage,
+                    onOpenSettings: onOpenSettings,
+                    onToggleTheme: onToggleTheme,
+                  );
+                },
+              ),
+            ),
           ),
         ),
-        AnimatedPositioned(
-          duration: AppMotion.slow,
-          curve: AppMotion.easeOut,
-          bottom: showOverlays ? 0 : -120,
-          left: 0,
-          right: 0,
-          child: ValueListenableBuilder<QuranPosition>(
-            valueListenable: positionNotifier,
-            builder: (context, pos, _) {
-              return MushafReaderBottomBar(
-                currentPage: pos.page,
-                themeMode: themeMode,
-                onPageChanged: onJumpToPage,
-                audioService: audioService,
-              );
-            },
+        PositionedDirectional(
+          bottom: 0,
+          start: 0,
+          end: 0,
+          child: IgnorePointer(
+            ignoring: !showOverlays,
+            child: AnimatedSlide(
+              duration: AppMotion.slow,
+              curve: AppMotion.easeOut,
+              offset: showOverlays ? Offset.zero : const Offset(0, 1.15),
+              child: ValueListenableBuilder<QuranPosition>(
+                valueListenable: positionNotifier,
+                builder: (context, pos, _) {
+                  return MushafReaderBottomBar(
+                    currentPage: pos.page,
+                    themeMode: themeMode,
+                    onPageChanged: onJumpToPage,
+                    audioService: audioService,
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ],
@@ -279,7 +290,8 @@ class MushafPageScrollView extends StatelessWidget {
   final Set<String> bookmarkedAyahs;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleOverlays;
-  final void Function(int surah, int ayah, int wordIndex, String word) onWordTap;
+  final void Function(int surah, int ayah, int wordIndex, String word)
+  onWordTap;
   final void Function(int surah, int ayah) onAyahLongPress;
 
   const MushafPageScrollView({
@@ -310,7 +322,9 @@ class MushafPageScrollView extends StatelessWidget {
         final isAudioActive = activeAyah != null;
         final effectiveSurah = isAudioActive ? activeSurah : selectedSurah;
         final effectiveAyah = isAudioActive ? activeAyah : selectedAyah;
-        final effectiveActiveOpacity = isAudioActive ? 1.0 : targetedAyahOpacity;
+        final effectiveActiveOpacity = isAudioActive
+            ? 1.0
+            : targetedAyahOpacity;
 
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -367,22 +381,10 @@ Future<void> openMushafViewerSettingsSheet({
     currentTheme: currentTheme,
     isTajweedEnabled: isTajweedEnabled,
     keepScreenAwake: keepScreenAwake,
-    selectedReciter: audioService.selectedReciter,
     selectedTafsir: selectedTafsir,
     onThemeChanged: onThemeChanged,
     onTajweedChanged: onTajweedChanged,
     onKeepScreenAwakeChanged: onKeepScreenAwakeChanged,
-    onReciterChanged: (r) {
-      unawaited(() async {
-        await QuranReaderPreferences.saveReciter(r);
-        if (!audioService.isFullSurahModeNotifier.value &&
-            !audioService.isDownloadedQueueOnly) {
-          await audioService.switchReciter(r);
-        } else {
-          audioService.setSelectedReciter(r);
-        }
-      }());
-    },
     onTafsirChanged: onTafsirChanged,
   );
 }

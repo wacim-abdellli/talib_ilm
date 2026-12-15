@@ -8,6 +8,7 @@ import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/services/quran_audio_service.dart';
 import 'hifdh_repeat_options_sheet.dart';
+import 'reciter_selection_sheet.dart';
 import 'tajweed_guide_sheet.dart';
 
 class MushafReaderBottomBar extends StatelessWidget {
@@ -295,39 +296,51 @@ class MushafReaderBottomBar extends StatelessWidget {
       ),
     );
     final details = Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            final targetPage = quran.getPageNumber(surah, ayah);
-            onPageChanged(targetPage);
-          },
-          borderRadius: AppRadius.smRadius,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isFullSurah
-                    ? 'سورة ${getVocalizedSurahName(surah, fallback: playingSurahName)} كاملة'
-                    : '${getVocalizedSurahName(surah, fallback: playingSurahName)} • الآية $ayah',
-                style: textTheme.bodySmall.copyWith(
-                  color: textColor,
-                  fontWeight: FontWeight.bold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                final targetPage = quran.getPageNumber(surah, ayah);
+                onPageChanged(targetPage);
+              },
+              borderRadius: AppRadius.smRadius,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  vertical: AppSpace.xxs,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                child: Text(
+                  isFullSurah
+                      ? 'سورة ${getVocalizedSurahName(surah, fallback: playingSurahName)} كاملة'
+                      : '${getVocalizedSurahName(surah, fallback: playingSurahName)} • الآية $ayah',
+                  style: textTheme.bodySmall.copyWith(
+                    color: textColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              Text(
-                audioService.activeReciter.name,
-                style: textTheme.caption.copyWith(color: textMutedColor),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+            ),
           ),
-        ),
+          Builder(
+            builder: (pillContext) => ReciterQuickSwitchPill(
+              reciterName: audioService.activeReciter.name,
+              foregroundColor: textColor,
+              mutedColor: textMutedColor,
+              borderColor: MushafColors.overlayBorderFor(themeMode, palette),
+              backgroundColor: textColor.withValues(alpha: 0.08),
+              onTap: () => ReciterSelectionSheet.showAndSwitch(
+                context: pillContext,
+                audioService: audioService,
+              ),
+            ),
+          ),
+        ],
       ),
     );
 
