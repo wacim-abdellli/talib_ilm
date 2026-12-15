@@ -12,6 +12,7 @@ import '../../data/services/quiz_progress_service.dart';
 import '../widgets/custom_quiz_builder_sheet.dart';
 import '../widgets/quiz_fan_card.dart';
 import '../widgets/quiz_hero_stats_banner.dart';
+import '../widgets/quiz_hub_actions_bar.dart';
 import 'fan_quiz_levels_page.dart';
 import 'quiz_session_page.dart';
 
@@ -182,7 +183,7 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
             cacheExtent: 600,
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppSpace.lg,
-              vertical: AppSpace.sm,
+              vertical: AppSpace.xs,
             ),
             children: [
               QuizHeroStatsBanner(stats: _userStats),
@@ -199,61 +200,22 @@ class _IslamicQuizHubPageState extends State<IslamicQuizHubPage> {
               ],
 
               _buildDailyChallengeCard(palette: palette),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.xxs),
 
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'فنون العلم الشرعي المنهجية',
-                          style: textTheme.titleSmall.copyWith(color: palette.text),
-                        ),
-                        Text(
-                          '${allFounoun.length} فنون · ${IslamicQuizCatalog.totalLevelsCount} مستويات',
-                          style: textTheme.caption.copyWith(
-                            color: palette.textSubtle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.sm),
-                  Flexible(
-                    child: Wrap(
-                      spacing: AppSpace.xs,
-                      runSpacing: AppSpace.xs,
-                      alignment: WrapAlignment.end,
-                      children: [
-                        QuizCompactActionPill(
-                          label: 'اختبار حر مخصص',
-                          icon: Icons.tune_rounded,
-                          bgColor: palette.primarySoft,
-                          fgColor: palette.onPrimarySoft,
-                          borderColor: palette.primary.withValues(alpha: 0.3),
-                          onTap: _openCustomBuilder,
-                        ),
-                        if (mistakes.isNotEmpty)
-                          QuizCompactActionPill(
-                            label: 'مراجعة أخطائي (${mistakes.length})',
-                            icon: Icons.history_edu_rounded,
-                            bgColor: palette.goldSoft,
-                            fgColor: palette.gold,
-                            borderColor: palette.gold.withValues(alpha: 0.35),
-                            onTap: () => _openMistakesReview(mistakes),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              QuizHubActionsBar(
+                onOpenCustomBuilder: _openCustomBuilder,
+                mistakesCount: mistakes.length,
+                onOpenMistakesReview: () => _openMistakesReview(mistakes),
               ),
-              const SizedBox(height: AppSpace.xs),
+              const SizedBox(height: AppSpace.xxs),
+
+              QuizCurriculumHeader(
+                fanCount: allFounoun.length,
+                totalLevelsCount: IslamicQuizCatalog.totalLevelsCount,
+              ),
 
               _buildGroupFilter(palette: palette),
-              const SizedBox(height: AppSpace.sm),
+              const SizedBox(height: AppSpace.xxs),
 
               for (final fan in filteredFounoun)
                 Padding(

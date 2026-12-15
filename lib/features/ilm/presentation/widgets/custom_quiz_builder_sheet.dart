@@ -373,7 +373,7 @@ class _CustomQuizBuilderSheetState extends State<CustomQuizBuilderSheet> {
   }
 }
 
-/// Compact scale-safe action pill used in the quiz hub section header.
+/// Compact scale-safe action pill used in the quiz hub actions bar.
 class QuizCompactActionPill extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -381,6 +381,7 @@ class QuizCompactActionPill extends StatelessWidget {
   final Color fgColor;
   final Color borderColor;
   final VoidCallback onTap;
+  final bool expand;
 
   const QuizCompactActionPill({
     super.key,
@@ -390,6 +391,7 @@ class QuizCompactActionPill extends StatelessWidget {
     required this.fgColor,
     required this.borderColor,
     required this.onTap,
+    this.expand = false,
   });
 
   @override
@@ -407,8 +409,9 @@ class QuizCompactActionPill extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSize.tap),
             child: Center(
-              widthFactor: 1.0,
+              widthFactor: expand ? null : 1.0,
               child: Container(
+                width: expand ? double.infinity : null,
                 constraints: const BoxConstraints(
                   minHeight: AppSize.headerPill,
                 ),
@@ -422,7 +425,8 @@ class QuizCompactActionPill extends StatelessWidget {
                   border: Border.all(color: borderColor),
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(icon, size: AppIcon.sm, color: fgColor),
                     const SizedBox(width: AppSpace.xs),
@@ -430,6 +434,7 @@ class QuizCompactActionPill extends StatelessWidget {
                       child: Text(
                         label,
                         style: textTheme.captionBold.copyWith(color: fgColor),
+                        textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

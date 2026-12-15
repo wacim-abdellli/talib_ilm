@@ -1,3 +1,19 @@
+## Stage R110 — Quiz Hub Quick Actions & Curriculum Header Flex Fix (15 December 2026)
+
+- **Branch / Tag**: `ui/r110-quiz-hub-actions-flex` · `ui-r110-done`
+- **Summary**:
+  - Replaced the cramped `Row` (`Expanded` + `Flexible(Wrap)`) header/actions layout in [islamic_quiz_hub_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/islamic_quiz_hub_page.dart) (`559` lines) that forced `اختبار حر مخصص` and `مراجعة أخطائي (N)` to stack vertically in a half-width column while squeezing `'فنون العلم الشرعي المنهجية'` across multiple lines.
+  - Added optional `expand` full-width sizing to `QuizCompactActionPill` in [custom_quiz_builder_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/custom_quiz_builder_sheet.dart) (`451` lines) and created [quiz_hub_actions_bar.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_hub_actions_bar.dart) (`187` lines) containing `QuizHubActionsBar` (equal-width 50/50 side-by-side `Row` when both labels fit on one line, full-width `Column` fallback on narrow/large-scale viewports, or full-width single pill when no mistakes are queued) and `QuizCurriculumHeader`.
+  - Tightened vertical rhythm around the `48dp`-padded action/filter pill bars so `QuizFanCard` stays above the fold even with a paused active session banner.
+  - Strengthened side-by-side geometry and scale assertions across `[360x800, 390x844] × [Light, Dark] × [1.0, 1.5, 2.0]` in [r90_quiz_audit_and_flex_ux_test.dart](file:///d:/Projects/talib_ilm-main/test/r90_quiz_audit_and_flex_ux_test.dart), added the 2-button Dark `1.0x` golden baseline (`ikhtibarat_hub_actions_dark_1_0.png`) in [ikhtibarat_golden_test.dart](file:///d:/Projects/talib_ilm-main/test/golden/ikhtibarat_golden_test.dart), and updated/visually inspected `ikhtibarat_hub_light_1_0.png` and `ikhtibarat_hub_dark_1_5.png`.
+- **Verification**:
+  - `flutter analyze --no-pub` → `No issues found! (ran in 6.3s)`.
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - Targeted `11` Ikhtibarat, Ilm & Golden suites (`r90_quiz_audit_and_flex_ux_test.dart`, `r89_home_ikhtibarat_ilm_ux_test.dart`, `r105_pillar2_and_ikhtibarat_ux_test.dart`, `r106_pillar3_and_full_bank_rigor_test.dart`, `r103_tiered_quiz_engine_test.dart`, `r104_pillar1_quiz_rigor_test.dart`, `islamic_quiz_test.dart`, `quiz_manhaj_and_session_resume_test.dart`, `quiz_catalog_and_progress_invariants_test.dart`, `ilm_realtime_resume_and_quiz_test.dart`, `ikhtibarat_golden_test.dart`) → `All tests passed! (+61)`.
+  - `flutter build apk --debug --no-pub` → `√ Built build\app\outputs\flutter-apk\app-debug.apk`.
+- **Open issues**:
+  - Unrelated non-Ikhtibarat test suites and signed release APKs (`v1.3.20`) were not run/rebuilt in this targeted UI fix stage.
+
 ## Stage R108 — Khatma Stop-Page Position Sync & Exact Resume (15 December 2026)
 
 - **Branch / Tag**: `ui/r108-khatma-stop-page-sync` · `ui-r108-done`

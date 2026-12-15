@@ -38,6 +38,31 @@ void main() {
       );
     });
 
+    testWidgets('IslamicQuizHubPage with Mistakes — Dark 1.0', (tester) async {
+      await tester.runAsync(() async {
+        await QuizDumpService.instance.loadDump();
+        final prefs = await SharedPreferences.getInstance();
+        final progress = QuizProgressService(prefs);
+        final sampleIds = [
+          IslamicQuizCatalog.getFan('aqidah')!.levels.first.questions.first.id,
+          IslamicQuizCatalog.getFan('fiqh')!.levels.first.questions.first.id,
+          IslamicQuizCatalog.getFan('hadith')!.levels.first.questions.first.id,
+        ];
+        for (final id in sampleIds) {
+          await progress.recordQuestionOutcome(id, isCorrect: false);
+        }
+      });
+
+      await testGoldenWidget(
+        tester: tester,
+        widget: const IslamicQuizHubPage(),
+        fileName: 'goldens/ikhtibarat_hub_actions_dark_1_0',
+        isDark: true,
+        textScale: 1.0,
+        fullScreen: true,
+      );
+    });
+
     testWidgets('QuizSessionPage — Light 1.0', (tester) async {
       await tester.runAsync(() async {
         await QuizDumpService.instance.loadDump();

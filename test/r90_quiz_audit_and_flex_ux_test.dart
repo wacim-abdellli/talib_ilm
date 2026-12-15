@@ -15,6 +15,8 @@ import 'package:talib_ilm/features/ilm/presentation/widgets/quiz_option_tile.dar
 import 'package:talib_ilm/features/ilm/presentation/widgets/quiz_question_navigator_sheet.dart';
 import 'package:talib_ilm/shared/widgets/app_button.dart';
 
+import 'golden/golden_test_helper.dart';
+
 Widget _wrapTestApp(
   Widget child, {
   bool isDark = false,
@@ -394,6 +396,7 @@ void main() {
       'IslamicQuizHubPage renders flexible actions & CustomQuizBuilderSheet across Light/Dark & scales',
       (tester) async {
         addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.runAsync(ensureBundledFontsLoaded);
         await tester.runAsync(() async {
           QuizDumpService.instance.clear();
           await QuizDumpService.instance.loadDump();
@@ -414,7 +417,59 @@ void main() {
         expect(find.text('اختبار حر مخصص'), findsOneWidget);
         expect(find.text('مراجعة أخطائي (1)'), findsOneWidget);
 
-        // Open CustomQuizBuilderSheet
+        // Both quick action pills must sit side-by-side with equal flex width at 1.0x
+        final pillFinder = find.byType(QuizCompactActionPill);
+        expect(pillFinder, findsNWidgets(2));
+        final customRect = tester.getRect(pillFinder.at(0));
+        final mistakesRect = tester.getRect(pillFinder.at(1));
+        expect(
+          (customRect.top - mistakesRect.top).abs(),
+          lessThanOrEqualTo(1.0),
+          reason: 'Free test & mistakes buttons must share the same horizontal row',
+        );
+        expect(
+          (customRect.width - mistakesRect.width).abs(),
+          lessThanOrEqualTo(1.0),
+          reason: 'Side-by-side quick action buttons must share equal width',
+        );
+        expect(customRect.height, greaterThanOrEqualTo(48.0));
+        expect(mistakesRect.height, greaterThanOrEqualTo(48.0));
+
+        // Also verify side-by-side equal flex on 360dp compact width and zero overflow across scales [1.0, 1.5, 2.0]
+        for (final size in [const Size(360, 800), const Size(390, 844)]) {
+          for (final isDark in [false, true]) {
+            for (final scale in [1.0, 1.5, 2.0]) {
+              await tester.binding.setSurfaceSize(size);
+              await tester.pumpWidget(
+                _wrapTestApp(
+                  const IslamicQuizHubPage(showAppBar: false),
+                  isDark: isDark,
+                  textScale: scale,
+                  size: size,
+                ),
+              );
+              await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+              await tester.pumpAndSettle();
+              expect(
+                tester.takeException(),
+                isNull,
+                reason: 'Hub quick actions failed at size=$size isDark=$isDark scale=$scale',
+              );
+              if (scale == 1.0) {
+                final r0 = tester.getRect(find.byType(QuizCompactActionPill).at(0));
+                final r1 = tester.getRect(find.byType(QuizCompactActionPill).at(1));
+                expect((r0.top - r1.top).abs(), lessThanOrEqualTo(1.0));
+                expect((r0.width - r1.width).abs(), lessThanOrEqualTo(1.0));
+              }
+            }
+          }
+        }
+
+        // Restore 390x844 with AppBar and open CustomQuizBuilderSheet
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        await tester.pumpWidget(_wrapTestApp(const IslamicQuizHubPage(showAppBar: true)));
+        await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('اختبار حر مخصص'));
         await tester.pumpAndSettle();
         expect(find.byType(CustomQuizBuilderSheet), findsOneWidget);
