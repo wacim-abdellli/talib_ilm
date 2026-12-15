@@ -28,10 +28,12 @@ import 'package:talib_ilm/features/ilm/presentation/widgets/book_audio_mini_play
 import 'package:talib_ilm/features/more/presentation/credits_and_licenses_page.dart';
 import 'package:talib_ilm/features/more/presentation/more_page.dart';
 import 'package:talib_ilm/features/more/presentation/widgets/app_display_mode_sheet.dart';
+import 'package:talib_ilm/features/more/presentation/widgets/more_page_header.dart';
 import 'package:talib_ilm/features/salaf_gems/data/repositories/salaf_gems_repository.dart';
 import 'package:talib_ilm/features/salaf_gems/presentation/widgets/home_salaf_gem_card.dart';
 import 'package:talib_ilm/shared/navigation/app_shell.dart';
 import 'package:talib_ilm/shared/widgets/app_drawer.dart';
+import 'package:talib_ilm/shared/widgets/app_page_header.dart';
 import 'package:talib_ilm/shared/widgets/nav_bar.dart';
 
 Map<String, Object> _seededPrefs({bool compactMode = false}) => {
@@ -147,61 +149,67 @@ void main() {
     });
   });
 
-  group('R112 — MorePage Discreet 5-Tap Trigger & AppDisplayModeSheet', () {
-    testWidgets('5 taps on version footer open AppDisplayModeSheet and toggle MorePage sections', (tester) async {
+  group('R112 — MorePage Asymmetric UX + Privacy Trigger & AppDisplayModeSheet', () {
+    testWidgets('visible card enables privacy mode easily, hides itself, and restores via header emblem or version long-press', (tester) async {
       await tester.pumpWidget(_wrapTestApp(const MorePage()));
       await tester.pumpAndSettle();
 
-      Future<void> tapVersion(int times) async {
-        final versionFinder = find.text('طالب علم • الإصدار 2.0.0');
-        await tester.scrollUntilVisible(versionFinder, 250);
-        await tester.pumpAndSettle();
-        for (var i = 0; i < times; i++) {
-          await tester.tap(versionFinder);
-          await tester.pump(const Duration(milliseconds: 80));
-        }
-        await tester.pumpAndSettle();
-      }
+      // User can reach the compact mode option directly under تفضيلات التطبيق, with no diagnostics noise.
+      expect(find.text('التشخيص والدعم الفني'), findsNothing);
+      final visibleCard = find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)');
+      await tester.scrollUntilVisible(visibleCard, 250);
+      await tester.pumpAndSettle();
+      await tester.tap(visibleCard);
+      await tester.pumpAndSettle();
 
-      // 4 taps must NOT reveal the secret sheet.
-      await tapVersion(4);
-      expect(find.byType(AppDisplayModeSheet), findsNothing);
-
-      // Next quick tap completes 5 taps within 2s and opens the sheet.
-      await tapVersion(1);
       expect(find.byType(AppDisplayModeSheet), findsOneWidget);
       expect(find.text('تخصيص واجهة التطبيق'), findsOneWidget);
-      expect(find.text('الوضع المبسط'), findsOneWidget);
+      expect(find.text('طريقة الاستعادة بخصوصية تامة'), findsOneWidget);
 
-      // Enable compact mode inside sheet.
+      // Enable compact mode inside sheet -> visible entry card vanishes for total privacy.
       await tester.tap(find.descendant(of: find.byType(AppDisplayModeSheet), matching: find.byType(Switch)));
       await tester.pumpAndSettle();
 
       expect(ilmVisibilityService.isIlmHidden, isTrue);
       expect(find.byType(AppDisplayModeSheet), findsNothing);
+      expect(find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'), findsNothing);
+      expect(find.text('بيانات الإسناد ومصادر المحتوى'), findsOneWidget);
       expect(find.text('ذكر الله وطمأنينة القلب 🌿'), findsOneWidget);
 
-      // Scroll back up to confirm offline bag & Salaf gems are hidden cleanly.
       await tester.scrollUntilVisible(find.text('المفضلة والمحفوظات'), -250);
       await tester.pumpAndSettle();
       expect(find.text('موسوعة درر السلف والآثار'), findsNothing);
       expect(find.text('حقيبة المحتوى بدون إنترنت'), findsNothing);
       expect(find.text('إشارات القرآن الكريم، الأذكار، والأحاديث المحفوظة'), findsOneWidget);
 
-      // Re-open via 5 taps and restore full layout.
-      await tapVersion(5);
+      // Restore effortlessly by long-pressing the header emblem badge without scrolling.
+      final headerBadge = find.descendant(
+        of: find.byType(MorePageHeader),
+        matching: find.byType(AppHeaderBadge),
+      );
+      await tester.longPress(headerBadge);
+      await tester.pumpAndSettle();
       expect(find.byType(AppDisplayModeSheet), findsOneWidget);
+
       await tester.tap(find.descendant(of: find.byType(AppDisplayModeSheet), matching: find.byType(Switch)));
       await tester.pumpAndSettle();
 
       expect(ilmVisibilityService.isIlmHidden, isFalse);
       expect(find.text('طالب علم • سائر في الطلب 🌿'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('حقيبة المحتوى بدون إنترنت'), -250);
+      await tester.scrollUntilVisible(find.text('حقيبة المحتوى بدون إنترنت'), 250);
       await tester.pumpAndSettle();
       expect(find.text('حقيبة المحتوى بدون إنترنت'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('موسوعة درر السلف والآثار'), -250);
       await tester.pumpAndSettle();
       expect(find.text('موسوعة درر السلف والآثار'), findsOneWidget);
+
+      // Long-pressing version footer also opens AppDisplayModeSheet cleanly as an alternate gesture.
+      final versionFinder = find.text('طالب علم • الإصدار 2.0.0');
+      await tester.scrollUntilVisible(versionFinder, 250);
+      await tester.pumpAndSettle();
+      await tester.longPress(versionFinder);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDisplayModeSheet), findsOneWidget);
     });
 
     for (final scale in [1.0, 1.5, 2.0]) {

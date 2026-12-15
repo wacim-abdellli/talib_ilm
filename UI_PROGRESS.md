@@ -1,3 +1,18 @@
+## Stage R113 — More Page UX & Privacy Refinement + Simplified Sources Page (15 December 2026)
+
+- **Branch / Tag**: `ui/r113-more-ux-sources-and-privacy-placement` (`ui-r113-done`), fast-forward merged to `main`.
+- **More Page Cleanup & Sources Simplification**:
+  - Removed both underlined links beneath the footer Hadith in `lib/features/more/presentation/more_page.dart`, removed the technical `'التشخيص والدعم الفني'` entry point from `MorePage`, and promoted `'بيانات الإسناد ومصادر المحتوى'` to a clean card inside `تفضيلات التطبيق`.
+  - Simplified `lib/features/more/presentation/credits_and_licenses_page.dart` (`'مصادر المحتوى والخصوصية'`) by removing Section 3 (`'التراخيص البرمجية'`, `'الحزم مفتوحة المصدر (Third-party)'`, and `'عرض قائمة التراخيص القانونية الكاملة'`) while keeping scholarly content attributions and the clear privacy policy intact.
+- **Asymmetric UX + Privacy Compact Mode Placement**:
+  - Added a visible `'الوضع المبسط (إخفاء الكتب مؤقتاً)'` card inside `تفضيلات التطبيق` whenever books are visible so every user can discover and activate compact mode in one tap (`lib/features/more/presentation/more_page.dart`), and added a highlighted `'طريقة الاستعادة بخصوصية تامة'` guide inside `lib/features/more/presentation/widgets/app_display_mode_sheet.dart`.
+  - When active (`ilmVisibilityService.isIlmHidden == true`), the visible card hides itself for total privacy; added `onLongPress` support to `AppHeaderBadge` (`lib/shared/widgets/app_page_header.dart`) and `MorePageHeader` (`lib/features/more/presentation/widgets/more_page_header.dart`) so long-pressing the top emblem badge or `'طالب علم • الإصدار 2.0.0'` in the footer (plus 5-tap fallback) restores the sheet immediately.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`12` suites including `test/r112_ilm_visibility_mode_test.dart`, `test/more_page_test.dart`, `test/credits_and_licenses_page_test.dart`, and `test/privacy_and_play_disclosures_test.dart`): `73` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R112 — Discreet Compact Worship Mode / Ilm Visibility Toggle (15 December 2026)
 
 - **Branch / Tag**: `ui/r112-discreet-ilm-visibility-mode` (`ui-r112-done`), fast-forward merged to `main`.

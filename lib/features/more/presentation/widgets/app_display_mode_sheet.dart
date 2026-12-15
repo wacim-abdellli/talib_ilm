@@ -115,15 +115,43 @@ class AppDisplayModeSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpace.md),
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.xs,
+                AppCard(
+                  color: palette.goldSoft.withValues(alpha: 0.45),
+                  border: Border.all(
+                    color: palette.gold.withValues(alpha: 0.3),
                   ),
-                  child: Text(
-                    'لفتح هذه القائمة لاحقاً، اضغط 5 مرات متتالية على رقم الإصدار أسفل صفحة المزيد.',
-                    style: textTheme.caption.copyWith(
-                      color: palette.textSubtle,
-                    ),
+                  padding: const EdgeInsetsDirectional.all(AppSpace.md),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.privacy_tip_outlined,
+                        size: AppIcon.sm,
+                        color: palette.gold,
+                      ),
+                      const SizedBox(width: AppSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'طريقة الاستعادة بخصوصية تامة',
+                              style: textTheme.captionBold.copyWith(
+                                color: palette.text,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.xxs),
+                            Text(
+                              'عند التفعيل يختفي هذا الخيار أيضاً من صفحة المزيد للخصوصية. لاستعادة قسم العلم والكتب لاحقاً: افتح «المزيد» ثم اضغط مطولاً على شارة التطبيق أعلى الصفحة أو على «طالب علم • الإصدار 2.0.0» في الأسفل.',
+                              style: textTheme.caption.copyWith(
+                                color: palette.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpace.sm),

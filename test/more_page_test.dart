@@ -36,6 +36,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('تفضيلات التطبيق'), findsOneWidget);
       expect(find.text('المظهر والسمة'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'),
+        250,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('الوضع المبسط (إخفاء الكتب مؤقتاً)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('بيانات الإسناد ومصادر المحتوى'),
+        250,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('بيانات الإسناد ومصادر المحتوى'), findsOneWidget);
 
       // Verify purged items are NOT present in the settings list
       expect(find.text('اللغة'), findsNothing);
@@ -43,6 +55,7 @@ void main() {
       expect(find.textContaining('json'), findsNothing);
       expect(find.textContaining('JSON'), findsNothing);
       expect(find.text('إدارة اللغة ستتوفر قريبًا.'), findsNothing);
+      expect(find.text('التشخيص والدعم الفني'), findsNothing);
 
       // Footer checks
       await tester.drag(find.byType(ListView), const Offset(0, -400));
@@ -55,7 +68,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('بيانات الإسناد ومصادر المحتوى'), findsOneWidget);
     });
   });
 }

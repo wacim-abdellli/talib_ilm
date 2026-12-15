@@ -21,7 +21,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check App Bar
-      expect(find.text('المصادر والتراخيص'), findsOneWidget);
+      expect(find.text('مصادر المحتوى والخصوصية'), findsOneWidget);
 
       // Check Sacred Veneration notice
       expect(find.text('ضبط النص القرآني الشريف'), findsOneWidget);
@@ -45,9 +45,9 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
 
-      // Check Open source licenses button
-      expect(find.text('الحزم مفتوحة المصدر (Third-party)'), findsOneWidget);
-      expect(find.text('عرض قائمة التراخيص القانونية الكاملة'), findsOneWidget);
+      // Third-party open-source license section is intentionally omitted for clarity.
+      expect(find.text('الحزم مفتوحة المصدر (Third-party)'), findsNothing);
+      expect(find.text('عرض قائمة التراخيص القانونية الكاملة'), findsNothing);
 
       // Check Privacy Policy
       expect(find.text('سياسة الخصوصية وحماية البيانات'), findsOneWidget);

@@ -14,12 +14,14 @@ class MorePageHeader extends StatelessWidget {
   final int streak;
   final int minutesToday;
   final VoidCallback onThemeLongPress;
+  final VoidCallback? onEmblemLongPress;
 
   const MorePageHeader({
     super.key,
     required this.streak,
     required this.minutesToday,
     required this.onThemeLongPress,
+    this.onEmblemLongPress,
   });
 
   @override
@@ -46,6 +48,7 @@ class MorePageHeader extends StatelessWidget {
                 assetPath: palette.logoSymbol,
                 icon: Icons.settings_suggest_rounded,
                 goldAccent: true,
+                onLongPress: onEmblemLongPress,
               ),
               const SizedBox(width: AppSpace.md),
               Expanded(

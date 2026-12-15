@@ -17,7 +17,6 @@ import 'credits_and_licenses_page.dart';
 import 'dhikr_moment_settings_sheet.dart';
 import '../../salaf_gems/presentation/salaf_gems_explorer_page.dart';
 import 'widgets/app_display_mode_sheet.dart';
-import 'widgets/diagnostics_report_sheet.dart';
 import 'widgets/more_page_header.dart';
 import 'widgets/more_section_card.dart';
 import 'widgets/theme_selector_sheet.dart';
@@ -65,6 +64,11 @@ class _MorePageState extends State<MorePage> {
     }
   }
 
+  void _openDisplayModeSheet() {
+    HapticFeedback.mediumImpact();
+    AppDisplayModeSheet.show(context);
+  }
+
   void _onVersionTap() {
     final now = DateTime.now();
     final last = _lastVersionTapAt;
@@ -77,8 +81,7 @@ class _MorePageState extends State<MorePage> {
     if (_versionTapCount >= 5) {
       _versionTapCount = 0;
       _lastVersionTapAt = null;
-      HapticFeedback.mediumImpact();
-      AppDisplayModeSheet.show(context);
+      _openDisplayModeSheet();
     }
   }
 
@@ -101,6 +104,7 @@ class _MorePageState extends State<MorePage> {
                   streak: _streak,
                   minutesToday: _minutesToday,
                   onThemeLongPress: () => _showThemeSelector(context),
+                  onEmblemLongPress: _openDisplayModeSheet,
                 ),
 
                 Expanded(
@@ -335,11 +339,50 @@ class _MorePageState extends State<MorePage> {
                           ),
                         ),
                       ),
+                      if (!isIlmHidden)
+                        StaggeredEntrance(
+                          index: 11,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                            child: MoreSectionCard(
+                              section: MoreSection(
+                                title: 'الوضع المبسط (إخفاء الكتب مؤقتاً)',
+                                subtitle:
+                                    'عرض القرآن والصلاة والأذكار فقط دون حذف أي بيانات أو تقدم',
+                                icon: Icons.visibility_off_outlined,
+                                color: palette.primary,
+                                onTap: () => AppDisplayModeSheet.show(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      StaggeredEntrance(
+                        index: 12,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                          child: MoreSectionCard(
+                            section: MoreSection(
+                              title: 'بيانات الإسناد ومصادر المحتوى',
+                              subtitle: isIlmHidden
+                                  ? 'مصادر القرآن والتفسير المعتمدة وبيان الخصوصية'
+                                  : 'مصادر المحتوى الشرعي المعتمدة وبيان الخصوصية',
+                              icon: Icons.verified_user_outlined,
+                              color: palette.success,
+                              onTap: () => Navigator.push(
+                                context,
+                                buildFadeRoute(
+                                  page: const CreditsAndLicensesPage(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
 
                       const SizedBox(height: AppSpace.lg),
 
                       StaggeredEntrance(
-                        index: 11,
+                        index: 13,
                         child: Center(
                           child: Container(
                             width: double.infinity,
@@ -358,6 +401,7 @@ class _MorePageState extends State<MorePage> {
                                   color: Colors.transparent,
                                   child: InkWell(
                                     onTap: _onVersionTap,
+                                    onLongPress: _openDisplayModeSheet,
                                     splashColor: Colors.transparent,
                                     highlightColor: Colors.transparent,
                                     hoverColor: Colors.transparent,
@@ -404,84 +448,7 @@ class _MorePageState extends State<MorePage> {
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                                const SizedBox(height: AppSpace.md),
-                                Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => Navigator.push(
-                                      context,
-                                      buildFadeRoute(
-                                        page: const CreditsAndLicensesPage(),
-                                      ),
-                                    ),
-                                    borderRadius: AppRadius.pillRadius,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpace.md,
-                                        vertical: AppSpace.xs,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.shield_outlined,
-                                            size: AppIcon.xs,
-                                            color: palette.textMuted,
-                                          ),
-                                          const SizedBox(width: AppSpace.xs),
-                                          Text(
-                                            'بيانات الإسناد ومصادر المحتوى',
-                                            style: textTheme.caption.copyWith(
-                                              color: palette.textMuted,
-                                              decoration:
-                                                  TextDecoration.underline,
-                                              decorationColor: palette.border,
-                                            ),
-                                           ),
-                                         ],
-                                       ),
-                                     ),
-                                   ),
-                                 ),
-                                 const SizedBox(height: AppSpace.xs),
-                                 Material(
-                                   color: Colors.transparent,
-                                   child: InkWell(
-                                     onTap: () => DiagnosticsReportSheet.show(context),
-                                     borderRadius: AppRadius.pillRadius,
-                                     child: ConstrainedBox(
-                                       constraints: const BoxConstraints(
-                                         minHeight: AppSize.tap,
-                                       ),
-                                       child: Padding(
-                                         padding: const EdgeInsets.symmetric(
-                                           horizontal: AppSpace.md,
-                                           vertical: AppSpace.xs,
-                                         ),
-                                         child: Row(
-                                           mainAxisSize: MainAxisSize.min,
-                                           children: [
-                                             Icon(
-                                               Icons.health_and_safety_outlined,
-                                               size: AppIcon.xs,
-                                               color: palette.textMuted,
-                                             ),
-                                             const SizedBox(width: AppSpace.xs),
-                                             Text(
-                                               'التشخيص والدعم الفني',
-                                               style: textTheme.caption.copyWith(
-                                                 color: palette.textMuted,
-                                                 decoration: TextDecoration.underline,
-                                                 decorationColor: palette.border,
-                                               ),
-                                             ),
-                                           ],
-                                         ),
-                                       ),
-                                     ),
-                                   ),
-                                 ),
-                               ],
+                              ],
                             ),
                           ),
                         ),

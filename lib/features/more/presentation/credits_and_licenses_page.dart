@@ -5,11 +5,10 @@ import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_ui.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/icon_badge.dart';
 import '../../../shared/widgets/primary_app_bar.dart';
 
 /// Screen displaying all official data sources, scholarship attributions,
-/// software licenses, and the application's transparent privacy policy.
+/// and the application's transparent privacy policy.
 class CreditsAndLicensesPage extends StatelessWidget {
   const CreditsAndLicensesPage({super.key});
 
@@ -22,7 +21,7 @@ class CreditsAndLicensesPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: palette.bg,
       appBar: const PrimaryAppBar(
-        title: 'المصادر والتراخيص',
+        title: 'مصادر المحتوى والخصوصية',
         showBack: true,
       ),
       body: Directionality(
@@ -149,67 +148,7 @@ class CreditsAndLicensesPage extends StatelessWidget {
 
             const SizedBox(height: AppSpace.lg),
 
-            // ── 3. Open Source Licenses ──────────────────────────────────────
-            Text(
-              'التراخيص البرمجية',
-              style: textTheme.titleSmall.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: AppSpace.sm),
-
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const IconBadge(icon: Icons.code_rounded),
-                      const SizedBox(width: AppSpace.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'الحزم مفتوحة المصدر (Third-party)',
-                              style: textTheme.body.copyWith(
-                                color: palette.text,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'حزمة qcf_quran_plus (ترخيص MIT) وجميع حزم Flutter',
-                              style: textTheme.caption.copyWith(
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.md),
-                  AppButton.outline(
-                    label: 'عرض قائمة التراخيص القانونية الكاملة',
-                    icon: Icons.description_outlined,
-                    onPressed: () {
-                      showLicensePage(
-                        context: context,
-                        applicationName: 'طالب علم',
-                        applicationVersion: '1.0.0',
-                        applicationLegalese:
-                            'تطبيق إسلامي رقمي مجاني لخدمة القرآن الكريم وعلوم الشريعة.',
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: AppSpace.lg),
-
-            // ── 4. Privacy Policy ───────────────────────────────────────────
+            // ── 3. Privacy Policy ───────────────────────────────────────────
             Text(
               'سياسة الخصوصية وحماية البيانات',
               style: textTheme.titleSmall.copyWith(
