@@ -75,4 +75,40 @@ extension _ForegroundPrayerAdhkarReminders on ForegroundPrayerService {
       }
     }
   }
+
+  Future<void> _checkSurahAlKahfFallback(DateTime now) async {
+    if (now.weekday != DateTime.friday) return;
+    final kahfTime = DateTime(now.year, now.month, now.day, 9, 0);
+    final diffSeconds = now.difference(kahfTime).inSeconds;
+    if (diffSeconds < -60 || diffSeconds > 60) return;
+
+    final todayStr = _formatDate(now);
+    final alertKey = '${todayStr}_kahf';
+    if (_alertedKeys.contains(alertKey) || !_inFlightAlertKeys.add(alertKey)) {
+      return;
+    }
+    try {
+      final scheduled = await _eventWasScheduled(
+        date: now,
+        prayerName: 'الكهف',
+        event: PrayerScheduleEvent.kahf,
+      );
+      if (scheduled == true) {
+        await _markAlerted(alertKey);
+        return;
+      }
+      await _notificationService.showInstantAdhkarNotification(
+        id: 4000,
+        title: 'نور ما بين الجمعتين · سورة الكهف',
+        body:
+            'قال ﷺ: «من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين» · لا تنسَ قراءتها والصلاة على النبي ﷺ',
+        payload: 'surah_18',
+      );
+      await _markAlerted(alertKey);
+    } catch (e) {
+      debugPrint('Foreground Surah Al-Kahf notification failed: $e');
+    } finally {
+      _inFlightAlertKeys.remove(alertKey);
+    }
+  }
 }

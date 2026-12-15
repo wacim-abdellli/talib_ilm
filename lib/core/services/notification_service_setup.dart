@@ -109,6 +109,10 @@ extension _NotificationServiceSetupHandlers on NotificationService {
     final channels = await android.getNotificationChannels() ?? const [];
     final requiredChannels = <String>{'talib_adhkar_reminders'};
     final soundChannels = <String>{'talib_adhkar_reminders'};
+    if (await FastingReminderService().isReminderEnabled()) {
+      requiredChannels.add('talib_fasting_reminders');
+      soundChannels.add('talib_fasting_reminders');
+    }
 
     if (settings.enabled) {
       for (final prayerName in AdhanSettingsService.prayerNames) {

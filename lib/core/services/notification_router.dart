@@ -28,6 +28,7 @@ enum NotificationDestination {
   surahKahf,
   quranDeepLink,
   prayer,
+  fasting,
   unknown,
 }
 
@@ -133,7 +134,16 @@ class NotificationRouter {
       return NotificationDestination.prayer;
     }
 
-    // ── 4. Dynamic Adhkar Category Fallback ───────────────────────────────
+    // ── 4. Fasting Reminders ──────────────────────────────────────────────
+    if (payload.startsWith('fasting') ||
+        payload.contains('صيام') ||
+        payload.contains('عرفة') ||
+        payload.contains('عاشوراء') ||
+        payload.contains('الأيام البيض')) {
+      return NotificationDestination.fasting;
+    }
+
+    // ── 5. Dynamic Adhkar Category Fallback ───────────────────────────────
     final stripped = payload.startsWith('adhkar_')
         ? payload.substring(7)
         : payload;
@@ -253,6 +263,7 @@ class NotificationRouter {
         break;
 
       case NotificationDestination.prayer:
+      case NotificationDestination.fasting:
         AppShell.switchTo(targetContext, AppShellTab.prayer);
         _popToRoot();
         break;

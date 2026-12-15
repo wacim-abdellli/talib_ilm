@@ -336,17 +336,23 @@ class ForegroundPrayerService {
     try {
       await init();
       final now = _now();
+      try {
+        await _checkAdhkarReminders(now);
+      } catch (e) {
+        debugPrint('Foreground Adhkar check failed: $e');
+      }
+      try {
+        await _checkSurahAlKahfFallback(now);
+      } catch (e) {
+        debugPrint('Foreground Surah Al-Kahf check failed: $e');
+      }
+
       final settings = await _adhanSettingsService.getSettings();
       if (!settings.enabled) {
         if (activeAlert.value != null || _adhanService.isPlaying) {
           await dismissAlert();
         }
         return;
-      }
-      try {
-        await _checkAdhkarReminders(now);
-      } catch (e) {
-        debugPrint('Foreground Adhkar check failed: $e');
       }
 
       final day = await _prayerTimeService.getPrayerTimesDay();

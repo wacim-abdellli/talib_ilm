@@ -152,12 +152,13 @@ class AthkarNotificationScheduler {
     );
   }
 
-  /// Schedules a notification for Sunnah Fasting (White Days / Monday / Thursday).
+  /// Schedules a notification for Sunnah Fasting (White Days / Monday / Thursday / Annual Seasons).
   Future<ScheduleOutcome> scheduleFastingReminder({
     required int id,
     required String title,
     required String body,
     required DateTime scheduledDate,
+    DateTimeComponents? matchDateTimeComponents,
     String? payload,
   }) async {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
@@ -196,7 +197,7 @@ class AthkarNotificationScheduler {
       interruptionLevel: InterruptionLevel.timeSensitive,
       threadIdentifier: isDhikrMoment
           ? 'talib_dhikr_moment'
-          : 'talib_adhkar_reminders',
+          : 'talib_fasting_reminders',
     );
     final details = NotificationDetails(
       android: androidDetails,
@@ -213,6 +214,7 @@ class AthkarNotificationScheduler {
       notificationDetails: details,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: matchDateTimeComponents,
       scheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       payload: payload,
     );

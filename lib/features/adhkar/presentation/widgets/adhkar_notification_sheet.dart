@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_ui.dart';
 import '../../../../core/services/adhkar_reminder_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_sheet.dart';
@@ -45,7 +46,26 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
     }
   }
 
-  Future<void> _updateSettings(AdhkarReminderSettings newSettings) async {
+  Future<void> _updateSettings(
+    AdhkarReminderSettings newSettings, {
+    bool requestPermissionIfEnabling = false,
+  }) async {
+    if (requestPermissionIfEnabling) {
+      final notif = NotificationService();
+      await notif.init();
+      await notif.requestPermissions();
+      final allowed = await notif.arePermissionsGranted();
+      if (!allowed) {
+        if (mounted) {
+          AppSnackbar.info(
+            context,
+            'يرجى السماح بالإشعارات من إعدادات الجهاز ليصلك تذكير الأذكار',
+            hasNavBar: true,
+          );
+        }
+        return;
+      }
+    }
     setState(() => _settings = newSettings);
     await _service.saveSettings(newSettings);
     HapticFeedback.selectionClick();
@@ -158,17 +178,23 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
               isEnabled: _settings.morningEnabled,
               timeLabel: _formatTime(_settings.morningTime),
               onToggle: (enabled) {
-                _updateSettings(_settings.copyWith(morningEnabled: enabled));
+                _updateSettings(
+                  _settings.copyWith(morningEnabled: enabled),
+                  requestPermissionIfEnabling: enabled,
+                );
               },
               onPickTime: () {
                 _pickTime(
                   initialTime: _settings.morningTime,
                   onSelected: (t) {
-                    _updateSettings(_settings.copyWith(
-                      morningHour: t.hour,
-                      morningMinute: t.minute,
-                      morningEnabled: true,
-                    ));
+                    _updateSettings(
+                      _settings.copyWith(
+                        morningHour: t.hour,
+                        morningMinute: t.minute,
+                        morningEnabled: true,
+                      ),
+                      requestPermissionIfEnabling: true,
+                    );
                   },
                 );
               },
@@ -185,17 +211,23 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
               isEnabled: _settings.eveningEnabled,
               timeLabel: _formatTime(_settings.eveningTime),
               onToggle: (enabled) {
-                _updateSettings(_settings.copyWith(eveningEnabled: enabled));
+                _updateSettings(
+                  _settings.copyWith(eveningEnabled: enabled),
+                  requestPermissionIfEnabling: enabled,
+                );
               },
               onPickTime: () {
                 _pickTime(
                   initialTime: _settings.eveningTime,
                   onSelected: (t) {
-                    _updateSettings(_settings.copyWith(
-                      eveningHour: t.hour,
-                      eveningMinute: t.minute,
-                      eveningEnabled: true,
-                    ));
+                    _updateSettings(
+                      _settings.copyWith(
+                        eveningHour: t.hour,
+                        eveningMinute: t.minute,
+                        eveningEnabled: true,
+                      ),
+                      requestPermissionIfEnabling: true,
+                    );
                   },
                 );
               },
@@ -212,17 +244,23 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
               isEnabled: _settings.sleepEnabled,
               timeLabel: _formatTime(_settings.sleepTime),
               onToggle: (enabled) {
-                _updateSettings(_settings.copyWith(sleepEnabled: enabled));
+                _updateSettings(
+                  _settings.copyWith(sleepEnabled: enabled),
+                  requestPermissionIfEnabling: enabled,
+                );
               },
               onPickTime: () {
                 _pickTime(
                   initialTime: _settings.sleepTime,
                   onSelected: (t) {
-                    _updateSettings(_settings.copyWith(
-                      sleepHour: t.hour,
-                      sleepMinute: t.minute,
-                      sleepEnabled: true,
-                    ));
+                    _updateSettings(
+                      _settings.copyWith(
+                        sleepHour: t.hour,
+                        sleepMinute: t.minute,
+                        sleepEnabled: true,
+                      ),
+                      requestPermissionIfEnabling: true,
+                    );
                   },
                 );
               },

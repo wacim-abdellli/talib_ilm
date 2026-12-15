@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
 import '../../../../core/services/fasting_reminder_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_progress.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
@@ -81,6 +82,21 @@ class _SunnahFastingCardState extends State<SunnahFastingCard> {
   Future<void> _toggleReminder() async {
     HapticFeedback.mediumImpact();
     final nextState = !_reminderEnabled;
+    if (nextState) {
+      final notif = NotificationService();
+      await notif.init();
+      await notif.requestPermissions();
+      final allowed = await notif.arePermissionsGranted();
+      if (!allowed) {
+        if (mounted) {
+          AppSnackbar.info(
+            context,
+            'يرجى السماح بالإشعارات من إعدادات الجهاز ليصلك تذكير الصيام',
+          );
+        }
+        return;
+      }
+    }
     setState(() => _reminderEnabled = nextState);
     await _service.setReminderEnabled(nextState);
 

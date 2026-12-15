@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'schedule_outcome.dart';
 
-enum PrayerScheduleEvent { adhan, prePrayer, iqama }
+enum PrayerScheduleEvent { adhan, prePrayer, iqama, kahf }
 
 /// Manages persisted OS schedule event states and pruning for prayer notifications.
 class PrayerScheduleStateStore {

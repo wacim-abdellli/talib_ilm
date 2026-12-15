@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/app_palette.dart';
 import '../../app/theme/app_ui.dart';
 import '../../core/services/adhan_settings_service.dart';
+import '../../core/services/fasting_reminder_service.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/prayer_schedule_service.dart';
 import 'app_button.dart';
@@ -131,6 +132,7 @@ class NotificationPrePermissionSheet extends StatelessWidget {
                   await notif.init();
                   await notif.requestPermissions();
                   await PrayerScheduleService().refreshSchedulesIfNeeded(force: true);
+                  await FastingReminderService(notificationService: notif).syncSchedules();
                 } catch (_) {}
 
                 if (context.mounted) {
@@ -153,9 +155,6 @@ class NotificationPrePermissionSheet extends StatelessWidget {
                 await prefs.setBool(prefKey, true);
                 await prefs.setInt(prefLastPromptKey, nowMs);
                 await prefs.setBool('adhan_enabled', false);
-                await prefs.setBool('adhkar_rem_morning_enabled', false);
-                await prefs.setBool('adhkar_rem_evening_enabled', false);
-                await prefs.setBool('adhkar_rem_sleep_enabled', false);
                 AdhanSettingsService.invalidateCache();
 
                 onDecline?.call();

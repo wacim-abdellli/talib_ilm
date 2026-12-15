@@ -63,35 +63,25 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
   Future<void> _refreshOverlayPermission() async {
     final allowed = await DhikrMomentService.hasOverlayPermission();
     if (!mounted) return;
-    final wasEnabled = _settings.enabled;
     setState(() {
       _overlayPermission = allowed;
       _checkingPermission = false;
-      if (!allowed && DhikrMomentService.supportsFloatingOverlay) {
-        _settings = _settings.copyWith(enabled: false);
-      }
     });
-    if (!allowed && wasEnabled && DhikrMomentService.supportsFloatingOverlay) {
-      try {
-        await DhikrMomentService.save(_settings);
-      } catch (_) {}
-    }
   }
 
   Future<void> _onEnabledChanged(bool enabled) async {
     if (_saving || _waitingForSettings) return;
-    if (enabled &&
-        DhikrMomentService.supportsFloatingOverlay &&
-        !_overlayPermission) {
-      setState(() => _waitingForSettings = true);
-      final opened = await DhikrMomentService.requestOverlayPermission();
-      if (!opened && mounted && _waitingForSettings) {
-        setState(() => _waitingForSettings = false);
-        _showMessage('تعذر فتح إعداد إذن الظهور فوق التطبيقات.');
-      }
-      return;
-    }
     await _saveEnabled(enabled);
+  }
+
+  Future<void> _requestFloatingOverlay() async {
+    if (_saving || _waitingForSettings) return;
+    setState(() => _waitingForSettings = true);
+    final opened = await DhikrMomentService.requestOverlayPermission();
+    if (!opened && mounted && _waitingForSettings) {
+      setState(() => _waitingForSettings = false);
+      _showMessage('تعذر فتح إعداد إذن الظهور فوق التطبيقات.');
+    }
   }
 
   Future<void> _completeOverlayPermissionRequest() async {
@@ -104,10 +94,12 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     if (allowed) {
       await _saveEnabled(true);
     } else {
-      if (_settings.enabled) await _saveEnabled(false);
       _showMessage(
-        'لم يُمنح إذن الظهور فوق التطبيقات؛ بقيت لحظة الذكر متوقفة.',
+        'سيستمر إرسال لحظة الذكر كإشعارات عادية دون ظهور فوق التطبيقات.',
       );
+      if (_settings.enabled) {
+        await _saveEnabled(true);
+      }
     }
   }
 
@@ -218,9 +210,9 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
         ? _waitingForSettings
               ? 'افتح إذن الظهور فوق التطبيقات ثم عُد إلى هنا'
               : !_overlayPermission
-              ? 'يتطلب عرض البطاقة إذن الظهور فوق التطبيقات على Android'
+              ? 'يعمل كإشعارات مجدولة؛ يمكنك تفعيل البطاقة العائمة اختيارياً'
               : 'اختر ما تحب أن يذكّرك به يومك'
-        : 'على iPhone تصل كتذكيرات مجدولة، ولا تظهر فوق التطبيقات.';
+        : 'على iPhone تصل كتذكيرات مجدولة (بحد أقصى 8 يومياً لحفظ تنبيهات الصلاة).';
 
     return SafeArea(
       child: ConstrainedBox(
@@ -265,10 +257,7 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
                     ),
                   ),
                   Switch.adaptive(
-                    value:
-                        _settings.enabled &&
-                        (!DhikrMomentService.supportsFloatingOverlay ||
-                            _overlayPermission),
+                    value: _settings.enabled,
                     onChanged:
                         _checkingPermission || _saving || _waitingForSettings
                         ? null
@@ -348,10 +337,21 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
                           ),
                         ],
                       ),
+                      if (DhikrMomentService.supportsFloatingOverlay &&
+                          !_overlayPermission) ...[
+                        const SizedBox(height: AppSpace.sm),
+                        OutlinedButton.icon(
+                          onPressed: _waitingForSettings
+                              ? null
+                              : _requestFloatingOverlay,
+                          icon: const Icon(Icons.layers_rounded),
+                          label: const Text('تفعيل البطاقة العائمة فوق التطبيقات'),
+                        ),
+                      ],
                       if (!DhikrMomentService.supportsFloatingOverlay) ...[
                         const SizedBox(height: AppSpace.md),
                         Text(
-                          'ستصل التذكيرات حسب أوقاتك المختارة وإعدادات إشعارات iPhone.',
+                          'ستصل التذكيرات حسب أوقاتك المختارة (بحد أقصى ${DhikrMomentService.iosMaxScheduledNotifications} تنبيهات يومياً على iPhone).',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],

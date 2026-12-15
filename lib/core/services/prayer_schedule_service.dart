@@ -248,10 +248,11 @@ class PrayerScheduleService {
         );
 
         // On iOS: Apple limits pending notifications to 64 per app.
-        // We schedule 4 rolling days with Adhans strictly prioritized to guarantee
-        // that zero Adhans are ever dropped. On Android, schedule full 7 days.
+        // Schedule 3 rolling days (<= 46 slots) so Adhans, Pre-Prayer, Iqama,
+        // Friday Al-Kahf, Adhkar, Fasting, and Dhikr Moments never exceed 64.
+        // On Android, schedule the full 7 rolling days.
         final isIos = !kIsWeb && Platform.isIOS;
-        final daysToSchedule = isIos ? 4 : 7;
+        final daysToSchedule = isIos ? 3 : 7;
         for (var dayOffset = 0; dayOffset < daysToSchedule; dayOffset++) {
           final targetDate = DateTime(now.year, now.month, now.day + dayOffset);
           final dayPrayerTimes = (dayOffset == 0 && day != null)
@@ -338,20 +339,31 @@ class PrayerScheduleService {
 
     // Friday Special: Surat Al-Kahf reminder at 09:00 AM
     if (isFriday) {
-      final kahfTime = DateTime(
-        day.date.year,
-        day.date.month,
-        day.date.day,
-        9,
-        0,
-      );
+      final kahfTime = DateTime(day.date.year, day.date.month, day.date.day, 9);
+      Future<void> recordKahf(bool scheduled) =>
+          PrayerScheduleStateStore.recordEventSchedule(
+            date: day.date,
+            prayerName: 'الكهف',
+            event: PrayerScheduleEvent.kahf,
+            scheduled: scheduled,
+          );
       if (kahfTime.isAfter(now)) {
+        await recordKahf(false);
         final outcome = await _notificationService
             .scheduleSurahAlKahfNotification(
               id: kahfId,
               scheduledTime: kahfTime,
             );
         outcomes.add(outcome);
+        await recordKahf(
+          notificationsEnabled &&
+              PrayerScheduleStateStore.hasPlatformAlarm(outcome),
+        );
+      } else {
+        final kahfDiff = now.difference(kahfTime).inSeconds;
+        if (kahfDiff < -60 || kahfDiff > 60 || !notificationsEnabled) {
+          await recordKahf(false);
+        }
       }
     }
 

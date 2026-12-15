@@ -9,6 +9,7 @@ import '../../../../core/services/flip_to_stop_service.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import 'battery_reliability_sheet.dart';
+import 'iqama_interval_settings.dart';
 import 'prayer_notification_mode_pill.dart';
 
 class PrayerAdhanSection extends StatefulWidget {
@@ -417,8 +418,8 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                               HapticFeedback.selectionClick();
                               final updatedModes =
                                   Map<String, PrayerNotificationMode>.from(
-                                settings.prayerModes,
-                              );
+                                    settings.prayerModes,
+                                  );
                               updatedModes[name] = newMode;
                               onSettingsChanged(
                                 settings.copyWith(prayerModes: updatedModes),
@@ -484,9 +485,7 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                     Expanded(
                       child: Text(
                         'التنبيه قبل دخول الوقت',
-                        style: textTheme.bodyBold.copyWith(
-                          color: palette.text,
-                        ),
+                        style: textTheme.bodyBold.copyWith(color: palette.text),
                       ),
                     ),
                     const SizedBox(width: AppSpace.xs),
@@ -551,9 +550,9 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
                         value: FlipToStopService().flipAdhanEnabled,
                         onChanged: (val) {
                           HapticFeedback.selectionClick();
-                          setState(() {
-                            FlipToStopService().setAdhanEnabled(val);
-                          });
+                          setState(
+                            () => FlipToStopService().setAdhanEnabled(val),
+                          );
                         },
                         activeThumbColor: palette.primary,
                         activeTrackColor: palette.primarySoft,
@@ -565,6 +564,11 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
             ),
           ),
         ],
+        const SizedBox(height: AppSpace.md),
+        IqamaSettingsCard(
+          settings: settings,
+          onSettingsChanged: onSettingsChanged,
+        ),
       ],
     );
   }
@@ -576,19 +580,17 @@ class _PrayerAdhanSectionState extends State<PrayerAdhanSection> {
     required String title,
     required String subtitle,
     required IconData icon,
-  }) {
-    return PrayerNotificationModePill(
-      palette: palette,
-      textTheme: textTheme,
-      settings: widget.settings,
-      adhanService: widget.adhanService,
-      mode: mode,
-      title: title,
-      subtitle: subtitle,
-      icon: icon,
-      previewingMode: _previewingMode,
-      onSettingsChanged: widget.onSettingsChanged,
-      onTogglePreview: _togglePreviewMode,
-    );
-  }
+  }) => PrayerNotificationModePill(
+    palette: palette,
+    textTheme: textTheme,
+    settings: widget.settings,
+    adhanService: widget.adhanService,
+    mode: mode,
+    title: title,
+    subtitle: subtitle,
+    icon: icon,
+    previewingMode: _previewingMode,
+    onSettingsChanged: widget.onSettingsChanged,
+    onTogglePreview: _togglePreviewMode,
+  );
 }

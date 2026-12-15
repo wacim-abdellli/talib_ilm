@@ -184,6 +184,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Future<void> _refreshPrayerScheduleBeforePolling() async {
     try {
       await PrayerScheduleService().refreshSchedulesIfNeeded();
+      unawaited(FastingReminderService().syncSchedules());
     } catch (e) {
       debugPrint('Prayer schedule refresh on resume failed: $e');
     } finally {

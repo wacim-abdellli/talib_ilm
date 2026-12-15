@@ -12,6 +12,7 @@ import '../../app/theme/app_colors.dart';
 import 'adhan_service.dart';
 import 'adhan_settings_service.dart';
 import 'athkar_notification_scheduler.dart';
+import 'fasting_reminder_service.dart';
 import 'foreground_prayer_service.dart';
 import 'notification_delivery_health.dart';
 import 'notification_channel_manager.dart';
@@ -512,18 +513,20 @@ class NotificationService {
     await _plugin.show(id, title, body, details, payload: payload);
   }
 
-  /// Schedules a notification for Sunnah Fasting (White Days / Monday / Thursday).
+  /// Schedules a notification for Sunnah Fasting (White Days / Monday / Thursday / Annual Seasons).
   Future<ScheduleOutcome> scheduleFastingReminder({
     required int id,
     required String title,
     required String body,
     required DateTime scheduledDate,
+    DateTimeComponents? matchDateTimeComponents,
     String? payload,
   }) => _athkarScheduler.scheduleFastingReminder(
     id: id,
     title: title,
     body: body,
     scheduledDate: scheduledDate,
+    matchDateTimeComponents: matchDateTimeComponents,
     payload: payload,
   );
 

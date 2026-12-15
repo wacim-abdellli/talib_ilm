@@ -1,3 +1,21 @@
+## Stage R111 — Notifications & Fasting Audit Hardening + Masjid Iqamah Settings (15 December 2026)
+
+- **Branch / Tag**: `ui/r111-notifications-hardening-and-iqama-settings` (`ui-r111-done`), fast-forward merged to `main`.
+- **Fasting & Sunnah Seasons Hardening**:
+  - Updated `lib/core/services/fasting_reminder_service.dart` to use DST-safe civil date arithmetic (`DateTime(y, m, d + delta)`), weekly recurrence (`DateTimeComponents.dayOfWeekAndTime`) for Monday/Thursday reminders on normal weeks, `20:30–20:59` boundary advancement (`nextEveningTriggerForWeekday`), Day-15 rollover (`getNextSchedulableWhiteDaysInfo`), and strict Ahl al-Sunnah wal-Jama'ah Shari'ah exclusions (skipping Ramadan White Days cleanly into Shawwal, cancelling Day 13 Dhu al-Hijjah Tashreeq while keeping Days 14–15, and suppressing weekly Mon/Thu alerts on Ramadan, 1 Shawwal Eid al-Fitr, and 10–13 Dhu al-Hijjah Eid/Tashreeq).
+  - Added annual Sunnah season reminders within a 45-day lookahead window (`510` 1–9 Dhu al-Hijjah, `511` Arafah, `512` Tasu'a, `513` Ashura, `514` Six of Shawwal, `515` Ramadan welcome, `516` Laylat al-Qadr).
+  - Added `NotificationDestination.fasting` routing in `lib/core/services/notification_router.dart`, OS permission requests on toggle in `lib/features/prayer/presentation/widgets/sunnah_fasting_card.dart`, resume resync in `lib/shared/navigation/app_shell.dart`, and channel health verification (`talib_fasting_reminders`) in `lib/core/services/notification_service_setup.dart`.
+- **Adhkar, Kahf, Iqama Channel, Permission & iOS Budget Fixes**:
+  - Updated `lib/core/services/foreground_prayer_service.dart` and `lib/core/services/foreground_prayer_adhkar_helper.dart` so foreground Adhkar fallbacks still run when Adhan is disabled, and added a Friday `09:00` Surah Al-Kahf foreground fallback (`id: 4000`, payload `'surah_18'`) synced with `PrayerScheduleEvent.kahf` in `lib/core/services/prayer_schedule_state_store.dart`.
+  - Fixed `"لاحقاً"` in `lib/shared/widgets/notification_pre_permission_sheet.dart` so it preserves user Adhkar toggles (`adhkar_rem_*`), added OS permission prompts to `lib/features/adhkar/presentation/widgets/adhkar_notification_sheet.dart`, unified instant Iqama channel ID to `talib_prayer_iqama_v4` in `lib/core/services/prayer_notification_scheduler.dart`, reduced iOS prayer schedule horizon to 3 days in `lib/core/services/prayer_schedule_service.dart`, and capped `DhikrMomentService` iOS notification slots to `8` (`iosMaxScheduledNotifications`) while enabling Android notification-only fallback without wiping toggle state in `lib/features/more/presentation/dhikr_moment_settings_sheet.dart`.
+- **Masjid Iqamah Time Settings (`PrayerSettingsSheet` Tab 1)**:
+  - Added `IqamaSettingsCard` in `lib/features/prayer/presentation/widgets/iqama_interval_settings.dart` and mounted it inside `lib/features/prayer/presentation/widgets/prayer_adhan_section.dart` with the `'تذكير موعد الإقامة'` switch, `-`/`+` `48x48dp` steppers, `0..180` per-prayer + `'الجمعة'` selectors, and `'استعادة الافتراضي'` reset.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`16` notification, fasting, Adhkar, Dhikr Moment, Iqama, asset, and onboarding suites including `test/r111_notifications_and_iqama_audit_test.dart`): `119` passed, `0` failed. Note: physical Android/iOS OS background alarm delivery and notification audio output require live device testing outside this test runner.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R110 — Quiz Hub Quick Actions & Curriculum Header Flex Fix (15 December 2026)
 
 - **Branch / Tag**: `ui/r110-quiz-hub-actions-flex` · `ui-r110-done`

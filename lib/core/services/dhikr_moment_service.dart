@@ -68,6 +68,7 @@ class DhikrMomentSettings {
 
 class DhikrMomentService {
   static const maxAppearancesPerDay = 50;
+  static const iosMaxScheduledNotifications = 8;
   static bool? _supportsFloatingOverlayOverride;
   @visibleForTesting
   static set supportsFloatingOverlayOverride(bool? value) =>
@@ -234,7 +235,10 @@ class DhikrMomentService {
   static List<int> scheduledMinutes(DhikrMomentSettings settings) {
     final span = settings.endMinutes - settings.startMinutes;
     if (span <= 0) return const [];
-    final count = settings.timesPerDay.clamp(1, span);
+    final maxAllowed = supportsFloatingOverlay
+        ? span
+        : math.min(span, iosMaxScheduledNotifications);
+    final count = settings.timesPerDay.clamp(1, maxAllowed);
     final uniqueMinutes = <int>{};
     for (var i = 0; i < count; i++) {
       final minute = settings.startMinutes +

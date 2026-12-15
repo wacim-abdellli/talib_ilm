@@ -287,7 +287,7 @@ class PrayerNotificationScheduler {
     await _ensureInitialized();
 
     final androidDetails = AndroidNotificationDetails(
-      'talib_prayer_iqama_instant_v4',
+      'talib_prayer_iqama_v4',
       'تنبيهات إقامة الصلاة',
       channelDescription: 'تنبيه بحلول موعد إقامة الصلاة في المسجد',
       importance: Importance.high,
