@@ -1,3 +1,16 @@
+## Stage R115 — Home Quran Recitations Card & Pre-Download Surah Streaming (15 December 2026)
+
+- **Branch / Tag**: `ui/r115-home-quran-audio-and-streaming` (`ui-r115-done`), fast-forward merged to `main`.
+- **Home Discovery & Pre-Download Streaming**:
+  - Added `HomeQuranAudioCard` (`lib/features/home/presentation/widgets/home_quran_audio_card.dart`) above `HomeQuranRadioCard` in `lib/features/home/presentation/home_page.dart`, opening `QuranAudioDownloadsPage` directly from Home while keeping `MorePage` shortcut intact.
+  - Enabled online Surah streaming before download in `lib/features/quran/presentation/widgets/quran_audio_download_item.dart` and `lib/features/quran/presentation/quran_audio_downloads_page.dart` (`_handlePlaySurah`) via `QuranAudioService.playFullSurah`, with an offline connectivity guard (`OfflineConnectivityService`) and shared play button helper (`48x48dp` target).
+  - Fixed `vertical: AppSpace.xxs` in `_buildModeBadge` (`lib/features/more/presentation/more_page.dart`) for strict UI lint compliance.
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`6` suites including `test/r115_home_quran_audio_and_streaming_test.dart`, `quran_audio_downloads_page_player_test.dart`, `quran_audio_download_ui_test.dart`, `home_page_hierarchy_test.dart`, `r112_ilm_visibility_mode_test.dart`, and `more_page_test.dart`): `30` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R114 — Fixed Discrete Layout Setting Replacing Hidden Multi-Tap Triggers (15 December 2026)
 
 - **Branch / Tag**: `ui/r114-fixed-compact-layout-setting` (`ui-r114-done`), fast-forward merged to `main`.

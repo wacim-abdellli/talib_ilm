@@ -245,6 +245,34 @@ class QuranAudioDownloadItem extends StatelessWidget {
         );
   }
 
+  Widget _buildPlayButton({
+    required AppPalette palette,
+    required bool isOffline,
+  }) {
+    final tooltip = isPlaying
+        ? 'إيقاف مؤقت'
+        : (isOffline ? 'تشغيل السورة' : 'استماع مباشر عبر الإنترنت');
+    final iconData = isPlaying
+        ? Icons.pause_circle_filled_rounded
+        : (isOffline
+            ? Icons.play_circle_fill_rounded
+            : Icons.play_circle_outline_rounded);
+    return IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints.tightFor(
+        width: AppSize.tap,
+        height: AppSize.tap,
+      ),
+      padding: EdgeInsets.zero,
+      icon: Icon(
+        iconData,
+        size: AppIcon.lg,
+        color: palette.primary,
+      ),
+      onPressed: onPlay,
+    );
+  }
+
   Widget _buildTrailingActions({
     required BuildContext context,
     required AppPalette palette,
@@ -331,22 +359,7 @@ class QuranAudioDownloadItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (onPlay != null) ...[
-            IconButton(
-              tooltip: isPlaying ? 'إيقاف مؤقت' : 'تشغيل السورة',
-              constraints: const BoxConstraints.tightFor(
-                width: AppSize.tap,
-                height: AppSize.tap,
-              ),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : Icons.play_circle_fill_rounded,
-                size: AppIcon.lg,
-                color: palette.primary,
-              ),
-              onPressed: onPlay,
-            ),
+            _buildPlayButton(palette: palette, isOffline: true),
             const SizedBox(width: AppSpace.xs),
           ] else ...[
             // Downloaded indicator icon
@@ -384,11 +397,12 @@ class QuranAudioDownloadItem extends StatelessWidget {
       );
     }
 
-    // 4. Surah download failed - allow Retry or Cancel
+    // 4. Surah download failed - allow Retry, Cancel, or Online Stream
     if (progress != null && progress!.status == SurahDownloadStatus.failed) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (onPlay != null) _buildPlayButton(palette: palette, isOffline: false),
           IconButton(
             tooltip: 'إعادة المحاولة',
             constraints: const BoxConstraints.tightFor(
@@ -421,28 +435,37 @@ class QuranAudioDownloadItem extends StatelessWidget {
       );
     }
 
-    // 5. Surah is not downloaded yet
-    return IconButton(
-      tooltip: 'تنزيل سورة $surahName للاستماع بدون إنترنت',
-      constraints: const BoxConstraints.tightFor(
-        width: AppSize.tap,
-        height: AppSize.tap,
-      ),
-      padding: EdgeInsets.zero,
-      onPressed: onStartDownload,
-      icon: Container(
-        padding: const EdgeInsetsDirectional.all(AppSpace.xs),
-        decoration: BoxDecoration(
-          color: palette.surfaceMuted,
-          shape: BoxShape.circle,
-          border: Border.all(color: palette.border),
+    // 5. Surah is not downloaded yet - allow online streaming before downloading
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onPlay != null) ...[
+          _buildPlayButton(palette: palette, isOffline: false),
+          const SizedBox(width: AppSpace.xs),
+        ],
+        IconButton(
+          tooltip: 'تنزيل سورة $surahName للاستماع بدون إنترنت',
+          constraints: const BoxConstraints.tightFor(
+            width: AppSize.tap,
+            height: AppSize.tap,
+          ),
+          padding: EdgeInsets.zero,
+          onPressed: onStartDownload,
+          icon: Container(
+            padding: const EdgeInsetsDirectional.all(AppSpace.xs),
+            decoration: BoxDecoration(
+              color: palette.surfaceMuted,
+              shape: BoxShape.circle,
+              border: Border.all(color: palette.border),
+            ),
+            child: Icon(
+              Icons.download_rounded,
+              size: AppIcon.md,
+              color: palette.primary,
+            ),
+          ),
         ),
-        child: Icon(
-          Icons.download_rounded,
-          size: AppIcon.md,
-          color: palette.primary,
-        ),
-      ),
+      ],
     );
   }
 }

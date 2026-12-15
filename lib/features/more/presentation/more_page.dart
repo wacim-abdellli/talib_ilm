@@ -67,7 +67,7 @@ class _MorePageState extends State<MorePage> {
     String label,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: 2),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xxs),
       decoration: BoxDecoration(
         color: palette.surfaceMuted,
         borderRadius: AppRadius.pillRadius,

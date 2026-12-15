@@ -30,9 +30,11 @@ import '../../prayer/presentation/qibla_page.dart';
 import '../../prayer/presentation/prayer_page.dart';
 import '../../prayer/presentation/location_settings_sheet.dart';
 import '../../quran/presentation/quran_page.dart';
+import '../../quran/presentation/quran_audio_downloads_page.dart';
 import 'widgets/home_daily_ayah_dua_card.dart';
 import 'widgets/home_daily_hadith_card.dart';
 import 'widgets/home_hero_greeting_helper.dart';
+import 'widgets/home_quran_audio_card.dart';
 import '../../salaf_gems/presentation/widgets/home_salaf_gem_card.dart';
 import '../../radio/presentation/widgets/quran_radio_sheet.dart';
 import '../../../app/app.dart';
@@ -472,15 +474,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: SizedBox(height: AppSpace.xl),
                   ),
 
+                  // Quran Recitations & Offline Downloads (تلاوات القرآن الكريم)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.xl),
+                      child: HomeQuranAudioCard(
+                        onTap: () => Navigator.push(context, buildFadeRoute(page: const QuranAudioDownloadsPage())),
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.md)),
+
                   // Live Quran Radio Card (إذاعة القرآن الكريم)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.xl,
-                      ),
-                      child: HomeQuranRadioCard(
-                        onTap: () => QuranRadioSheet.show(context),
-                      ),
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.xl),
+                      child: HomeQuranRadioCard(onTap: () => QuranRadioSheet.show(context)),
                     ),
                   ),
 

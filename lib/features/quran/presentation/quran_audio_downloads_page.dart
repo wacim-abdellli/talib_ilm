@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:quran/quran.dart' as quran;
 
 import '../../../app/theme/app_ui.dart';
+import '../../../core/services/offline_connectivity_service.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../data/services/quran_audio_downloader.dart';
 import '../data/services/quran_audio_service.dart';
@@ -121,9 +122,24 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
   Future<void> _handlePlayDownloadedSurah(
     DownloadedSurahItem item, [
     List<int>? reciterQueue,
-  ]) async {
-    final isSameSurah = _audioService.activeSurahNotifier.value == item.surah;
-    final isSameReciter = _audioService.selectedReciter.id == item.reciter.id;
+  ]) =>
+      _handlePlaySurah(
+        item.surah,
+        reciter: item.reciter,
+        queue:
+            reciterQueue ??
+            _downloadedByReciter[item.reciter]?.map((s) => s.surah).toList(),
+        isDownloaded: true,
+      );
+
+  Future<void> _handlePlaySurah(
+    int surah, {
+    required QuranReciter reciter,
+    List<int>? queue,
+    required bool isDownloaded,
+  }) async {
+    final isSameSurah = _audioService.activeSurahNotifier.value == surah;
+    final isSameReciter = _audioService.selectedReciter.id == reciter.id;
     if (isSameSurah && isSameReciter) {
       if (_audioService.isPlayingNotifier.value) {
         await _audioService.pause();
@@ -133,16 +149,26 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
       return;
     }
 
-    final queue = reciterQueue ??
-        _downloadedByReciter[item.reciter]?.map((s) => s.surah).toList();
+    if (!isDownloaded) {
+      final isOffline = await OfflineConnectivityService().checkConnectivity();
+      if (isOffline) {
+        if (mounted) {
+          AppSnackbar.info(
+            context,
+            'هذه السورة غير منزّلة بعد؛ اتصل بالإنترنت للاستماع أو نزّلها أولاً',
+          );
+        }
+        return;
+      }
+    }
 
     setState(() {
-      _currentReciter = item.reciter;
-      _audioService.setSelectedReciter(item.reciter);
+      _currentReciter = reciter;
+      _audioService.setSelectedReciter(reciter);
     });
     await _audioService.playFullSurah(
-      surah: item.surah,
-      reciter: item.reciter,
+      surah: surah,
+      reciter: reciter,
       queue: queue,
     );
   }
@@ -507,63 +533,33 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
                                     bottom: AppSpace.xxl,
                                   ),
                                   itemCount: displaySurahs.length,
-                                  separatorBuilder: (context, index) =>
-                                      const SizedBox(height: AppSpace.sm),
+                                  separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
                                   itemBuilder: (context, index) {
                                     final surah = displaySurahs[index];
-                                    final surahName =
-                                        quran.getSurahNameArabic(surah);
-                                    final verseCount =
-                                        quran.getVerseCount(surah);
-                                    final isDownloaded =
-                                        _surahDownloadedStatus[surah] ?? false;
-                                    final downloadedBytes =
-                                        _surahBytesOnDisk[surah] ?? 0;
-                                    final downloadKey =
-                                        '${_currentReciter.id}_$surah';
-                                    final activeProgress =
-                                        progressMap[downloadKey];
-                                    final isCurrentPlaying = _audioService
-                                                .activeSurahNotifier.value ==
-                                            surah &&
-                                        _audioService.activeReciter ==
-                                            _currentReciter &&
+                                    final isDownloaded = _surahDownloadedStatus[surah] ?? false;
+                                    final isCurrentPlaying = _audioService.activeSurahNotifier.value == surah &&
+                                        _audioService.activeReciter == _currentReciter &&
                                         _audioService.isPlayingNotifier.value;
 
                                     return QuranAudioDownloadItem(
                                       surah: surah,
-                                      surahName: surahName,
-                                      verseCount: verseCount,
+                                      surahName: quran.getSurahNameArabic(surah),
+                                      verseCount: quran.getVerseCount(surah),
                                       isDownloaded: isDownloaded,
-                                      downloadedBytes: downloadedBytes,
+                                      downloadedBytes: _surahBytesOnDisk[surah] ?? 0,
                                       reciter: _currentReciter,
-                                      progress: activeProgress,
+                                      progress: progressMap['${_currentReciter.id}_$surah'],
                                       isPlaying: isCurrentPlaying,
-                                      onPlay: isDownloaded
-                                          ? () => _handlePlayDownloadedSurah(
-                                                DownloadedSurahItem(
-                                                  surah: surah,
-                                                  reciter: _currentReciter,
-                                                  bytes: downloadedBytes,
-                                                  surahName: surahName,
-                                                  verseCount: verseCount,
-                                                ),
-                                              )
-                                          : null,
-                                      onStartDownload: () =>
-                                          _startDownload(surah),
-                                      onPauseDownload: () =>
-                                          _downloader.pauseDownload(
+                                      onPlay: () => _handlePlaySurah(
                                         surah,
                                         reciter: _currentReciter,
+                                        queue: displaySurahs,
+                                        isDownloaded: isDownloaded,
                                       ),
-                                      onCancelDownload: () =>
-                                          _downloader.cancelDownload(
-                                        surah,
-                                        reciter: _currentReciter,
-                                      ),
-                                      onDelete: () =>
-                                          _confirmDeleteSurah(surah),
+                                      onStartDownload: () => _startDownload(surah),
+                                      onPauseDownload: () => _downloader.pauseDownload(surah, reciter: _currentReciter),
+                                      onCancelDownload: () => _downloader.cancelDownload(surah, reciter: _currentReciter),
+                                      onDelete: () => _confirmDeleteSurah(surah),
                                     );
                                   },
                                 );
