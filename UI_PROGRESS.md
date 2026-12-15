@@ -1,3 +1,18 @@
+## Stage R117 — Multi-Function Mushaf Mini-Player, Ayah Tools Refinement & Live Qari Switch Fix (15 December 2026)
+
+- **Branch / Tag**: `ui/r117-ayah-menu-and-mini-player` (`ui-r117-done`), fast-forward merged to `main`.
+- **Live Qari Switching Fix**:
+  - Updated `_switchReciterImpl` and `_playVerseImpl` in `lib/features/quran/data/services/quran_audio_service_modes.dart`, `quran_audio_service_hifdh.dart` (`autoPlay` parameter), `quran_audio_service_playback.dart` (halt active player before loading replacement source), and `ReciterSelectionSheet.showAndSwitch` so changing the Qari while an ayah is actively playing switches immediately to the chosen Qari (both verse-by-verse and surah-only reciters via bounded `playHifdhRange`) without repeating the old Qari or reverting back to Alafasy.
+  - Added `isSingleVerseNotifier`, `isContinuousNotifier`, and `setContinuousMode(bool)` in `lib/features/quran/data/services/quran_audio_service.dart` so listening mode can toggle live between single-ayah and continuous recitation.
+- **Ayah Long-Press Menu & Multi-Function Mushaf Mini-Player**:
+  - Removed `'خيارات التلاوة'` (and `'• القارئ'` from the tools tray subtitle) in `lib/features/quran/presentation/widgets/ayah_action_menu_sheet.dart` so playback controls focus cleanly when listening.
+  - Extracted and redesigned `MushafMiniPlayer` (`lib/features/quran/presentation/widgets/mushaf_mini_player.dart` and `mushaf_mini_player_controls.dart`, wired into `lib/features/quran/presentation/widgets/mushaf_reader_bottom_bar.dart`) with status badge, Surah/Ayah jump link, interactive Qari picker, seekable timeline strip, transport buttons (`Previous`, elevated `Play/Pause`, `Next`, `±10s` for full Surah), live `آية فقط` / `متابعة` toggle, `Hifdh` & repeat controls, speed sheet (`0.75×..2.0×`), and sleep timer sheet (`15..60` / end of Surah).
+- **Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers, cap `10`).
+  - `flutter test --no-pub` (`16` Quran & Mushaf suites including `test/r116_quran_players_audit_and_qari_test.dart`): `124` passed, `0` failed.
+  - `flutter build apk --debug --no-pub`: succeeded (`build\app\outputs\flutter-apk\app-debug.apk`).
+
 ## Stage R116 — Full-Surah Streaming Fix, Quran Players Audit & Mushaf Qari Picker (15 December 2026)
 
 - **Branch / Tag**: `ui/r116-quran-players-audit-and-qari-picker` (`ui-r116-done`), fast-forward merged to `main`.

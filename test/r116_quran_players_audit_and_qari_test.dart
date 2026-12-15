@@ -20,6 +20,8 @@ class _FakePlayer implements AudioPlayer {
   final positions = StreamController<Duration>.broadcast(sync: true);
   final durations = StreamController<Duration?>.broadcast(sync: true);
   final List<String> loadedUris = [];
+  final List<String> playedUris = [];
+  int stopCount = 0;
   bool running = false;
   ProcessingState phase = ProcessingState.idle;
   Duration pos = Duration.zero;
@@ -61,6 +63,7 @@ class _FakePlayer implements AudioPlayer {
   @override
   Future<void> play() async {
     running = true;
+    if (loadedUris.isNotEmpty) playedUris.add(loadedUris.last);
     states.add(PlayerState(true, ProcessingState.ready));
   }
 
@@ -72,6 +75,7 @@ class _FakePlayer implements AudioPlayer {
 
   @override
   Future<void> stop() async {
+    stopCount++;
     running = false;
     phase = ProcessingState.idle;
     states.add(PlayerState(false, ProcessingState.idle));
@@ -327,6 +331,149 @@ void main() {
       expect(find.text('القارئ الافتراضي'), findsNothing);
       expect(find.text('مرجع التفسير المعتمد'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    test('switching Qari while an ayah is actively playing switches immediately to new Qari (both verse-based and surah-only) without repeating old Qari', () async {
+      final player = _FakePlayer();
+      final alafasy = QuranReciter.defaultReciters.firstWhere((r) => r.id == 'alafasy');
+      final qatami = QuranReciter.defaultReciters.firstWhere((r) => r.id == 'qatami');
+      final islamSobhi = QuranReciter.defaultReciters.firstWhere((r) => r.id == 'islam_sobhi');
+      final service = QuranAudioService.forTesting(
+        player: player,
+        sourceResolver: (surah, ayah, reciter) async => AudioSource.uri(
+          Uri.parse(
+            QuranSurahQueueResolver.buildAudioUrl(
+              surah,
+              ayah,
+              reciter: reciter,
+              fullSurah: false,
+            ),
+          ),
+        ),
+        retryDelay: () async {},
+      );
+      service.setSelectedReciter(alafasy);
+
+      // Start playing single ayah 3 of Surah 1 with Alafasy
+      await service.playVerse(1, 3, singleVerse: true);
+      expect(player.playing, isTrue);
+      expect(
+        player.playedUris.last,
+        equals('https://everyayah.com/data/Alafasy_128kbps/001003.mp3'),
+      );
+
+      final stopsBeforeSwitch = player.stopCount;
+
+      // Switch mid-playback to verse-capable Qatami -> stops old player & plays Qatami
+      await service.switchReciter(qatami);
+      expect(player.stopCount, greaterThan(stopsBeforeSwitch));
+      expect(service.activeReciter.id, equals('qatami'));
+      expect(player.playing, isTrue);
+      expect(
+        player.playedUris.last,
+        equals('https://everyayah.com/data/Nasser_Alqatami_128kbps/001003.mp3'),
+      );
+
+      // Switch mid-playback to surah-only Islam Sobhi -> honors Islam Sobhi, never falls back to Alafasy
+      await service.switchReciter(islamSobhi);
+      expect(service.activeReciter.id, equals('islam_sobhi'));
+      expect(player.playing, isTrue);
+      expect(
+        player.playedUris.last,
+        equals('https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3'),
+      );
+      expect(service.hifdhRangeNotifier.value?.startAyah, equals(3));
+      expect(service.hifdhRangeNotifier.value?.endAyah, equals(3));
+
+      // Pausing then switching Qari keeps paused state while selecting new Qari
+      await service.pause();
+      expect(player.playing, isFalse);
+      await service.switchReciter(alafasy);
+      expect(service.activeReciter.id, equals('alafasy'));
+      expect(player.playing, isFalse);
+
+      service.dispose();
+    });
+
+    testWidgets('AyahActionMenuSheet study tools tray no longer includes خيارات التلاوة', (tester) async {
+      final player = _FakePlayer();
+      final audioService = createWidgetAudioService(player);
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          AyahActionMenuSheet(
+            surahNumber: 1,
+            ayahNumber: 1,
+            audioService: audioService,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('المعاني • المتشابهات • الوقف • التدبر'), findsOneWidget);
+      await tester.tap(find.text('أدوات الدراسة والتدبر'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('معاني الكلمات'), findsOneWidget);
+      expect(find.text('تدبر وملاحظات'), findsOneWidget);
+      expect(find.text('خيارات التلاوة'), findsNothing);
+      expect(find.text('تغيير القارئ وسرعة الصوت'), findsNothing);
+      audioService.dispose();
+    });
+
+    testWidgets('MushafReaderBottomBar multi-function player toggles continuous mode, speed sheet, and sleep timer cleanly across themes', (tester) async {
+      final player = _FakePlayer();
+      final audioService = createWidgetAudioService(player);
+      await audioService.playVerse(1, 2, singleVerse: true);
+      expect(audioService.isSingleVerseNotifier.value, isTrue);
+
+      for (final themeMode in MushafThemeMode.values) {
+        await tester.pumpWidget(
+          _wrapTestApp(
+            MushafReaderBottomBar(
+              currentPage: 1,
+              themeMode: themeMode,
+              onPageChanged: (_) {},
+              audioService: audioService,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+
+      // Toggle آية فقط -> متابعة
+      expect(find.text('آية فقط'), findsOneWidget);
+      await tester.tap(find.text('آية فقط'));
+      await tester.pump();
+      expect(audioService.isSingleVerseNotifier.value, isFalse);
+      expect(find.text('متابعة'), findsOneWidget);
+
+      // Speed sheet -> pick 1.5×
+      await tester.tap(find.text('1×'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1.5×'));
+      await tester.pumpAndSettle();
+      expect(audioService.speedNotifier.value, equals(1.5));
+      expect(find.text('1.5×'), findsOneWidget);
+
+      // Sleep timer sheet -> 15 دقيقة then cancel
+      await tester.tap(find.text('المؤقت'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15 دقيقة'));
+      await tester.pumpAndSettle();
+      expect(audioService.sleepTimerMinutesNotifier.value, equals(15));
+
+      await tester.tap(find.text('15:00'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('إلغاء المؤقت'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إلغاء المؤقت'));
+      await tester.pumpAndSettle();
+      expect(audioService.sleepTimerMinutesNotifier.value, isNull);
+
+      await audioService.stop();
+      audioService.dispose();
     });
 
     testWidgets('MushafViewerOverlayStack hides bottom bar cleanly off-screen with IgnorePointer when collapsed', (tester) async {

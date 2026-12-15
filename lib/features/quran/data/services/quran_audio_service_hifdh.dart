@@ -174,6 +174,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
     required int endAyah,
     int repeatCount = 1,
     QuranReciter? reciter,
+    bool autoPlay = true,
   }) async {
     final totalVerses = quran.getVerseCount(surah);
     final effectiveStart = startAyah.clamp(1, endAyah);
@@ -200,9 +201,9 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
           durMs,
           includeOpeningOnFirstAyah: effectiveStart == 1,
         );
-        _playWhenReady = true;
+        _playWhenReady = autoPlay;
         await _seekWithinFullSurah(startMs);
-        if (!isPlayingNotifier.value) {
+        if (autoPlay && !isPlayingNotifier.value) {
           await resume();
         }
         return;
@@ -210,7 +211,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
       await playFullSurah(
         surah: surah,
         reciter: r,
-        autoPlay: true,
+        autoPlay: autoPlay,
         hasExplicitEnd: true,
         initialAyah: effectiveStart,
       );
@@ -223,6 +224,7 @@ extension _QuranAudioHifdhHandlers on QuranAudioService {
       startAyah: effectiveStart,
       endAyah: effectiveEnd,
       reciter: r,
+      autoPlay: autoPlay,
     );
   }
 

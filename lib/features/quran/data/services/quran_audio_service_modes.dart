@@ -8,7 +8,8 @@ extension _QuranAudioModesHandlers on QuranAudioService {
 
     final surah = activeSurahNotifier.value;
     final ayah = activeAyahNotifier.value;
-    final shouldPlay = _playWhenReady;
+    final shouldPlay =
+        _playWhenReady || _player.playing || isLoadingNotifier.value;
     final wasFullSurah = isFullSurahMode;
     final wasContinuous = _isContinuous;
     final wasSingleVerse = _isSingleVerseOnly;
@@ -18,23 +19,28 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     setSelectedReciter(reciter);
     if (surah == null || ayah == null) return;
 
-    // Preserve a one-ayah session when the user changes reciters. Surah-only
-    // recordings cannot start at an ayah boundary, so select an ayah-based
-    // reciter instead of silently changing this into full-surah playback.
+    // Preserve the listener's chosen reciter in all cases. If switching to a
+    // surah-only reciter during single-verse playback, stream/seek that exact
+    // verse window via playHifdhRange instead of silently reverting reciter.
     if (wasSingleVerse) {
-      final verseReciter = reciter.isSurahBased
-          ? QuranReciter.defaultReciters.firstWhere(
-              (candidate) => !candidate.isSurahBased,
-            )
-          : reciter;
-      if (verseReciter.id != reciter.id) setSelectedReciter(verseReciter);
-      await playVerse(
-        surah,
-        ayah,
-        reciter: verseReciter,
-        singleVerse: true,
-        autoPlay: shouldPlay,
-      );
+      if (reciter.isSurahBased) {
+        await playHifdhRange(
+          surah: surah,
+          startAyah: ayah,
+          endAyah: ayah,
+          repeatCount: 1,
+          reciter: reciter,
+          autoPlay: shouldPlay,
+        );
+      } else {
+        await playVerse(
+          surah,
+          ayah,
+          reciter: reciter,
+          singleVerse: true,
+          autoPlay: shouldPlay,
+        );
+      }
       return;
     }
 
@@ -45,6 +51,7 @@ extension _QuranAudioModesHandlers on QuranAudioService {
         autoPlay: shouldPlay,
         initialAyah: ayah,
         queue: _surahPlaybackQueue,
+        downloadedOnly: _downloadedQueueOnly,
       );
     } else if (wasContinuous) {
       await playContinuous(
@@ -65,6 +72,22 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     }
   }
 
+  Future<void> _setContinuousModeImpl(bool continuous) async {
+    if (isFullSurahMode) return;
+    final surah = activeSurahNotifier.value;
+    final ayah = activeAyahNotifier.value;
+    if (surah == null || ayah == null) return;
+
+    _isContinuous = continuous;
+    _isSingleVerseOnly = !continuous;
+    isContinuousNotifier.value = continuous;
+    isSingleVerseNotifier.value = !continuous;
+    if (continuous && _endAyah <= 0) {
+      _hasExplicitEnd = false;
+      _endAyah = quran.getVerseCount(surah);
+    }
+  }
+
   Future<void> _playVerseImpl(
     int surah,
     int ayah, {
@@ -76,17 +99,33 @@ extension _QuranAudioModesHandlers on QuranAudioService {
         !QuranAudioService.isValidVerse(surah, ayah)) {
       return;
     }
-    var r = reciter ?? _selectedReciter;
+    final r = reciter ?? _selectedReciter;
     if (r.isSurahBased) {
-      r = QuranReciter.defaultReciters.firstWhere(
-        (candidate) => !candidate.isSurahBased,
-      );
-      setSelectedReciter(r);
+      if (singleVerse) {
+        await playHifdhRange(
+          surah: surah,
+          startAyah: ayah,
+          endAyah: ayah,
+          repeatCount: 1,
+          reciter: r,
+          autoPlay: autoPlay,
+        );
+      } else {
+        await playFullSurah(
+          surah: surah,
+          reciter: r,
+          initialAyah: ayah,
+          autoPlay: autoPlay,
+        );
+      }
+      return;
     }
     _ayahRepeatCount = 0;
     _surahRepeatIteration = 0;
     _isContinuous = false;
     _isSingleVerseOnly = singleVerse;
+    isContinuousNotifier.value = false;
+    isSingleVerseNotifier.value = singleVerse;
     isFullSurahModeNotifier.value = false;
     await _startPlay(surah, ayah, reciter: r, autoPlay: autoPlay);
   }
@@ -104,6 +143,8 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     }
     _isContinuous = true;
     _isSingleVerseOnly = false;
+    isContinuousNotifier.value = true;
+    isSingleVerseNotifier.value = false;
     _hasExplicitEnd = hasExplicitEnd;
     _endAyah = totalVerses;
     _pendingInitialSeekAyah = startAyah > 1 ? startAyah : 1;
@@ -272,6 +313,8 @@ extension _QuranAudioModesHandlers on QuranAudioService {
     _surahRepeatIteration = 0;
     _isContinuous = true;
     _isSingleVerseOnly = false;
+    isContinuousNotifier.value = true;
+    isSingleVerseNotifier.value = false;
     isFullSurahModeNotifier.value = false;
     _hasExplicitEnd = endAyah != null;
     _endAyah = endAyah ?? totalVerses;

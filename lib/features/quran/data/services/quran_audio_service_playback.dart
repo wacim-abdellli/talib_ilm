@@ -110,7 +110,9 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
 
         bool loaded = false;
         try {
-          if (attempt > 0 || player.processingState == ProcessingState.idle) {
+          if (attempt > 0 ||
+              player.playing ||
+              player.processingState == ProcessingState.idle) {
             await player.stop();
           }
           if (!_ownsOperation(operation)) return;
@@ -193,7 +195,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
     try {
       if (!_ownsOperation(operation)) return;
       final player = _player;
-      if (player.processingState == ProcessingState.idle) {
+      if (player.playing || player.processingState == ProcessingState.idle) {
         await player.stop();
       }
       await player
@@ -318,6 +320,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
     // 3. Single Verse Mode: stops after completing the requested single verse
     if (_isSingleVerseOnly) {
       _isSingleVerseOnly = false;
+      isSingleVerseNotifier.value = false;
       stop();
       return;
     }

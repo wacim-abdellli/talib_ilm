@@ -84,6 +84,8 @@ class QuranAudioService {
   final ValueNotifier<bool> isFullSurahModeNotifier = ValueNotifier<bool>(
     false,
   );
+  final ValueNotifier<bool> isSingleVerseNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isContinuousNotifier = ValueNotifier<bool>(false);
 
   Timer? _sleepTimer;
   DateTime? _sleepTimerEndTime;
@@ -354,6 +356,7 @@ class QuranAudioService {
     required int endAyah,
     int repeatCount = 1,
     QuranReciter? reciter,
+    bool autoPlay = true,
   }) =>
       _playHifdhRangeImpl(
         surah: surah,
@@ -361,7 +364,11 @@ class QuranAudioService {
         endAyah: endAyah,
         repeatCount: repeatCount,
         reciter: reciter,
+        autoPlay: autoPlay,
       );
+
+  Future<void> setContinuousMode(bool continuous) =>
+      _setContinuousModeImpl(continuous);
 
   void clearHifdhRange() => hifdhRangeNotifier.value = null;
 
@@ -402,6 +409,7 @@ class QuranAudioService {
     _surahRepeatIteration = 0;
     _isTransitioning = false;
     _isSingleVerseOnly = false;
+    isSingleVerseNotifier.value = false;
     isFullSurahModeNotifier.value = false;
     hifdhRangeNotifier.value = null;
     activeSurahNotifier.value = null;
@@ -409,6 +417,7 @@ class QuranAudioService {
     isPlayingNotifier.value = false;
     isLoadingNotifier.value = false;
     _isContinuous = false;
+    isContinuousNotifier.value = false;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerEndTime = null;
@@ -439,6 +448,8 @@ class QuranAudioService {
     stopAtEndOfSurahNotifier.dispose();
     sleepTimerRemainingSecondsNotifier.dispose();
     isFullSurahModeNotifier.dispose();
+    isSingleVerseNotifier.dispose();
+    isContinuousNotifier.dispose();
     _player.dispose();
   }
 

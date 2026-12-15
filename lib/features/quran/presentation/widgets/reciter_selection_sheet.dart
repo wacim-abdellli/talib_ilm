@@ -46,10 +46,8 @@ class ReciterSelectionSheet extends StatefulWidget {
       context: context,
       selectedReciter: audioService.activeReciter,
       onSelected: (reciter) {
-        unawaited(() async {
-          await QuranReaderPreferences.saveReciter(reciter);
-          await audioService.switchReciter(reciter);
-        }());
+        unawaited(audioService.switchReciter(reciter));
+        unawaited(QuranReaderPreferences.saveReciter(reciter));
       },
     );
   }

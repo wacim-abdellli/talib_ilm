@@ -217,10 +217,9 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
 
   void _playVerse() {
     HapticFeedback.mediumImpact();
+    final reciterName = widget.audioService.activeReciter.name;
     Navigator.of(context).pop();
     widget.audioService.setRepeatMode(AudioRepeatMode.none);
-    final switchedToAyahReciter =
-        widget.audioService.selectedReciter.isSurahBased;
     widget.audioService.playVerse(
       widget.surahNumber,
       widget.ayahNumber,
@@ -229,9 +228,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
     final surahName = quran.getSurahNameArabic(widget.surahNumber);
     AppSnackbar.info(
       context,
-      switchedToAyahReciter
-          ? 'تعذر بدء التلاوة من منتصف السورة بهذا القارئ؛ تم اختيار مشاري العفاسي لتلاوة الآية ${widget.ayahNumber} فقط من سورة $surahName'
-          : 'تلاوة الآية ${widget.ayahNumber} فقط من سورة $surahName',
+      'تلاوة الآية ${widget.ayahNumber} من سورة $surahName • $reciterName',
     );
   }
 
@@ -509,7 +506,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                                             ),
                                           ),
                                           Text(
-                                            'المعاني • المتشابهات • الوقف • التدبر • القارئ',
+                                            'المعاني • المتشابهات • الوقف • التدبر',
                                             style: textTheme.caption.copyWith(
                                               color: palette.textMuted,
                                             ),
@@ -570,14 +567,6 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
                                       subtitle: 'تدوين خواطر وتأملات إيمانية',
                                       color: palette.primary,
                                       onTap: () => _openDetailsAtTab(5),
-                                    ),
-                                    Divider(height: 1, color: palette.border),
-                                    AyahActionTile(
-                                      icon: Icons.record_voice_over_rounded,
-                                      title: 'خيارات التلاوة',
-                                      subtitle: 'تغيير القارئ وسرعة الصوت',
-                                      color: palette.primary,
-                                      onTap: () => _openDetailsAtTab(4),
                                     ),
                                   ],
                                 )
