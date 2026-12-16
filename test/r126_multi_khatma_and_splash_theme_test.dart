@@ -225,8 +225,31 @@ void main() {
       expect(mainActivity, contains('widget_theme_user_selected'));
 
       expect(
-        File('assets/branding/splash_transparent.png').existsSync(),
+        File('assets/branding/native_badge_light.png').existsSync(),
         isTrue,
+      );
+      expect(
+        File('assets/branding/native_badge_dark.png').existsSync(),
+        isTrue,
+      );
+      expect(
+        File('android/app/src/main/res/drawable-xxxhdpi/android12branding.png')
+            .existsSync(),
+        isTrue,
+      );
+      final stylesV31 = File(
+        'android/app/src/main/res/values-v31/styles.xml',
+      ).readAsStringSync();
+      final stylesNightV31 = File(
+        'android/app/src/main/res/values-night-v31/styles.xml',
+      ).readAsStringSync();
+      expect(
+        stylesV31,
+        contains('android:windowSplashScreenBrandingImage'),
+      );
+      expect(
+        stylesNightV31,
+        contains('android:windowSplashScreenBrandingImage'),
       );
     });
   });

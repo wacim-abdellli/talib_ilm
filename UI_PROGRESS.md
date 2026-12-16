@@ -1,3 +1,17 @@
+## Stage R130 — Creative Illuminated Native Launch Splash (Basmala, Rosette Logo, Dua & Hadith) (16 December 2026)
+
+- **Branch / Tag**: `ui/r130-creative-native-bismillah-splash` (`ui-r130-done`), fast-forward merged to `main`.
+- **Instant Native Illuminated Launch Screen (`0.00ms` — Zero Blank White/Black Page)**:
+  - Rendered crisp Flutter-Skia Arabic calligraphy assets matching `AppPalette.light` (`#FFFFFF` / `#B45309` / `#1C1917`) and `AppPalette.dark` (`#000000` / `#FBBF24` / `#FAF8F5`) using bundled `Amiri` and `Cairo` fonts plus our `728×728` RGBA Mihrab emblem:
+    - `assets/branding/native_badge_light.png` & `assets/branding/native_badge_dark.png` (`1024×1024` centered safely inside Android 12's circular mask): `السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ`, `۞ بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۞`, 12-point Islamic Rosette Medallion with the Mihrab & Mushaf emblem, `طَالِبُ العِلْمِ`, `زَادُ الْمُسْلِمِ فِي طَلَبِ الْعِلْمِ الشَّرْعِيِّ`, and `۞ رَبِّ زِدْنِي عِلْمًا ۞`.
+    - `android/app/src/main/res/drawable-{mdpi..xxxhdpi}/android12branding.png` & `drawable-night-{mdpi..xxxhdpi}/android12branding.png`: Prophetic Hadith (`«مَنْ سَلَكَ طَرِيقاً يَلْتَمِسُ فِيهِ عِلْماً سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقاً إِلَى الْجَنَّةِ»`) with gold accent divider, wired via `android:windowSplashScreenBrandingImage` in `values-v31/styles.xml` and `values-night-v31/styles.xml`.
+  - Regenerated all Android (`android12splash.png`, `splash.png`), iOS (`LaunchImage*.png`), and Web splash assets via `dart run flutter_native_splash:create` and removed unused `splash_transparent.png`.
+- **SplashPage Ornament Font Polish**:
+  - Updated the `۞` accents flanking `رَبِّ زِدْنِي عِلْمًا` in [lib/features/splash/presentation/splash_page.dart](lib/features/splash/presentation/splash_page.dart) to use `textTheme.mushafChrome` (`ScheherazadeNew`) instead of `Cairo` so the Islamic ornament renders cleanly without missing-glyph boxes.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r122_publish_config_readiness_test.dart` and `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `flutter test --no-pub test/r126_multi_khatma_and_splash_theme_test.dart test/r122_publish_config_readiness_test.dart test/widget_test.dart` (`+9` passed, `0` failed), and `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`).
+
 ## Stage R129 — High-Res 32-Bit RGBA Mihrab Emblems & Post-Frame 1-Second Visible Basmala Splash (16 December 2026)
 
 - **Branch / Tag**: `ui/r129-crisp-logo-and-splash-timing` (`ui-r129-done`), fast-forward merged to `main`.

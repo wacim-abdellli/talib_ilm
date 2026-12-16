@@ -326,9 +326,8 @@ class _SplashPageState extends State<SplashPage>
                               children: [
                                 TextSpan(
                                   text: '۞ ',
-                                  style: textTheme.caption.copyWith(
+                                  style: textTheme.mushafChrome.copyWith(
                                     color: palette.gold,
-                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 TextSpan(
@@ -340,9 +339,8 @@ class _SplashPageState extends State<SplashPage>
                                 ),
                                 TextSpan(
                                   text: ' ۞',
-                                  style: textTheme.caption.copyWith(
+                                  style: textTheme.mushafChrome.copyWith(
                                     color: palette.gold,
-                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ],

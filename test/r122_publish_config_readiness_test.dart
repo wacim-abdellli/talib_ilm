@@ -11,10 +11,10 @@ void main() {
       expect(pubspec, contains('color_dark: "#000000"'));
       expect(
         pubspec,
-        contains('image_dark: "assets/branding/splash_transparent.png"'),
+        contains('image_dark: "assets/branding/native_badge_dark.png"'),
       );
       expect(
-        File('assets/branding/splash_transparent.png').existsSync(),
+        File('assets/branding/native_badge_dark.png').existsSync(),
         isTrue,
       );
     });
