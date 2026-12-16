@@ -4,7 +4,7 @@
 **Application Name:** طالب العلم (talib_ilm)  
 **Package Identifier:** `com.talibilm.app`  
 **Contact / Publisher:** Talib Ilm Development Team (Community Islamic Knowledge Project)  
-**Public Policy URL:** https://github.com/wacim-abdellli/talib_ilm/blob/main/docs/PRIVACY_POLICY.md
+**Public Policy URL:** https://wacim-abdellli.github.io/talib-ilm-privacy/
 
 ---
 
