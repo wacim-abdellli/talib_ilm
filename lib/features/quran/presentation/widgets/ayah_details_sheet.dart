@@ -421,6 +421,7 @@ class _AyahDetailsSheetState extends State<AyahDetailsSheet>
                                 height: 1.6,
                               ),
                               isTajweedEnabled: true,
+                              isDark: palette.isDark,
                             ),
                           ),
                           textAlign: TextAlign.center,

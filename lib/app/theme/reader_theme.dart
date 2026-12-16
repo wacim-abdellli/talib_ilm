@@ -76,12 +76,12 @@ class ReaderSurfaceColors {
       case ShamelaReaderSurface.normal:
         return ReaderSurfaceTokens(
           bg: isDark ? const Color(0xFF090807) : const Color(0xFFFAF9F5),
-          surfaceRaised: isDark ? const Color(0xFF141210) : const Color(0xFFF2EFE9),
+          surfaceRaised: isDark ? const Color(0xFF1B1916) : const Color(0xFFF2EFE9),
           text: isDark ? const Color(0xFFFAF8F5) : const Color(0xFF1E2120),
-          textMuted: isDark ? const Color(0xFFA8A096) : const Color(0xFF5B6270),
+          textMuted: isDark ? const Color(0xFFB2AAA0) : const Color(0xFF5B6270),
           hadithGreen: isDark ? const Color(0xFF4ADE80) : const Color(0xFF1B6B3F),
           citationBlue: isDark ? const Color(0xFF93C5FD) : const Color(0xFF1E3A8A),
-          border: isDark ? const Color(0xFF262018) : const Color(0xFFE2DFD6),
+          border: isDark ? const Color(0xFF352F27) : const Color(0xFFE2DFD6),
           label: 'الافتراضي',
         );
       case ShamelaReaderSurface.parchment:
@@ -98,12 +98,12 @@ class ReaderSurfaceColors {
       case ShamelaReaderSurface.night:
         return const ReaderSurfaceTokens(
           bg: Color(0xFF090807), // Velvet obsidian pure dark surface (no blue tint)
-          surfaceRaised: Color(0xFF141210), // Warm charcoal raised surface (no blue tint)
+          surfaceRaised: Color(0xFF1B1916), // Warm charcoal raised surface (no blue tint)
           text: Color(0xFFFAF8F5), // High-contrast warm cream night text
-          textMuted: Color(0xFFA8A096), // Warm stone muted text (no blue tint)
+          textMuted: Color(0xFFB2AAA0), // Warm stone muted text (no blue tint)
           hadithGreen: Color(0xFF4ADE80),
           citationBlue: Color(0xFF93C5FD),
-          border: Color(0xFF262018), // Warm dark border (no blue tint)
+          border: Color(0xFF352F27), // Warm dark border (no blue tint)
           label: 'داكن هادئ',
         );
     }
@@ -239,12 +239,12 @@ class MutunThemeColors {
       return const MutunThemeTokens(
         rosetteGold: Color(0xFFD4AF37),
         activeParagraphBg: Color(0xFF28231C),
-        activeParagraphBorder: Color(0xFF453C30),
+        activeParagraphBorder: Color(0xFF544939),
         paragraphNumber: Color(0xFFB3A89B),
-        cardBg: Color(0xFF141210),
-        cardBorder: Color(0xFF262018),
-        audioBarBg: Color(0xFF100E0B),
-        audioBarBorder: Color(0xFF262018),
+        cardBg: Color(0xFF151311),
+        cardBorder: Color(0xFF352F27),
+        audioBarBg: Color(0xFF161411),
+        audioBarBorder: Color(0xFF352F27),
       );
     } else {
       return const MutunThemeTokens(

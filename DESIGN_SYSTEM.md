@@ -10,11 +10,11 @@ Calm Scholar: neutral warm/obsidian surfaces, restrained gold/amber accent (~10%
 | Token | Light (Warm Ivory) | Dark (AMOLED Obsidian) | Usage |
 |---|---|---|---|
 | `bg` | `#FAF8F5` | `#000000` | Scaffold background |
-| `surface` | `#FFFFFF` | `#070707` | Cards, list tiles |
-| `surfaceRaised` | `#FFFFFF` | `#0F0F0F` | Bottom sheets, dialogs, nav bar |
-| `surfaceMuted` | `#F4EFE6` | `#090909` | Inputs, recessed pills, chips |
-| `border` | `#E5DDD0` | `#1C1A17` | 1px borders, dividers |
-| `text` / `textMuted` / `textSubtle` | `#1C1917` / `#5E574E` / `#716A62` | `#FAF8F5` / `#A8A096` / `#8A8278` | Primary / secondary / caption text |
+| `surface` | `#FFFFFF` | `#141210` | Cards, list tiles |
+| `surfaceRaised` | `#FFFFFF` | `#26221D` | Bottom sheets, dialogs, nav bar |
+| `surfaceMuted` | `#F4EFE6` | `#1E1B17` | Inputs, recessed pills, chips |
+| `border` | `#E5DDD0` | `#3E3830` | 1px borders, dividers |
+| `text` / `textMuted` / `textSubtle` | `#1C1917` / `#5E574E` / `#716A62` | `#FAF8F5` / `#B5ADA2` / `#9B9388` | Primary / secondary / caption text |
 | `primary` / `onPrimary` | `#8C580B` / `#FFFFFF` | `#F59E0B` / `#171203` | Primary CTAs, active indicators |
 | `primarySoft` / `onPrimarySoft` | `#FEF3C7` / `#713F08` | `#1E170A` / `#FDE68A` | Tonal buttons, selected chips, badges |
 | `gold` / `goldSoft` | `#B45309` / `#FEF3C7` | `#FBBF24` / `#1E170A` | Milestones, streaks, bookmarks |

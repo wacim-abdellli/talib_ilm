@@ -94,7 +94,7 @@ class AppSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: palette.border,
+                  color: palette.textSubtle.withValues(alpha: 0.45),
                   borderRadius: AppRadius.pillRadius,
                 ),
               ),

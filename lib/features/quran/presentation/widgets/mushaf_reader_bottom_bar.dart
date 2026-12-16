@@ -168,6 +168,8 @@ class MushafReaderBottomBar extends StatelessWidget {
     required Color textColor,
     required Color textMutedColor,
   }) {
+    final isDarkLegendBg = themeMode == MushafThemeMode.dark ||
+        (themeMode == MushafThemeMode.white && palette.isDark);
     return InkWell(
       onTap: () {
         HapticFeedback.lightImpact();
@@ -190,31 +192,31 @@ class MushafReaderBottomBar extends StatelessWidget {
           runSpacing: AppSpace.xxs,
           children: [
             _buildTajweedItem(
-              color: TajweedPalette.madd,
+              color: TajweedPalette.maddFor(isDarkLegendBg),
               label: 'مدود (4-6)',
               textTheme: textTheme,
               textColor: textColor,
             ),
             _buildTajweedItem(
-              color: TajweedPalette.maddShort,
+              color: TajweedPalette.maddShortFor(isDarkLegendBg),
               label: 'حركتان',
               textTheme: textTheme,
               textColor: textColor,
             ),
             _buildTajweedItem(
-              color: TajweedPalette.ikhfaa,
+              color: TajweedPalette.ikhfaaFor(isDarkLegendBg),
               label: 'غنة وإخفاء',
               textTheme: textTheme,
               textColor: textColor,
             ),
             _buildTajweedItem(
-              color: TajweedPalette.qalqalah,
+              color: TajweedPalette.qalqalahFor(isDarkLegendBg),
               label: 'قلقلة',
               textTheme: textTheme,
               textColor: textColor,
             ),
             _buildTajweedItem(
-              color: TajweedPalette.silent,
+              color: TajweedPalette.silentFor(isDarkLegendBg),
               label: 'لا يُلفظ',
               textTheme: textTheme,
               textColor: textColor,

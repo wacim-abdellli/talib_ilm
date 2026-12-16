@@ -173,24 +173,24 @@ class AppPalette extends ThemeExtension<AppPalette> {
     progressTrackBorder: Color(0xFF8C7E6A),
   );
 
-  /// Dark theme palette — Pure AMOLED Obsidian & Imperial Radiant Gold
+  /// Dark theme palette — Warm AMOLED Obsidian & Imperial Radiant Gold
   static const dark = AppPalette(
     bg: Color(0xFF000000),
-    surface: Color(0xFF070707),
-    surfaceRaised: Color(0xFF0F0F0F),
-    surfaceMuted: Color(0xFF090909),
-    border: Color(0xFF1C1A17),
+    surface: Color(0xFF141210),
+    surfaceRaised: Color(0xFF26221D),
+    surfaceMuted: Color(0xFF1E1B17),
+    border: Color(0xFF3E3830),
     text: Color(0xFFFAF8F5),
-    textMuted: Color(0xFFA8A096),
-    textSubtle: Color(0xFF8A8278),
+    textMuted: Color(0xFFB5ADA2),
+    textSubtle: Color(0xFF9B9388),
     primary: Color(0xFFF59E0B),
     onPrimary: Color(0xFF171203),
-    primarySoft: Color(0xFF1E170A),
+    primarySoft: Color(0xFF261C0A),
     onPrimarySoft: Color(0xFFFDE68A),
     gold: Color(0xFFFBBF24),
     goldFill: Color(0xFFF59E0B),
     onGold: Color(0xFF2C1300),
-    goldSoft: Color(0xFF1E170A),
+    goldSoft: Color(0xFF261C0A),
     success: Color(0xFF34D399),
     error: Color(0xFFF87171),
     errorSoft: Color(0xFF3B1414),
@@ -200,10 +200,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     logoSymbol: 'assets/branding/symbol_on_dark.png',
     logoLockup: 'assets/branding/lockup_on_dark.png',
     splashBg: Color(0xFF000000),
-    splashCardBg: Color(0xFF0F0F0F),
-    splashCardBorder: Color(0xFF221A12),
-    progressTrack: Color(0xFF26221D),
-    progressTrackBorder: Color(0xFF787168),
+    splashCardBg: Color(0xFF1E1B17),
+    splashCardBorder: Color(0xFF3E3830),
+    progressTrack: Color(0xFF28241E),
+    progressTrackBorder: Color(0xFF7E776E),
   );
 
   /// Default Mushaf theme mode aligning with palette brightness
@@ -381,7 +381,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const MutunLevelColors(
               fg: Color(0xFF86EFAC),
               bg: Color(0xFF062E19),
-              border: Color(0xFF15803D),
+              border: Color(0xFF22C55E),
             )
           : const MutunLevelColors(
               fg: Color(0xFF166534),
@@ -488,7 +488,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const MutunLevelColors(
               fg: Color(0xFF5EEAD4),
               bg: Color(0xFF042F2E),
-              border: Color(0xFF0F766E),
+              border: Color(0xFF14B8A6),
             )
           : const MutunLevelColors(
               fg: Color(0xFF0F766E),
@@ -502,7 +502,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         ? const MutunLevelColors(
             fg: Color(0xFFFBBF24),
             bg: Color(0xFF2C200C),
-            border: Color(0xFF78350F),
+            border: Color(0xFFD97706),
           )
         : const MutunLevelColors(
             fg: Color(0xFF9E640B),
@@ -522,7 +522,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const FanDisciplineColors(
               primary: Color(0xFF93C5FD),
               softBg: Color(0xFF172554),
-              border: Color(0xFF2563EB),
+              border: Color(0xFF3B82F6),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF1D4ED8),
@@ -537,7 +537,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const FanDisciplineColors(
               primary: Color(0xFF6EE7B7),
               softBg: Color(0xFF064E3B),
-              border: Color(0xFF059669),
+              border: Color(0xFF10B981),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF047857),
@@ -552,7 +552,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const FanDisciplineColors(
               primary: Color(0xFFD8B4FE),
               softBg: Color(0xFF3B0764),
-              border: Color(0xFF9333EA),
+              border: Color(0xFFA855F7),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF6B21A8),
@@ -582,7 +582,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const FanDisciplineColors(
               primary: Color(0xFF2DD4BF),
               softBg: Color(0xFF134E4A),
-              border: Color(0xFF0D9488),
+              border: Color(0xFF14B8A6),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF0F766E),
@@ -595,9 +595,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     if (s == 'tajweed' || s.contains('تجويد') || s.contains('تلاوة')) {
       return isDark
           ? const FanDisciplineColors(
-              primary: Color(0xFF38BDF8),
-              softBg: Color(0xFF0C4A6E),
-              border: Color(0xFF0284C7),
+              primary: Color(0xFF7DD3FC),
+              softBg: Color(0xFF082F49),
+              border: Color(0xFF0EA5E9),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF0369A1),
@@ -672,7 +672,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           ? const FanDisciplineColors(
               primary: Color(0xFF818CF8),
               softBg: Color(0xFF1E1B4B),
-              border: Color(0xFF4F46E5),
+              border: Color(0xFF6366F1),
             )
           : const FanDisciplineColors(
               primary: Color(0xFF4338CA),
@@ -1208,6 +1208,25 @@ class TajweedPalette {
   static const Color madd = Color(0xFFDC2626); // Crimson Red
   static const Color maddShort = Color(0xFFEA580C); // Vivid Coral / Orange (مد حركتان)
   static const Color silent = Color(0xFF9CA3AF); // Neutral Slate Gray (أحرف لا تُلفظ)
+
+  // Luminous dark-mode variants calibrated for >= 6.0:1 contrast on #080706 & #1A1815
+  static const Color ghunnahDark = Color(0xFFF59E0B);
+  static const Color qalqalahDark = Color(0xFF38BDF8);
+  static const Color ikhfaaDark = Color(0xFF34D399);
+  static const Color idghamDark = Color(0xFFC084FC);
+  static const Color iqlabDark = Color(0xFFFB923C);
+  static const Color maddDark = Color(0xFFF87171);
+  static const Color maddShortDark = Color(0xFFFB923C);
+  static const Color silentDark = Color(0xFF9CA3AF);
+
+  static Color ghunnahFor(bool isDark) => isDark ? ghunnahDark : ghunnah;
+  static Color qalqalahFor(bool isDark) => isDark ? qalqalahDark : qalqalah;
+  static Color ikhfaaFor(bool isDark) => isDark ? ikhfaaDark : ikhfaa;
+  static Color idghamFor(bool isDark) => isDark ? idghamDark : idgham;
+  static Color iqlabFor(bool isDark) => isDark ? iqlabDark : iqlab;
+  static Color maddFor(bool isDark) => isDark ? maddDark : madd;
+  static Color maddShortFor(bool isDark) => isDark ? maddShortDark : maddShort;
+  static Color silentFor(bool isDark) => isDark ? silentDark : silent;
 }
 
 /// Reading surfaces for Mushaf
@@ -1233,17 +1252,17 @@ class MushafColors {
   static const Color darkBg = Color(0xFF080706);
   static const Color darkText = Color(0xFFFAF6EE);
   static const Color darkVerseNumber = Color(0xFFD4AF37);
-  static const Color darkBannerBg = Color(0xFF13110E);
+  static const Color darkBannerBg = Color(0xFF161411);
   static const Color darkBannerBorder = Color(0xFF8C7338);
   static const Color darkBannerText = Color(0xFFF5D78E);
   static const Color darkBannerSubtext = Color(0xFFC7AA64);
 
-  static const Color darkOverlayBg = Color(0xFF100E0C);
-  static const Color darkOverlayBorder = Color(0xFF231F1A);
-  static const Color darkOverlayPill = Color(0xFF1A1713);
-  static const Color darkMuted = Color(0xFFA8A096);
-  static const Color darkCardBorder = Color(0xFF24201A);
-  static const Color darkBadgeBg = Color(0xFF1A1713);
+  static const Color darkOverlayBg = Color(0xFF161411);
+  static const Color darkOverlayBorder = Color(0xFF352F27);
+  static const Color darkOverlayPill = Color(0xFF211D18);
+  static const Color darkMuted = Color(0xFFB2AAA0);
+  static const Color darkCardBorder = Color(0xFF352F27);
+  static const Color darkBadgeBg = Color(0xFF211D18);
 
   static const Color sepiaOverlayBg = Color(0xFFF4ECE0);
   static const Color sepiaOverlayBorder = Color(0xFFDFD4C4);

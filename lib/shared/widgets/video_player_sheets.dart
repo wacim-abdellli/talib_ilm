@@ -24,7 +24,7 @@ class VideoPlayerSheets {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadiusDirectional.vertical(
           top: Radius.circular(AppRadius.xl),
@@ -266,7 +266,7 @@ class VideoPlayerSheets {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadiusDirectional.vertical(
           top: Radius.circular(AppRadius.xl),

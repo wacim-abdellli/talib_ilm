@@ -40,9 +40,7 @@ class QuranAudioStorageHeader extends StatelessWidget {
         padding: const EdgeInsetsDirectional.all(AppSpace.md),
         color: palette.surface,
         borderRadius: AppRadius.lgRadius,
-        border: Border.all(
-          color: palette.border.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: palette.border.withValues(alpha: 0.7)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -100,10 +98,11 @@ class QuranAudioStorageHeader extends StatelessWidget {
                                   Text(
                                     currentReciter.isCompleteMushaf
                                         ? (currentReciter.isSurahBased
-                                            ? 'المصحف المرتل الكامل (بالسورة)'
-                                            : currentReciter.supportsFullSurahUrl
-                                                ? 'سور كاملة وآية بآية • مرتل'
-                                                : 'تلاوة آية بآية • مرتل')
+                                              ? 'المصحف المرتل الكامل (بالسورة)'
+                                              : currentReciter
+                                                    .supportsFullSurahUrl
+                                              ? 'سور كاملة وآية بآية • مرتل'
+                                              : 'تلاوة آية بآية • مرتل')
                                         : 'تلاوات وسور مختارة (${currentReciter.surahCount} سورة)',
                                     style: textTheme.caption.copyWith(
                                       color: palette.textMuted,
@@ -118,7 +117,7 @@ class QuranAudioStorageHeader extends StatelessWidget {
                                 vertical: AppSpace.xs,
                               ),
                               decoration: BoxDecoration(
-                                color: palette.primarySoft.withValues(alpha: 0.15),
+                                color: palette.primarySoft,
                                 borderRadius: AppRadius.pillRadius,
                               ),
                               child: Row(
@@ -178,7 +177,9 @@ class QuranAudioStorageHeader extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(
-                                text: QuranAudioDownloader.formatBytes(totalStorageBytes),
+                                text: QuranAudioDownloader.formatBytes(
+                                  totalStorageBytes,
+                                ),
                                 style: textTheme.label.copyWith(
                                   color: palette.gold,
                                   fontWeight: FontWeight.bold,

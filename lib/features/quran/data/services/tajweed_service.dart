@@ -38,6 +38,7 @@ class TajweedService {
     String? quranComMarkup,
     required TextStyle baseStyle,
     required bool isTajweedEnabled,
+    bool isDark = false,
   }) {
     if (!isTajweedEnabled) {
       return [
@@ -46,7 +47,7 @@ class TajweedService {
     }
 
     final cacheKey =
-        '$plainUthmani|${quranComMarkup ?? ""}|${baseStyle.color?.toARGB32()}|${baseStyle.fontSize}|${baseStyle.height}';
+        '$plainUthmani|${quranComMarkup ?? ""}|${baseStyle.color?.toARGB32()}|${baseStyle.fontSize}|${baseStyle.height}|$isDark';
     final cached = _spanCache[cacheKey];
     if (cached != null) {
       return cached;
@@ -55,7 +56,11 @@ class TajweedService {
     final List<TextSpan> spans;
     if (quranComMarkup != null && quranComMarkup.contains('<tajweed')) {
       final cleaned = quranComMarkup.replaceAll(_endAyahSpan, '').trim();
-      spans = buildMarkupSpans(cleaned, baseStyle: baseStyle);
+      spans = buildMarkupSpans(
+        cleaned,
+        baseStyle: baseStyle,
+        isDark: isDark,
+      );
     } else {
       spans = buildTajweedSpans(
         plainUthmani,
@@ -76,6 +81,7 @@ class TajweedService {
     String markup, {
     required TextStyle baseStyle,
     int startIndex = 0,
+    bool isDark = false,
   }) {
     final spans = <TextSpan>[];
     var i = startIndex;
@@ -109,14 +115,14 @@ class TajweedService {
 
       final className = classMatch.group(1) ?? classMatch.group(2)!;
       final inner = markup.substring(innerStart, closeIndex);
-      final ruleColor = _colorForMarkupClass(className);
+      final ruleColor = _colorForMarkupClass(className, isDark: isDark);
       final segmentStyle = ruleColor != null
           ? baseStyle.copyWith(color: ruleColor)
           : baseStyle;
 
       if (inner.contains('<tajweed')) {
         spans.addAll(
-          buildMarkupSpans(inner, baseStyle: segmentStyle),
+          buildMarkupSpans(inner, baseStyle: segmentStyle, isDark: isDark),
         );
       } else {
         _appendPlainText(spans, inner, segmentStyle);
@@ -137,7 +143,10 @@ class TajweedService {
     spans.add(TextSpan(text: text, style: style));
   }
 
-  static Color? _colorForMarkupClass(String rawClass) {
+  static Color? _colorForMarkupClass(
+    String rawClass, {
+    bool isDark = false,
+  }) {
     final c = rawClass.toLowerCase().replaceAll('-', '_');
 
     if (c == 'ham_wasl' ||
@@ -147,22 +156,22 @@ class TajweedService {
       return null;
     }
     if (c.contains('ghunnah') && !c.contains('no_ghunnah')) {
-      return TajweedPalette.ghunnah;
+      return TajweedPalette.ghunnahFor(isDark);
     }
     if (c.contains('qalaq') || c.contains('qalq')) {
-      return TajweedPalette.qalqalah;
+      return TajweedPalette.qalqalahFor(isDark);
     }
     if (c.contains('ikhfa') || c.contains('ikhfaa')) {
-      return TajweedPalette.ikhfaa;
+      return TajweedPalette.ikhfaaFor(isDark);
     }
     if (c.contains('iqlab')) {
-      return TajweedPalette.iqlab;
+      return TajweedPalette.iqlabFor(isDark);
     }
     if (c.contains('idgh') || c.contains('idga')) {
-      return TajweedPalette.idgham;
+      return TajweedPalette.idghamFor(isDark);
     }
     if (c.contains('madd')) {
-      return TajweedPalette.madd;
+      return TajweedPalette.maddFor(isDark);
     }
     return null;
   }

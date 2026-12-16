@@ -49,7 +49,7 @@ class TajweedGuideSheet extends StatelessWidget {
               _buildGuideCard(
                 palette: palette,
                 textTheme: textTheme,
-                color: TajweedPalette.madd,
+                color: TajweedPalette.maddFor(palette.isDark),
                 title: 'المدود الطويلة (4 إلى 6 حركات)',
                 description:
                     'المد اللازم (6 حركات)، والمد المتصل والمنفصل والصلة الكبرى (4 أو 5 حركات).',
@@ -60,7 +60,7 @@ class TajweedGuideSheet extends StatelessWidget {
               _buildGuideCard(
                 palette: palette,
                 textTheme: textTheme,
-                color: TajweedPalette.maddShort,
+                color: TajweedPalette.maddShortFor(palette.isDark),
                 title: 'مد حركتان (طبيعي / صلة صغرى)',
                 description:
                     'المد الطبيعي الأصلي، ومد البدل، ومد العِوَض، وصلة هاء الضمير الصغرى.',
@@ -71,7 +71,7 @@ class TajweedGuideSheet extends StatelessWidget {
               _buildGuideCard(
                 palette: palette,
                 textTheme: textTheme,
-                color: TajweedPalette.ikhfaa,
+                color: TajweedPalette.ikhfaaFor(palette.isDark),
                 title: 'الغنة والإخفاء والإدغام بغنة',
                 description:
                     'النون والميم المشددتان، الإخفاء الحقيقي والشفوي، والإدغام بغنة (ينمو).',
@@ -82,7 +82,7 @@ class TajweedGuideSheet extends StatelessWidget {
               _buildGuideCard(
                 palette: palette,
                 textTheme: textTheme,
-                color: TajweedPalette.qalqalah,
+                color: TajweedPalette.qalqalahFor(palette.isDark),
                 title: 'القلقلة وتفخيم الحروف',
                 description:
                     'اضطراب المخرج عند النطق بحروف القلقلة ساكنة (ق، ط، ب، ج، د)، وتفخيم الراء واللام.',
@@ -93,7 +93,7 @@ class TajweedGuideSheet extends StatelessWidget {
               _buildGuideCard(
                 palette: palette,
                 textTheme: textTheme,
-                color: TajweedPalette.silent,
+                color: TajweedPalette.silentFor(palette.isDark),
                 title: 'أحرف لا تُلفظ (تُكتب ولا تُنطق)',
                 description:
                     'همزة الوصل في درج الكلام، اللام الشمسية المدغمة، والألف الفارقة بعد واو الجماعة.',
@@ -127,10 +127,7 @@ class TajweedGuideSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surfaceRaised,
         borderRadius: AppRadius.mdRadius,
-        border: Border.all(
-          color: palette.border,
-          width: 0.8,
-        ),
+        border: Border.all(color: palette.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,10 +137,7 @@ class TajweedGuideSheet extends StatelessWidget {
               Container(
                 width: 14,
                 height: 14,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
               const SizedBox(width: AppSpace.sm),
               Expanded(

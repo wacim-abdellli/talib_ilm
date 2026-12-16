@@ -17,7 +17,7 @@ class HadithCollectionPickerSheet {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.sheetTopRadius,
       ),

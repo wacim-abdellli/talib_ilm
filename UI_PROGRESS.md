@@ -1,3 +1,20 @@
+## Stage R121 — Whole-App Dark Mode UI/UX & WCAG Contrast Audit (16 December 2026)
+
+- **Branch / Tag**: `ui/r121-dark-mode-audit-and-polish` (`ui-r121-done`), fast-forward merged to `main`.
+- **Dark Surface Hierarchy & Border Contrast Fix (`AppPalette.dark`)**:
+  - Upgraded `AppPalette.dark` in `lib/app/theme/app_palette.dart` and synced `DESIGN_SYSTEM.md` from near-indistinguishable `#070707`/`#090909`/`#0F0F0F`/`#1C1A17` (1.01:1–1.21:1) to a crisp AMOLED obsidian 3-tier elevation hierarchy (`bg: #000000`, `surface: #141210`, `surfaceMuted: #1E1B17`, `surfaceRaised: #26221D`, `border: #3E3830`), with WCAG-verified `textMuted: #B5ADA2`, `textSubtle: #9B9388`, `primarySoft`/`goldSoft: #261C0A`, `splashCardBg: #1E1B17`, `splashCardBorder: #3E3830`, `progressTrack: #28241E`, and `progressTrackBorder: #7E776E` (`>= 5.21:1` caption contrast even on `surfaceRaised`).
+  - Upgraded `ReaderSurfaceColors.normal`/`night` and `MutunThemeColors.dark` (`lib/app/theme/reader_theme.dart`) plus `MushafColors.dark*` chrome tokens (`darkOverlayBg #161411`, `darkOverlayBorder #352F27`, `darkOverlayPill #211D18`, `darkCardBorder #352F27`, `darkBadgeBg #211D18`, `darkBannerBg #161411`, `darkMuted #B2AAA0`).
+- **Dark Category, Mutun & Fan Border Contrast Fixes (`lib/app/theme/app_palette.dart`)**:
+  - Fixed below-3.0:1 dark borders on `mutunLevel` (Levels 0/5/Fallback) and `fanColor` (`Aqidah`, `Fiqh`, `Usul`, `Tafsir`, `Arabic`, and `Tajweed` where both `primary` -> `#7DD3FC` and `border` -> `#0EA5E9` now pass WCAG AA/UI).
+- **Dark Tajweed Palette Calibration**:
+  - Added dark-calibrated `TajweedPalette.*For(bool isDark)` helpers (`>= 6.0:1` on both `MushafColors.darkBg` `#080706` and `AppPalette.dark.surfaceMuted` `#1E1B17`) and wired them into `TajweedService`, `AyahDetailsSheet`, `TajweedGuideSheet`, `MushafReaderBottomBar`, and `MushafTajweedLegendWidget`.
+- **Dark Material Chrome & Modal Sheet Fixes**:
+  - Updated `AppTheme` (`lib/app/theme/app_theme.dart`) with dark/light `SystemUiOverlayStyle`, `sliderTheme`, `checkboxTheme`, `radioTheme`, `popupMenuTheme`, clearer unselected `switchTheme` thumb (`textMuted`) and `trackOutlineColor`, and visible `scrollbarTheme`.
+  - Updated `AppSheet` drag handle (`textSubtle` 45% alpha), lifted `hadith_collection_picker_sheet.dart`, `salaf_author_filter_sheet.dart`, `salaf_topic_filter_sheet.dart`, `salaf_quick_jump_sheet.dart`, and `video_player_sheets.dart` from `palette.surface` to `palette.surfaceRaised`, and removed faint 15% alpha diluting `palette.primarySoft` in `reciter_selection_sheet.dart` and `quran_audio_storage_header.dart`.
+- **Verification**:
+  - Added `test/r121_dark_mode_audit_and_contrast_test.dart` (`5` tests checking surface separation, all text/accent/fan/mutun/adhkar/category/prayer/Tajweed dark contrast ratios, and `AppTheme.darkTheme` widget configuration).
+  - Executed `flutter analyze --no-pub`, `python tool/ui_lint_v2.py --strict`, `python tool/contrast.py`, targeted UI/theme/feature test suites (`+83` tests passed, `0` failed; pre-existing `ayah_action_menu_test.dart` excluded from batch due to stale R117 `'خيارات التلاوة'` expectation), and `flutter build apk --debug --no-pub`.
+
 ## Stage R120 — Cleaner Single-Ayah Player UI & 1-Tap Easy Repeat Toggle (16 December 2026)
 
 - **Branch / Tag**: `ui/r120-clean-ayah-player-and-repeat` (`ui-r120-done`), fast-forward merged to `main`.

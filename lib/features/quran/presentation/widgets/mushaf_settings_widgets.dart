@@ -87,12 +87,12 @@ class MushafTajweedLegendWidget extends StatelessWidget {
     final textTheme = context.text;
 
     final rules = [
-      {'title': 'غنة مشددة', 'color': TajweedPalette.ghunnah},
-      {'title': 'قلقلة', 'color': TajweedPalette.qalqalah},
-      {'title': 'إخفاء', 'color': TajweedPalette.ikhfaa},
-      {'title': 'إدغام', 'color': TajweedPalette.idgham},
-      {'title': 'إقلاب', 'color': TajweedPalette.iqlab},
-      {'title': 'مدود', 'color': TajweedPalette.madd},
+      {'title': 'غنة مشددة', 'color': TajweedPalette.ghunnahFor(palette.isDark)},
+      {'title': 'قلقلة', 'color': TajweedPalette.qalqalahFor(palette.isDark)},
+      {'title': 'إخفاء', 'color': TajweedPalette.ikhfaaFor(palette.isDark)},
+      {'title': 'إدغام', 'color': TajweedPalette.idghamFor(palette.isDark)},
+      {'title': 'إقلاب', 'color': TajweedPalette.iqlabFor(palette.isDark)},
+      {'title': 'مدود', 'color': TajweedPalette.maddFor(palette.isDark)},
     ];
 
     return Wrap(

@@ -25,7 +25,7 @@ class SalafQuickJumpSheet extends StatefulWidget {
     final palette = context.palette;
     return showModalBottomSheet<void>(
       context: context,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.surfaceRaised,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.sheetTopRadius,

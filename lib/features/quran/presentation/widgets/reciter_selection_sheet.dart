@@ -265,7 +265,7 @@ class _ReciterSelectionSheetState extends State<ReciterSelectionSheet> {
                         padding: const EdgeInsetsDirectional.all(AppSpace.md),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? palette.primarySoft.withValues(alpha: 0.15)
+                              ? palette.primarySoft
                               : palette.surface,
                           borderRadius: AppRadius.mdRadius,
                           border: Border.all(

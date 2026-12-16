@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_page_transitions.dart';
 import 'app_palette.dart';
@@ -85,6 +86,19 @@ class AppTheme {
         titleTextStyle: text.titleSmall.copyWith(color: palette.text),
         iconTheme: IconThemeData(color: palette.text),
         shape: Border(bottom: BorderSide(color: palette.border, width: 1)),
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: palette.isDark
+              ? Brightness.light
+              : Brightness.dark,
+          statusBarBrightness: palette.isDark
+              ? Brightness.dark
+              : Brightness.light,
+          systemNavigationBarColor: palette.bg,
+          systemNavigationBarIconBrightness: palette.isDark
+              ? Brightness.light
+              : Brightness.dark,
+        ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -152,9 +166,7 @@ class AppTheme {
         backgroundColor: palette.surfaceMuted,
         labelStyle: text.caption.copyWith(color: palette.text),
         side: BorderSide(color: palette.border, width: 1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
 
@@ -226,7 +238,7 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return palette.onPrimary;
           }
-          return palette.textSubtle;
+          return palette.textMuted;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -234,13 +246,64 @@ class AppTheme {
           }
           return palette.surfaceMuted;
         }),
-        trackOutlineColor: WidgetStateProperty.all(palette.border),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return Colors.transparent;
+          }
+          return palette.border;
+        }),
+      ),
+
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.primary;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStateProperty.all(palette.onPrimary),
+        side: BorderSide(color: palette.border, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.primary;
+          }
+          return palette.textMuted;
+        }),
+      ),
+
+      sliderTheme: SliderThemeData(
+        activeTrackColor: palette.primary,
+        inactiveTrackColor: palette.progressTrack,
+        thumbColor: palette.primary,
+        overlayColor: palette.primary.withValues(alpha: 0.16),
+        valueIndicatorColor: palette.surfaceRaised,
+        valueIndicatorTextStyle: text.captionHeavy.copyWith(
+          color: palette.text,
+        ),
+      ),
+
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.border, width: 1),
+        ),
+        textStyle: text.bodySmall.copyWith(color: palette.text),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surfaceMuted,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         hintStyle: text.bodySmall.copyWith(color: palette.textSubtle),
         labelStyle: text.bodySmall.copyWith(color: palette.textMuted),
         border: OutlineInputBorder(
@@ -275,7 +338,9 @@ class AppTheme {
       ),
 
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStateProperty.all(palette.textSubtle.withAlpha(80)),
+        thumbColor: WidgetStateProperty.all(
+          palette.textSubtle.withValues(alpha: 0.45),
+        ),
         radius: const Radius.circular(8),
       ),
 
