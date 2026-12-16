@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'app/app.dart';
 import 'core/services/home_widget_service.dart';
@@ -12,9 +11,7 @@ import 'app/theme/app_colors.dart';
 import 'features/quran/data/services/removed_riwayah_cleanup.dart';
 
 Future<void> main() async {
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  WidgetsFlutterBinding.ensureInitialized();
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -53,9 +50,15 @@ Future<void> main() async {
   };
 
   await themeService.loadTheme();
+  runApp(const TalibIlmApp());
+  unawaited(_initPostLaunchServices());
+}
+
+Future<void> _initPostLaunchServices() async {
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
   unawaited(LocalDiagnosticsService().loadEvents());
   unawaited(RemovedRiwayahCleanup.run());
-  await HomeWidgetService.initBackground();
+  unawaited(HomeWidgetService.initBackground());
   unawaited(NotificationService().init());
 
   try {
@@ -82,5 +85,4 @@ Future<void> main() async {
       stackTrace: stack,
     );
   }
-  runApp(const TalibIlmApp());
 }

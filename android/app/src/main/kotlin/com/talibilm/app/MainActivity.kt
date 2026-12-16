@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import es.antonborri.home_widget.HomeWidgetPlugin
@@ -65,6 +66,15 @@ class MainActivity : AudioServiceActivity() {
                 }
             } catch (_: Exception) {}
             WidgetChronometerHelper.refreshAllWidgets(context)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                splashScreenView.remove()
+            }
         }
     }
 

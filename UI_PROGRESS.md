@@ -1,3 +1,15 @@
+## Stage R127 — Instant Zero-Image Native Launch & Collision-Proof Khatma IDs (16 December 2026)
+
+- **Branch / Tag**: `ui/r127-instant-bismillah-splash` (`ui-r127-done`), fast-forward merged to `main`.
+- **Direct-to-Basmala Launch Experience (No Standalone Native Logo Screen)**:
+  - Removed `FlutterNativeSplash.preserve(...)` and `FlutterNativeSplash.remove()` holds from `lib/main.dart` and `lib/features/splash/presentation/splash_page.dart`, and moved `SystemChrome.setEnabledSystemUIMode`, `HomeWidgetService.initBackground()`, `LocalDiagnosticsService().loadEvents()`, `RemovedRiwayahCleanup.run()`, `NotificationService().init()`, and `JustAudioBackground.init(...)` asynchronously right after `runApp(const TalibIlmApp())` (awaiting only fast local `themeService.loadTheme()` first) so Flutter renders `SplashPage` (`بسم الله الرحمن الرحيم` + emblem + progress bar) immediately on startup.
+  - Replaced standalone logo images in `pubspec.yaml` (`flutter_native_splash`) with a 100% transparent drawable (`assets/branding/splash_transparent.png`), regenerated Android (`android12splash.png`, `splash.png`), iOS (`LaunchImage*.png`), and Web splash assets, and added Android 12+ `splashScreen.setOnExitAnimationListener { it.remove() }` in `MainActivity.onCreate` so no separate icon or logo screen appears before Bismillah.
+- **Collision-Proof Khatma Plan ID Generation**:
+  - Updated `KhatmahPlanService.createPlan` (`lib/features/quran/data/services/khatmah_plan_service.dart`) to use `_generateUniqueId(plans)` (monotonic counter + microsecond timestamp + existing ID check), preventing same-tick duplicate IDs when creating multiple Khatmas rapidly on Windows/fast devices.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r122_publish_config_readiness_test.dart` and `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`), `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), and `flutter test --no-pub` across `r126`, `r125`, `r123`, `r122`, `r121`, `r107`, `mushaf_page_viewer_test`, `quran_page_test`, `ilm_reading_tracker_and_theme_sync_test`, `shared/theme_switcher_test`, `native_widget_snapshot_test`, and `prayer_home_screen_widget_test` (`+64` passed, `0` failed).
+
 ## Stage R126 — Multi-Khatma Tracking Isolation, Switcher & App-Theme-Matched Launch Splash (16 December 2026)
 
 - **Branch / Tag**: `ui/r126-multi-khatma-and-splash-sync` (`ui-r126-done`), fast-forward merged to `main`.

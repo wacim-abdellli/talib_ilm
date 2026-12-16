@@ -135,6 +135,7 @@ void main() {
           startPage: 201,
           pagesPerDay: 10,
         );
+        expect(plan2.id, isNot(equals(plan1.id)));
 
         int? openedPage;
         String? openedPlanId;
@@ -197,24 +198,28 @@ void main() {
       expect(service.isDark, isFalse);
 
       final mainSource = File('lib/main.dart').readAsStringSync();
+      expect(mainSource, isNot(contains('FlutterNativeSplash.preserve')));
       expect(
         mainSource.indexOf('await themeService.loadTheme()'),
         allOf(isNonNegative, lessThan(mainSource.indexOf('runApp('))),
       );
     });
 
-    test('MainActivity syncs Android 12+ per-app night mode and native splash badges exist', () {
+    test('MainActivity syncs Android 12+ per-app night mode and removes native splash immediately without standalone badge image', () {
       final mainActivity = File(
         'android/app/src/main/kotlin/com/talibilm/app/MainActivity.kt',
       ).readAsStringSync();
       expect(mainActivity, contains('setApplicationNightMode'));
+      expect(mainActivity, contains('setOnExitAnimationListener'));
       expect(mainActivity, contains('UiModeManager.MODE_NIGHT_YES'));
       expect(mainActivity, contains('UiModeManager.MODE_NIGHT_NO'));
       expect(mainActivity, contains('UiModeManager.MODE_NIGHT_AUTO'));
       expect(mainActivity, contains('widget_theme_user_selected'));
 
-      expect(File('assets/branding/native_badge_dark.png').existsSync(), isTrue);
-      expect(File('assets/branding/native_badge_light.png').existsSync(), isTrue);
+      expect(
+        File('assets/branding/splash_transparent.png').existsSync(),
+        isTrue,
+      );
     });
   });
 }

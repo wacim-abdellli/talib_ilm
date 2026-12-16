@@ -11,9 +11,12 @@ void main() {
       expect(pubspec, contains('color_dark: "#000000"'));
       expect(
         pubspec,
-        contains('image_dark: "assets/branding/native_badge_dark.png"'),
+        contains('image_dark: "assets/branding/splash_transparent.png"'),
       );
-      expect(File('assets/branding/native_badge_dark.png').existsSync(), isTrue);
+      expect(
+        File('assets/branding/splash_transparent.png').existsSync(),
+        isTrue,
+      );
     });
 
     test('iOS Info.plist declares ITSAppUsesNonExemptEncryption=false and location purpose', () {

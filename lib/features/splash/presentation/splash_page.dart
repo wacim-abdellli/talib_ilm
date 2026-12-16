@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/app.dart';
@@ -40,10 +39,6 @@ class _SplashPageState extends State<SplashPage>
   void initState() {
     super.initState();
     _startTime = DateTime.now();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      FlutterNativeSplash.remove();
-    });
 
     // Progress bar and gentle emblem breathing sequence (~1.4 seconds)
     _animController = AnimationController(

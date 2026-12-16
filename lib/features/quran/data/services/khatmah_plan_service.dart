@@ -14,10 +14,22 @@ class KhatmahPlanService {
   static const String _storageKey = 'quran_khatmah_plans_v1';
   static const int _schemaVersion = 1;
   static final AsyncLock _lock = AsyncLock();
+  static int _idCounter = 0;
 
   /// Broadcasts every Khatmah creation, edit, pause, archive, delete, or page
   /// read so entry cards and managers stay synced in real time.
   static final ValueNotifier<int> plansUpdateNotifier = ValueNotifier<int>(0);
+
+  static String _generateUniqueId(List<KhatmahPlan> existingPlans) {
+    final existingIds = existingPlans.map((p) => p.id).toSet();
+    String candidate;
+    do {
+      _idCounter++;
+      candidate =
+          '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}_$_idCounter';
+    } while (existingIds.contains(candidate));
+    return candidate;
+  }
 
   static Future<List<KhatmahPlan>> getPlans({bool includeArchived = false}) =>
       _lock.synchronized(() async {
@@ -46,7 +58,7 @@ class KhatmahPlanService {
     }
 
     return _transaction((plans) {
-      final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final id = _generateUniqueId(plans);
       final plan = KhatmahPlan(
         id: id,
         title: cleanTitle,
