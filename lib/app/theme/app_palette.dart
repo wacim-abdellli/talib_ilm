@@ -210,6 +210,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   MushafThemeMode get defaultMushafTheme =>
       isDark ? MushafThemeMode.dark : MushafThemeMode.sepia;
 
+  /// Skeleton shimmer base and highlight sheen ("lamma") colors
+  Color get shimmerBase =>
+      isDark ? const Color(0xFF1A1714) : const Color(0xFFEDE6DA);
+  Color get shimmerHighlight =>
+      isDark ? const Color(0xFF332C24) : const Color(0xFFFDFBF7);
+
   /// Canonical category color resolution with >= 4.5:1 contrast
   CategoryColors category(String? subject) {
     final s = (subject ?? '').toLowerCase().trim();

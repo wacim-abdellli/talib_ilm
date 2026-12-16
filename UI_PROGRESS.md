@@ -1,3 +1,22 @@
+## Stage R136 — Android/iOS Qibla Fixes, Shimmer Explorer Loading & Unified Calm-Scholar Cards (16 December 2026)
+
+- **Branch / Tag**: `ui/r136-qibla-ios-verify-and-scholarly-cards` (`ui-r136-done`), fast-forward merged to `main`.
+- **Android Upright Gimbal Fix & Native iOS Qibla Compass (`NativeCompassHandler.kt`, `AppDelegate.swift`, `CompassService`)**:
+  - Fixed Android upright azimuth 180° flip when holding the phone past ~68° (`NativeCompassHandler.kt`, 404 lines): replaced `AXIS_Z` remap with `AXIS_MINUS_Z` across display rotations, added pitch seam hysteresis (`enter 70° / exit 62°`), and emitted `isTrueNorth: false`.
+  - Added native iOS Qibla compass bridge `TalibIlmCompassHandler` (`ios/Runner/AppDelegate.swift`, 429 lines) on `EventChannel('com.talibilm.app/qibla_compass')` with lifecycle-scoped `CLLocationManager` + `CMMotionManager`, interface-orientation heading sync, `trueHeading` (`isTrueNorth: true`) vs calibrated `magneticHeading` (`isTrueNorth: false`), honest `accuracyDeg: -1.0` passthrough when negative, and pitch/roll/tilt + calibrated `fieldStrengthUt` (`µT`) streaming.
+  - Updated `CompassService` (`lib/core/services/compass_service.dart`, 513 lines) to route both `TargetPlatform.android` and `TargetPlatform.iOS` to the native channel and honor `isTrueNorth` so iOS `trueHeading` avoids double WMM-2025 declination while Location-denied iOS `magneticHeading` and Android headings receive WMM-2025 declination cleanly.
+- **Shimmer Explorer Skeletons ("Empty Boxes with Lamma") (`app_palette.dart`, `app_skeleton.dart`, `shimmer_loading.dart`, `hadith_explorer_page.dart`, `salaf_gems_explorer_page.dart`, `salaf_explorer_bars.dart`)**:
+  - Added `shimmerBase` and `shimmerHighlight` palette tokens in `lib/app/theme/app_palette.dart`, RTL-aware `ShimmerDirection` + `AppSkeleton.pill` in `lib/shared/widgets/app_skeleton.dart` (`72` lines), and `ShimmerScholarlyCard` / `ShimmerScholarlyExplorer` in `lib/shared/widgets/shimmer_loading.dart` (`491` lines).
+  - Replaced blocking `CircularProgressIndicator` loading spinners in `HadithExplorerPage` (`521` lines) and `SalafGemsExplorerPage` (`484` lines, split with `salaf_explorer_bars.dart` at `192` lines) with `AnimatedSwitcher(duration: AppMotion.base)` transitioning from `ShimmerScholarlyExplorer` to content cards.
+- **Unified Calm-Scholar Card UI (`scholarly_card_chrome.dart`, `hadith_card.dart`, `home_daily_hadith_card.dart`, `salaf_gem_card.dart`, `home_salaf_gem_card.dart`)**:
+  - Extracted shared `ScholarlyCardShell`, `ScholarlyCardHeader`, `ScholarlyIdentityPillar`, `ScholarlyQuoteWell`, `ScholarlyCitationLine`, `ScholarlyExplorePillButton`, and `ScholarlyActionFooter` in `lib/shared/widgets/scholarly_card_chrome.dart` (`476` lines) with responsive `Wrap`/`Flexible` layout.
+  - Unified `HadithCard` (`343` lines), `HomeDailyHadithCard` (`64` lines), `SalafGemCard` (`120` lines), and `HomeSalafGemCard` (`175` lines) so Home and Explorer cards share identical elevation, typography, warm quote wells, source strips, and action footers with zero overflow at `2.0x` text scale and zero scholar-name truncation at `375dp`.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - `.\android\gradlew.bat -p android :app:compileDebugKotlin --no-daemon`: `BUILD SUCCESSFUL`.
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `flutter test --no-pub test/qibla_precision_and_safety_test.dart test/scholarly_cards_and_shimmer_test.dart test/r94_instant_home_startup_test.dart test/salaf_gems_test.dart test/kalem_tayeb_portal_test.dart test/r112_ilm_visibility_mode_test.dart test/home_page_hierarchy_test.dart test/favorites_page_navigation_test.dart test/iphone_screen_dimensions_test.dart test/first_run_permission_flow_test.dart test/ios_fixes_test.dart test/adhan_native_engine_test.dart`: `+94` passed, `0` failed. *(iOS Swift code in `AppDelegate.swift` was verified statically and via mocked EventChannel unit tests; native iOS compilation runs on macOS CI in `.github/workflows/build_ios.yml`.)*
+
 ## Stage R135 — Qibla Precision, True-North Declination, Crash Guards & Calibration UX (16 December 2026)
 
 - **Branch / Tag**: `ui/r135-qibla-precision-fix` (`ui-r135-done`), fast-forward merged to `main`.

@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../app/constants/app_strings.dart';
-import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../shared/navigation/fade_page_route.dart';
 import '../../../hadith/data/models/hadith_models.dart';
 import '../../../hadith/data/services/hadith_service.dart';
 import '../../../hadith/presentation/pages/hadith_explorer_page.dart';
 import '../../../hadith/presentation/widgets/hadith_card.dart';
 
+/// Flagship Home Hadith Card rendered with unified Calm-Scholar card chrome
+/// on Frame 0 (zero blocking spinner) to harmonize seamlessly with HomeSalafGemCard.
 class HomeDailyHadithCard extends StatefulWidget {
   const HomeDailyHadithCard({super.key});
 
@@ -60,124 +60,14 @@ class _HomeDailyHadithCardState extends State<HomeDailyHadithCard> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Section Header Row
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsetsDirectional.all(AppSpace.xs),
-              decoration: BoxDecoration(
-                color: palette.primarySoft,
-                borderRadius: AppRadius.mdRadius,
-              ),
-              child: Icon(
-                Icons.format_quote_rounded,
-                color: palette.primary,
-              ),
-            ),
-            const SizedBox(width: AppSpace.xs),
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      AppStrings.homeHadithTitle,
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: palette.text,
-                        fontFamily: AppTextStyles.cairo,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.xs),
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.xs,
-                      vertical: AppSpace.xxs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.primarySoft,
-                      borderRadius: AppRadius.pillRadius,
-                    ),
-                    child: Text(
-                      'ﷺ',
-                      style: AppTextStyles.caption.copyWith(
-                        color: palette.primary,
-                        fontFamily: AppTextStyles.amiri,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Shuffle / Next Hadith
-                IconButton(
-                  onPressed: _cycleHadith,
-                  icon: Icon(
-                    Icons.refresh_rounded,
-                    color: palette.textMuted,
-                  ),
-                  tooltip: 'حديث آخر',
-                ),
-                // Open Explorer Pill Button
-                Container(
-                  decoration: BoxDecoration(
-                    color: palette.primarySoft,
-                    borderRadius: AppRadius.pillRadius,
-                    border: Border.all(
-                      color: palette.primary,
-                    ),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: AppRadius.pillRadius,
-                      onTap: () => _openExplorer(context),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpace.sm,
-                          vertical: AppSpace.xs,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'المزيد',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: palette.primary,
-                                fontFamily: AppTextStyles.cairo,
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: palette.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-
-        const SizedBox(height: AppSpace.xs),
-
-        // Display the HadithCard
-        HadithCard(
-          hadith: _hadith,
-          initiallyExpanded: false,
-        ),
-      ],
+    return HadithCard(
+      hadith: _hadith,
+      initiallyExpanded: false,
+      homeHeaderTitle: AppStrings.homeHadithTitle,
+      onRefreshHadith: _cycleHadith,
+      isRefreshing: _isRefreshing,
+      onOpenExplorer: () => _openExplorer(context),
+      exploreButtonLabel: 'المزيد',
     );
   }
 }

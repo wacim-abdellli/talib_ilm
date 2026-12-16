@@ -1,25 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/utils/app_share.dart';
 
 import '../../../../app/theme/app_palette.dart';
-import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/models/favorite_item.dart';
 import '../../../../core/services/favorites_service.dart';
 import '../../../../core/services/hadith_favorites_service.dart';
+import '../../../../core/utils/app_share.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
+import '../../../../shared/widgets/scholarly_card_chrome.dart';
 import '../../data/models/hadith_models.dart';
 
 class HadithCard extends StatefulWidget {
   final GradedHadith hadith;
   final bool initiallyExpanded;
   final double fontScale;
+  final String? homeHeaderTitle;
+  final VoidCallback? onRefreshHadith;
+  final bool isRefreshing;
+  final VoidCallback? onOpenExplorer;
+  final String exploreButtonLabel;
 
   const HadithCard({
     super.key,
     required this.hadith,
     this.initiallyExpanded = false,
     this.fontScale = 1.0,
+    this.homeHeaderTitle,
+    this.onRefreshHadith,
+    this.isRefreshing = false,
+    this.onOpenExplorer,
+    this.exploreButtonLabel = 'المزيد',
   });
 
   @override
@@ -47,7 +57,9 @@ class _HadithCardState extends State<HadithCard> {
   }
 
   Future<void> _checkFavorite() async {
-    final legacySaved = await _favService.isSaved(widget.hadith.toLegacyHadith());
+    final legacySaved = await _favService.isSaved(
+      widget.hadith.toLegacyHadith(),
+    );
     final hadithId = widget.hadith.id.isNotEmpty
         ? widget.hadith.id
         : widget.hadith.matn.hashCode.toString();
@@ -68,7 +80,9 @@ class _HadithCardState extends State<HadithCard> {
     final favItem = FavoriteItem(
       type: FavoriteType.hadith,
       id: hadithId,
-      title: widget.hadith.title.isNotEmpty ? widget.hadith.title : widget.hadith.matn,
+      title: widget.hadith.title.isNotEmpty
+          ? widget.hadith.title
+          : widget.hadith.matn,
       subtitle: widget.hadith.source.isNotEmpty
           ? '${widget.hadith.source} • ${widget.hadith.category}'
           : widget.hadith.category,
@@ -97,161 +111,104 @@ class _HadithCardState extends State<HadithCard> {
     AppShare.share(context, widget.hadith.toShareText());
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
+  Widget _buildGradeBadge(AppPalette palette, AppTextTheme textTheme) {
+    final isSahih = widget.hadith.isSahih;
+    final accent = isSahih ? palette.gold : palette.primary;
+    final bg = isSahih ? palette.goldSoft : palette.primarySoft;
 
     return Container(
-      decoration: BoxDecoration(
-        color: palette.surfaceRaised,
-        borderRadius: AppRadius.lgRadius,
-        border: Border.all(color: palette.border),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xxs,
       ),
-      padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(color: accent),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Header: Category, Number & Authenticity Grade Badges
-          Row(
-            children: [
-              // Hadith number badge
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.sm,
-                  vertical: AppSpace.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.primarySoft,
-                  borderRadius: AppRadius.pillRadius,
-                  border: Border.all(
-                    color: palette.primary,
-                  ),
-                ),
-                child: Text(
-                  '#${widget.hadith.number}',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: palette.primary,
-                    fontFamily: AppTextStyles.cairo,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.xs),
-              // Category tag
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    widget.hadith.category,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: palette.textMuted,
-                      fontFamily: AppTextStyles.cairo,
-                    ),
-                    maxLines: 1,
-                  ),
-                ),
-              ),
-              // Grade badge (صحيح / حسن)
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.sm,
-                  vertical: AppSpace.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.hadith.isSahih
-                      ? palette.goldSoft
-                      : palette.primarySoft,
-                  borderRadius: AppRadius.pillRadius,
-                  border: Border.all(
-                    color: widget.hadith.isSahih ? palette.gold : palette.primary,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      size: AppIcon.sm,
-                      color: widget.hadith.isSahih ? palette.gold : palette.primary,
-                    ),
-                    const SizedBox(width: AppSpace.xxs),
-                    Text(
-                      widget.hadith.grade,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: widget.hadith.isSahih
-                            ? palette.gold
-                            : palette.primary,
-                        fontFamily: AppTextStyles.cairo,
-                        fontWeight: AppFontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpace.md),
-
-          // Title (authentic shortest saying)
-          Text(
-            widget.hadith.cleanTitle,
-            style: AppTextStyles.titleMedium.copyWith(
-              color: palette.text,
-              fontFamily: AppTextStyles.cairo,
-            ),
-          ),
-
-          const SizedBox(height: AppSpace.sm),
-
-          // Matn in classical typography within framed container
-          Container(
-            padding: const EdgeInsetsDirectional.all(AppSpace.md),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted,
-              borderRadius: AppRadius.mdRadius,
-            ),
+          Icon(Icons.verified_rounded, size: AppIcon.sm, color: accent),
+          const SizedBox(width: AppSpace.xxs),
+          Flexible(
             child: Text(
-              '«${widget.hadith.matn}»',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: palette.text,
-                fontFamily: AppTextStyles.amiri,
-                height: 1.85,
-              ),
-              textScaler: TextScaler.linear(widget.fontScale),
-              textAlign: TextAlign.justify,
+              widget.hadith.grade,
+              style: textTheme.captionBold.copyWith(color: accent),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
+        ],
+      ),
+    );
+  }
 
-          const SizedBox(height: AppSpace.sm),
+  Widget _buildNumberBadge(AppPalette palette, AppTextTheme textTheme) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.xs,
+      ),
+      decoration: BoxDecoration(
+        color: palette.primarySoft,
+        borderRadius: AppRadius.pillRadius,
+        border: Border.all(color: palette.primary.withValues(alpha: 0.45)),
+      ),
+      child: Text(
+        '#${widget.hadith.number}',
+        style: textTheme.captionBold.copyWith(color: palette.primary),
+      ),
+    );
+  }
 
-          // Source and Narrator citation
-          Row(
+  Widget _buildBenefitsToggle(AppPalette palette, AppTextTheme textTheme) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        setState(() => _isExpanded = !_isExpanded);
+      },
+      borderRadius: AppRadius.pillRadius,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.tap),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpace.sm,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.menu_book_rounded,
-                color: palette.textSubtle,
+                _isExpanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                size: AppIcon.md,
+                color: palette.primary,
               ),
               const SizedBox(width: AppSpace.xs),
-              Expanded(
+              Flexible(
                 child: Text(
-                  widget.hadith.source,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: palette.textSubtle,
-                    fontFamily: AppTextStyles.cairo,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  _isExpanded ? 'إخفاء الفوائد' : 'عرض الفوائد',
+                  style: textTheme.labelBold.copyWith(color: palette.primary),
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
 
-          // Expandable explanation / benefits section
-          if (widget.hadith.benefits.isNotEmpty) ...[
-            if (_isExpanded) ...[
-              const SizedBox(height: AppSpace.md),
-              Container(
+  Widget _buildBenefitsDrawer(AppPalette palette, AppTextTheme textTheme) {
+    return AnimatedSize(
+      duration: AppMotion.base,
+      curve: AppMotion.easeOut,
+      alignment: AlignmentDirectional.topCenter,
+      child: _isExpanded && widget.hadith.benefits.isNotEmpty
+          ? Padding(
+              padding: const EdgeInsetsDirectional.only(top: AppSpace.md),
+              child: Container(
+                width: double.infinity,
                 padding: const EdgeInsetsDirectional.all(AppSpace.md),
                 decoration: BoxDecoration(
                   color: palette.primarySoft,
@@ -265,14 +222,16 @@ class _HadithCardState extends State<HadithCard> {
                       children: [
                         Icon(
                           Icons.lightbulb_outline_rounded,
+                          size: AppIcon.sm,
                           color: palette.primary,
                         ),
                         const SizedBox(width: AppSpace.xs),
-                        Text(
-                          'الفوائد والدروس المستفادة',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: palette.primary,
-                            fontFamily: AppTextStyles.cairo,
+                        Expanded(
+                          child: Text(
+                            'الفوائد والدروس المستفادة',
+                            style: textTheme.captionBold.copyWith(
+                              color: palette.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -280,86 +239,127 @@ class _HadithCardState extends State<HadithCard> {
                     const SizedBox(height: AppSpace.xs),
                     Text(
                       widget.hadith.benefits,
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: textTheme.bodySmall.copyWith(
                         color: palette.text,
-                        fontFamily: AppTextStyles.cairo,
-                        height: 1.6,
+                        height: 1.65,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = context.text;
+    final isHomeMode = widget.homeHeaderTitle != null;
+    final hadith = widget.hadith;
+
+    final Widget? footerLeading;
+    if (isHomeMode && widget.onOpenExplorer != null) {
+      footerLeading = ScholarlyExplorePillButton(
+        label: widget.exploreButtonLabel,
+        showTrailingArrow: true,
+        onTap: widget.onOpenExplorer!,
+      );
+    } else if (hadith.benefits.isNotEmpty) {
+      footerLeading = _buildBenefitsToggle(palette, textTheme);
+    } else {
+      footerLeading = null;
+    }
+
+    return ScholarlyCardShell(
+      onTap: isHomeMode ? widget.onOpenExplorer : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isHomeMode) ...[
+            ScholarlyCardHeader(
+              icon: Icons.format_quote_rounded,
+              badgeBg: palette.primarySoft,
+              badgeFg: palette.primary,
+              title: widget.homeHeaderTitle!,
+              pillLabel: 'ﷺ',
+              pillBg: palette.primarySoft,
+              pillFg: palette.primary,
+              pillBorder: palette.primary.withValues(alpha: 0.35),
+              trailing: _buildGradeBadge(palette, textTheme),
+              onRefresh: widget.onRefreshHadith,
+              refreshTooltip: 'حديث آخر',
+              isRefreshing: widget.isRefreshing,
+            ),
+            const SizedBox(height: AppSpace.md),
+            ScholarlyIdentityPillar(
+              accentColor: palette.primary,
+              title: hadith.cleanTitle,
+              subtitle: hadith.narrator.isNotEmpty ? hadith.narrator : null,
+              trailing: _buildNumberBadge(palette, textTheme),
+            ),
+          ] else ...[
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpace.xs,
+              runSpacing: AppSpace.xs,
+              children: [
+                _buildNumberBadge(palette, textTheme),
+                if (hadith.category.isNotEmpty)
+                  Text(
+                    hadith.category,
+                    style: textTheme.captionBold.copyWith(
+                      color: palette.textMuted,
+                    ),
+                  ),
+                _buildGradeBadge(palette, textTheme),
+              ],
+            ),
+            const SizedBox(height: AppSpace.md),
+            ScholarlyIdentityPillar(
+              accentColor: palette.primary,
+              title: hadith.cleanTitle,
+              subtitle: hadith.narrator.isNotEmpty ? hadith.narrator : null,
+            ),
           ],
+          const SizedBox(height: AppSpace.sm),
+
+          // Main Prophetic Matn in warm parchment sanctuary well
+          ScholarlyQuoteWell(
+            quoteKey: isHomeMode ? ValueKey<String>(hadith.id) : null,
+            quoteText: '«${hadith.matn}»',
+            fontScale: widget.fontScale,
+          ),
+
+          // Expandable benefits section
+          _buildBenefitsDrawer(palette, textTheme),
 
           const SizedBox(height: AppSpace.sm),
 
-          // Bottom Action Bar: Toggle Explanation, Favorite, Share
-          Row(
-            children: [
-              if (widget.hadith.benefits.isNotEmpty)
-                InkWell(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    setState(() => _isExpanded = !_isExpanded);
-                  },
-                  borderRadius: AppRadius.smRadius,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: AppSize.tap),
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.sm,
-                    ),
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _isExpanded
-                              ? Icons.expand_less_rounded
-                              : Icons.expand_more_rounded,
-                          color: palette.primary,
-                        ),
-                        const SizedBox(width: AppSpace.xs),
-                        Text(
-                          _isExpanded ? 'إخفاء الفوائد' : 'عرض الفوائد',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: palette.primary,
-                            fontFamily: AppTextStyles.cairo,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              // Copy button
-              IconButton(
-                onPressed: _copyHadith,
-                icon: Icon(
-                  Icons.copy_rounded,
-                  color: palette.textMuted,
-                ),
-                tooltip: 'نسخ الحديث',
-              ),
-              // Share button
-              IconButton(
-                onPressed: _shareHadith,
-                icon: Icon(
-                  Icons.share_rounded,
-                  color: palette.textMuted,
-                ),
-                tooltip: 'مشاركة الحديث',
-              ),
-              // Favorite button
-              IconButton(
-                onPressed: _toggleFavorite,
-                icon: Icon(
-                  _isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                  color: _isFavorite ? palette.gold : palette.textMuted,
-                ),
-                tooltip: _isFavorite ? 'محفوظ في المفضلة' : 'حفظ في المفضلة',
-              ),
-            ],
+          // Source citation strip + optional benefits toggle in home mode
+          if (isHomeMode && hadith.benefits.isNotEmpty) ...[
+            ScholarlyCitationLine(text: hadith.source),
+            const SizedBox(height: AppSpace.xxs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _buildBenefitsToggle(palette, textTheme),
+            ),
+          ] else
+            ScholarlyCitationLine(text: hadith.source, framed: !isHomeMode),
+
+          const SizedBox(height: AppSpace.sm),
+
+          ScholarlyActionFooter(
+            leading: footerLeading,
+            onCopy: _copyHadith,
+            onShare: _shareHadith,
+            onToggleFavorite: _toggleFavorite,
+            isFavorite: _isFavorite,
+            copyTooltip: 'نسخ الحديث',
+            shareTooltip: 'مشاركة الحديث',
+            favoriteTooltip: 'حفظ في المفضلة',
+            unfavoriteTooltip: 'محفوظ في المفضلة',
           ),
         ],
       ),

@@ -2,6 +2,8 @@ import Flutter
 import UIKit
 import UserNotifications
 import AVFoundation
+import CoreLocation
+import CoreMotion
 import Security
 #if canImport(WidgetKit)
 import WidgetKit
@@ -10,9 +12,11 @@ import WidgetKit
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private let widgetBridgeChannelName = "com.talibilm.app/widget_bridge"
+  private let qiblaCompassChannelName = "com.talibilm.app/qibla_compass"
   private let snapshotFileName = "talib_widget_snapshot.json"
   private let keychainService = "com.talibilm.app.widgetSnapshot"
   private let keychainAccount = "snapshot_v1"
+  private var compassHandler: TalibIlmCompassHandler?
 
   override func application(
     _ application: UIApplication,
@@ -20,6 +24,7 @@ import WidgetKit
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
     registerWidgetBridgeChannel()
+    registerQiblaCompassChannel()
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
     }
@@ -56,6 +61,17 @@ import WidgetKit
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  private func registerQiblaCompassChannel() {
+    guard let registrar = self.registrar(forPlugin: "TalibIlmQiblaCompass") else { return }
+    let handler = TalibIlmCompassHandler()
+    self.compassHandler = handler
+    let eventChannel = FlutterEventChannel(
+      name: qiblaCompassChannelName,
+      binaryMessenger: registrar.messenger()
+    )
+    eventChannel.setStreamHandler(handler)
   }
 
   private func readEmbeddedProvisionPlist() -> [String: Any]? {
@@ -288,5 +304,168 @@ import WidgetKit
     } else {
       completionHandler([.alert, .sound, .badge])
     }
+  }
+
+  override func applicationWillTerminate(_ application: UIApplication) {
+    compassHandler?.dispose()
+    super.applicationWillTerminate(application)
+  }
+}
+
+/// Lifecycle-safe native iOS Qibla compass bridge using CoreLocation + CoreMotion.
+///
+/// Only runs sensors while Flutter listens on the EventChannel (zero idle battery drain),
+/// emits True North when Location permission is granted or Magnetic North when denied so
+/// Dart converts it via WMM-2025, reports `-1` accuracy instead of hanging when uncalibrated,
+/// and surfaces live pitch/roll/tilt & calibrated magnetic field strength (|B| in uT).
+private final class TalibIlmCompassHandler: NSObject, FlutterStreamHandler, CLLocationManagerDelegate {
+  private let locationManager = CLLocationManager()
+  private let motionManager = CMMotionManager()
+  private var eventSink: FlutterEventSink?
+  private var lastEmitTimestamp: CFTimeInterval = 0
+  private var isListening = false
+
+  override init() {
+    super.init()
+    locationManager.delegate = self
+    locationManager.headingFilter = 0.2
+  }
+
+  deinit {
+    dispose()
+  }
+
+  func dispose() {
+    stopSensors()
+    eventSink = nil
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    stopSensors()
+    eventSink = events
+    isListening = true
+    lastEmitTimestamp = 0
+
+    guard CLLocationManager.headingAvailable() else {
+      DispatchQueue.main.async { [weak self] in
+        self?.eventSink?(["available": false])
+      }
+      return nil
+    }
+
+    syncHeadingOrientation()
+    locationManager.startUpdatingHeading()
+
+    if motionManager.isDeviceMotionAvailable {
+      motionManager.deviceMotionUpdateInterval = 1.0 / 30.0
+      let frames = CMMotionManager.availableAttitudeReferenceFrames()
+      if frames.contains(.xMagneticNorthZVertical) {
+        motionManager.startDeviceMotionUpdates(using: .xMagneticNorthZVertical)
+      } else {
+        motionManager.startDeviceMotionUpdates()
+      }
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    eventSink = nil
+    stopSensors()
+    return nil
+  }
+
+  private func stopSensors() {
+    if isListening {
+      isListening = false
+      locationManager.stopUpdatingHeading()
+      if motionManager.isDeviceMotionActive {
+        motionManager.stopDeviceMotionUpdates()
+      }
+    }
+  }
+
+  private func syncHeadingOrientation() {
+    let uiOrientation: UIInterfaceOrientation
+    if #available(iOS 13.0, *),
+       let windowScene = UIApplication.shared.connectedScenes
+         .compactMap({ $0 as? UIWindowScene })
+         .first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+      uiOrientation = windowScene.interfaceOrientation
+    } else {
+      uiOrientation = UIApplication.shared.statusBarOrientation
+    }
+
+    switch uiOrientation {
+    case .portraitUpsideDown:
+      locationManager.headingOrientation = .portraitUpsideDown
+    case .landscapeLeft:
+      locationManager.headingOrientation = .landscapeRight
+    case .landscapeRight:
+      locationManager.headingOrientation = .landscapeLeft
+    default:
+      locationManager.headingOrientation = .portrait
+    }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+    guard isListening, let sink = eventSink else { return }
+
+    let now = CACurrentMediaTime()
+    if (now - lastEmitTimestamp) < 0.032 { return }
+    lastEmitTimestamp = now
+
+    syncHeadingOrientation()
+
+    let useTrueNorth = newHeading.trueHeading >= 0 && newHeading.trueHeading.isFinite
+    let rawHeading = useTrueNorth ? newHeading.trueHeading : newHeading.magneticHeading
+    guard rawHeading >= 0 && rawHeading.isFinite else { return }
+
+    let accuracyDeg: Double = newHeading.headingAccuracy >= 0 && newHeading.headingAccuracy.isFinite
+      ? newHeading.headingAccuracy
+      : -1.0
+
+    var pitchDeg = 0.0
+    var rollDeg = 0.0
+    var tiltDeg = 0.0
+    var fieldStrengthUt: Double? = nil
+
+    if let motion = motionManager.deviceMotion {
+      let radToDeg = 180.0 / Double.pi
+      pitchDeg = motion.attitude.pitch * radToDeg
+      rollDeg = motion.attitude.roll * radToDeg
+      let absGz = min(1.0, max(-1.0, abs(motion.gravity.z)))
+      tiltDeg = acos(absGz) * radToDeg
+      if motion.magneticField.accuracy != .uncalibrated {
+        let mf = motion.magneticField.field
+        let mag = sqrt(mf.x * mf.x + mf.y * mf.y + mf.z * mf.z)
+        if mag.isFinite && mag > 0 {
+          fieldStrengthUt = mag
+        }
+      }
+    }
+
+    var payload: [String: Any] = [
+      "available": true,
+      "magneticHeading": rawHeading,
+      "isTrueNorth": useTrueNorth,
+      "accuracyDeg": accuracyDeg,
+      "pitchDeg": pitchDeg,
+      "rollDeg": rollDeg,
+      "tiltDeg": tiltDeg,
+      "source": "native_ios",
+    ]
+    if let fieldUt = fieldStrengthUt {
+      payload["fieldStrengthUt"] = fieldUt
+    }
+
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, self.isListening else { return }
+      sink(payload)
+    }
+  }
+
+  func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool {
+    // We render an integrated non-blocking Figure-8 calibration modal & status pill inside QiblaPage.
+    return false
   }
 }

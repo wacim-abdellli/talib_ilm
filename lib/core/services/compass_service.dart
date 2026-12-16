@@ -223,8 +223,10 @@ class CompassService {
     _cancelActiveStreams();
     _resetSessionBuffers();
 
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      _startNativeAndroid();
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      _startNativeChannel();
     } else {
       _startFlutterCompass();
     }
@@ -244,7 +246,7 @@ class CompassService {
     });
   }
 
-  void _startNativeAndroid() {
+  void _startNativeChannel() {
     _activeTier = 1;
     try {
       _sharedNativeStream ??= _nativeCompassChannel.receiveBroadcastStream();
@@ -253,7 +255,7 @@ class CompassService {
           _handleNativePayload(payload);
         },
         onError: (Object error) {
-          debugPrint('CompassService: native Android stream error ($error)');
+          debugPrint('CompassService: native compass stream error ($error)');
           _startFlutterCompass();
         },
         onDone: () {
@@ -271,7 +273,7 @@ class CompassService {
         }
       });
     } catch (e) {
-      debugPrint('CompassService: native Android init failed ($e)');
+      debugPrint('CompassService: native compass init failed ($e)');
       _startFlutterCompass();
     }
   }
@@ -287,9 +289,11 @@ class CompassService {
       return;
     }
 
-    final rawMag = (payload['magneticHeading'] as num?)?.toDouble();
-    if (rawMag == null || !rawMag.isFinite) return;
+    final rawHeading =
+        ((payload['magneticHeading'] ?? payload['heading']) as num?)?.toDouble();
+    if (rawHeading == null || !rawHeading.isFinite) return;
 
+    final isTrueNorth = payload['isTrueNorth'] as bool? ?? false;
     final rawAcc = (payload['accuracyDeg'] as num?)?.toDouble();
     final accuracyDeg =
         (rawAcc != null && rawAcc >= 0 && rawAcc.isFinite) ? rawAcc : null;
@@ -297,12 +301,15 @@ class CompassService {
     final pitchDeg = (payload['pitchDeg'] as num?)?.toDouble() ?? 0.0;
     final rollDeg = (payload['rollDeg'] as num?)?.toDouble() ?? 0.0;
     final tiltDeg = (payload['tiltDeg'] as num?)?.toDouble() ?? 0.0;
-    final engine = payload['source'] as String? ?? 'native_android';
+    final engine = payload['source'] as String? ??
+        (defaultTargetPlatform == TargetPlatform.iOS
+            ? 'native_ios'
+            : 'native_android');
 
     final reading = buildSmoothedReading(
-      rawHeading: rawMag,
+      rawHeading: rawHeading,
       accuracyDeg: accuracyDeg,
-      headingIncludesTrueNorth: false,
+      headingIncludesTrueNorth: isTrueNorth,
       fieldStrengthUt: fieldUt,
       pitchDeg: pitchDeg,
       rollDeg: rollDeg,

@@ -74,6 +74,8 @@ class NativeCompassHandler(context: Context) :
     private var nextEmitTimeMs = 0L
     private var divergenceStartMs = 0L
     private var rotationVectorBroken = false
+    private var isUprightRv = false
+    private var isUprightMag = false
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "getGeomagneticInfo") {
@@ -168,6 +170,8 @@ class NativeCompassHandler(context: Context) :
         nextEmitTimeMs = 0L
         divergenceStartMs = 0L
         rotationVectorBroken = false
+        isUprightRv = false
+        isUprightMag = false
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
@@ -249,14 +253,18 @@ class NativeCompassHandler(context: Context) :
         if (hasAccel && hasMag &&
             SensorManager.getRotationMatrix(magRotMatrix, null, filteredAccel, filteredMag)
         ) {
-            magSample = extractOrientation(magRotMatrix, displayRot)
+            val res = extractOrientation(magRotMatrix, displayRot, isUprightMag)
+            magSample = res?.first
+            if (res != null) isUprightMag = res.second
         }
 
         var rvSample: OrientationSample? = null
         if (hasRv && (now - lastRvTimeMs) < 900L) {
             try {
                 SensorManager.getRotationMatrixFromVector(rvRotMatrix, rotationVector)
-                rvSample = extractOrientation(rvRotMatrix, displayRot)
+                val res = extractOrientation(rvRotMatrix, displayRot, isUprightRv)
+                rvSample = res?.first
+                if (res != null) isUprightRv = res.second
             } catch (_: Exception) {
                 hasRv = false
             }
@@ -314,6 +322,7 @@ class NativeCompassHandler(context: Context) :
             mapOf(
                 "available" to true,
                 "magneticHeading" to chosen.azimuthDeg,
+                "isTrueNorth" to false,
                 "accuracyDeg" to accuracyDeg,
                 "fieldStrengthUt" to if (hasMag) smoothedFieldUt else null,
                 "pitchDeg" to (magSample?.pitchDeg ?: chosen.pitchDeg),
@@ -334,7 +343,11 @@ class NativeCompassHandler(context: Context) :
     }
 
     @Suppress("SuspiciousNameCombination")
-    private fun extractOrientation(rotMatrix: FloatArray, displayRot: Int): OrientationSample? {
+    private fun extractOrientation(
+        rotMatrix: FloatArray,
+        displayRot: Int,
+        wasUpright: Boolean,
+    ): Pair<OrientationSample, Boolean>? {
         var worldAxisX: Int
         var worldAxisY: Int
         when (displayRot) {
@@ -367,27 +380,13 @@ class NativeCompassHandler(context: Context) :
             return null
         }
 
-        val uprightPitchThresholdRad = Math.toRadians(68.0)
-        if (rawPitchRad < -uprightPitchThresholdRad) {
-            // Nearly vertical upright (held straight up toward horizon): remap -Z outward
-            when (displayRot) {
-                Surface.ROTATION_90 -> {
-                    worldAxisX = SensorManager.AXIS_Z
-                    worldAxisY = SensorManager.AXIS_MINUS_X
-                }
-                Surface.ROTATION_180 -> {
-                    worldAxisX = SensorManager.AXIS_MINUS_X
-                    worldAxisY = SensorManager.AXIS_MINUS_Z
-                }
-                Surface.ROTATION_270 -> {
-                    worldAxisX = SensorManager.AXIS_MINUS_Z
-                    worldAxisY = SensorManager.AXIS_X
-                }
-                else -> {
-                    worldAxisX = SensorManager.AXIS_X
-                    worldAxisY = SensorManager.AXIS_Z
-                }
-            }
+        // Hysteresis prevents rapid flipping right around 68 degrees upright tilt
+        val uprightThresholdDeg = if (wasUpright) 62.0 else 70.0
+        val isUpright = rawPitchRad < -Math.toRadians(uprightThresholdDeg)
+        if (isUpright) {
+            // Device held upright viewing the screen: keep screen-right worldAxisX
+            // and point forward horizon out the back camera (AXIS_MINUS_Z).
+            worldAxisY = SensorManager.AXIS_MINUS_Z
             if (SensorManager.remapCoordinateSystem(rotMatrix, worldAxisX, worldAxisY, adjustedMatrix)) {
                 SensorManager.getOrientation(adjustedMatrix, orientationAngles)
             }
@@ -398,17 +397,20 @@ class NativeCompassHandler(context: Context) :
         val pitchDeg = Math.toDegrees(-rawPitchRad)
         val rollDeg = Math.toDegrees(rawRollRad)
 
-        // Approximate tilt angle from horizontal using gravity component rotMatrix[8] if available
+        // Compute tilt from horizontal using gravity z-component in rotMatrix[8]
         val cosTilt = rotMatrix[8].toDouble().coerceIn(-1.0, 1.0)
         val tiltDeg = Math.toDegrees(acos(abs(cosTilt)))
 
         if (!azimuthDeg.isFinite()) return null
 
-        return OrientationSample(
-            azimuthDeg = azimuthDeg,
-            pitchDeg = pitchDeg,
-            rollDeg = rollDeg,
-            tiltDeg = tiltDeg,
+        return Pair(
+            OrientationSample(
+                azimuthDeg = azimuthDeg,
+                pitchDeg = pitchDeg,
+                rollDeg = rollDeg,
+                tiltDeg = tiltDeg,
+            ),
+            isUpright,
         )
     }
 

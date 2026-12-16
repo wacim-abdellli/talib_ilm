@@ -31,21 +31,37 @@ class AppSkeleton extends StatelessWidget {
   const AppSkeleton.line({
     super.key,
     this.width = double.infinity,
-    this.height = 16,
+    this.height = AppSpace.lg,
     this.borderRadius,
   })  : shape = BoxShape.rectangle,
         child = null;
 
+  factory AppSkeleton.pill({
+    Key? key,
+    double? width,
+    double height = AppSize.tagMinHeight,
+  }) {
+    return AppSkeleton(
+      key: key,
+      width: width,
+      height: height,
+      borderRadius: AppRadius.pillRadius,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final direction = Directionality.of(context) == TextDirection.rtl
+        ? ShimmerDirection.rtl
+        : ShimmerDirection.ltr;
 
     final content = child ??
         Container(
           width: width,
           height: height,
           decoration: BoxDecoration(
-            color: palette.surfaceMuted,
+            color: palette.shimmerBase,
             shape: shape,
             borderRadius: shape == BoxShape.circle
                 ? null
@@ -54,8 +70,10 @@ class AppSkeleton extends StatelessWidget {
         );
 
     return Shimmer.fromColors(
-      baseColor: palette.surfaceMuted,
-      highlightColor: palette.border,
+      baseColor: palette.shimmerBase,
+      highlightColor: palette.shimmerHighlight,
+      period: AppMotion.splashTimeline,
+      direction: direction,
       child: content,
     );
   }

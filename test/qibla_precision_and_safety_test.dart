@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:adhan/adhan.dart' as adhan;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -289,6 +290,120 @@ void main() {
 
         await sub2.cancel();
         service.resetForTesting();
+      },
+    );
+
+    test(
+      'CompassService routes TargetPlatform.iOS to native channel and handles isTrueNorth true/false and negative accuracy',
+      timeout: const Timeout(Duration(seconds: 5)),
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        const eventChannel = EventChannel('com.talibilm.app/qibla_compass');
+        const infoChannel = MethodChannel('com.talibilm.app/qibla_compass_info');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+        messenger.setMockMethodCallHandler(infoChannel, (_) async => null);
+
+        MockStreamHandlerEventSink? activeSink;
+        messenger.setMockStreamHandler(
+          eventChannel,
+          MockStreamHandler.inline(
+            onListen: (args, events) {
+              activeSink = events;
+              // 1) Location granted -> iOS trueHeading (declination already applied)
+              events.success(<String, dynamic>{
+                'available': true,
+                'magneticHeading': 100.0,
+                'isTrueNorth': true,
+                'accuracyDeg': 10.0,
+                'fieldStrengthUt': 44.0,
+                'pitchDeg': 1.0,
+                'rollDeg': 0.5,
+                'tiltDeg': 1.1,
+                'source': 'ios_corelocation_true',
+              });
+            },
+            onCancel: (args) {
+              activeSink = null;
+            },
+          ),
+        );
+        addTearDown(() {
+          messenger.setMockStreamHandler(eventChannel, null);
+          messenger.setMockMethodCallHandler(infoChannel, null);
+          debugDefaultTargetPlatformOverride = null;
+        });
+
+        final service = CompassService();
+        service.resetForTesting();
+        await service.updateLocation(34.74, 10.76);
+
+        final readings = <CompassReading>[];
+        final sub = service.stream.listen(readings.add);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(readings, isNotEmpty);
+        expect(readings.first.heading, closeTo(100.0, 0.2));
+        expect(readings.first.calibration, equals(CompassCalibrationLevel.high));
+
+        // 2) Location denied fallback -> iOS magneticHeading (isTrueNorth: false)
+        // Reset smoother via fresh listen so angle converges immediately without lag.
+        await sub.cancel();
+        service.resetForTesting();
+        await service.updateLocation(34.74, 10.76);
+
+        messenger.setMockStreamHandler(
+          eventChannel,
+          MockStreamHandler.inline(
+            onListen: (args, events) {
+              activeSink = events;
+              events.success(<String, dynamic>{
+                'available': true,
+                'magneticHeading': 100.0,
+                'isTrueNorth': false,
+                'accuracyDeg': 12.0,
+                'fieldStrengthUt': 44.0,
+                'pitchDeg': 0.0,
+                'rollDeg': 0.0,
+                'tiltDeg': 0.0,
+                'source': 'ios_corelocation_magnetic',
+              });
+            },
+            onCancel: (args) {
+              activeSink = null;
+            },
+          ),
+        );
+
+        final magReadings = <CompassReading>[];
+        final sub2 = service.stream.listen(magReadings.add);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(magReadings, isNotEmpty);
+        expect(magReadings.first.heading, inInclusiveRange(102.0, 105.0));
+        expect(magReadings.first.calibration, equals(CompassCalibrationLevel.high));
+
+        // 3) Uncalibrated iOS heading (headingAccuracy < 0 -> -1.0)
+        activeSink?.success(<String, dynamic>{
+          'available': true,
+          'magneticHeading': 100.0,
+          'isTrueNorth': false,
+          'accuracyDeg': -1.0,
+          'fieldStrengthUt': 44.0,
+          'pitchDeg': 0.0,
+          'rollDeg': 0.0,
+          'tiltDeg': 0.0,
+          'source': 'ios_corelocation_magnetic',
+        });
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(
+          magReadings.last.calibration,
+          equals(CompassCalibrationLevel.uncalibrated),
+        );
+
+        await sub2.cancel();
+        service.resetForTesting();
+        debugDefaultTargetPlatformOverride = null;
       },
     );
   });
