@@ -8,6 +8,7 @@ import 'package:talib_ilm/core/services/theme_service.dart';
 import 'package:talib_ilm/features/quran/data/services/khatmah_plan_service.dart';
 import 'package:talib_ilm/features/quran/data/services/mushaf_session_tracker.dart';
 import 'package:talib_ilm/features/quran/presentation/widgets/quran_khatmah_entry.dart';
+import 'package:talib_ilm/features/splash/presentation/splash_page.dart';
 import 'package:talib_ilm/shared/widgets/app_button.dart';
 
 void main() {
@@ -235,7 +236,7 @@ void main() {
       expect(
         File('android/app/src/main/res/drawable-xxxhdpi/android12branding.png')
             .existsSync(),
-        isTrue,
+        isFalse,
       );
       final stylesV31 = File(
         'android/app/src/main/res/values-v31/styles.xml',
@@ -245,13 +246,45 @@ void main() {
       ).readAsStringSync();
       expect(
         stylesV31,
-        contains('android:windowSplashScreenBrandingImage'),
+        isNot(contains('android:windowSplashScreenBrandingImage')),
       );
       expect(
         stylesNightV31,
-        contains('android:windowSplashScreenBrandingImage'),
+        isNot(contains('android:windowSplashScreenBrandingImage')),
       );
     });
+
+    testWidgets(
+      'SplashPage renders clean Basmala, title, du\'a, and progress bar in Light (1.0x) and Dark (2.0x) modes with zero overflow',
+      (tester) async {
+        for (final variant in [
+          (theme: AppTheme.lightTheme, scale: 1.0),
+          (theme: AppTheme.darkTheme, scale: 2.0),
+        ]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: variant.theme,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  textScaler: TextScaler.linear(variant.scale),
+                ),
+                child: const Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: SplashPage(autoNavigate: false),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
+          expect(find.text('طَالِبُ العِلْمِ'), findsOneWidget);
+          expect(find.text('رَبِّ زِدْنِي عِلْمًا'), findsOneWidget);
+          expect(find.byType(LinearProgressIndicator), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }
 

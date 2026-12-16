@@ -1,3 +1,17 @@
+## Stage R131 — Clean Minimalist Native Emblem & Smoothly Animated Flutter SplashPage (16 December 2026)
+
+- **Branch / Tag**: `ui/r131-clean-animated-splash` (`ui-r131-done`), fast-forward merged to `main`.
+- **Clean Minimalist Native Emblem (Zero Cramped Text / Bottom Branding)**:
+  - Replaced R130's cramped text-filled native splash with clean, high-DPI transparent Mihrab & Open Mushaf emblems ([native_badge_light.png](assets/branding/native_badge_light.png) & [native_badge_dark.png](assets/branding/native_badge_dark.png), `440px` emblem height centered on a `1024×1024` transparent canvas).
+  - Removed all 10 `android12branding.png` drawables and `android:windowSplashScreenBrandingImage` from `values-v31/styles.xml` and `values-night-v31/styles.xml`, and regenerated Android (`android12splash.png`, `splash.png`), iOS (`LaunchImage*.png`), and Web splash assets via `dart run flutter_native_splash:create`.
+- **Clean, Serene & Smoothly Animated Flutter `SplashPage` (`lib/features/splash/presentation/splash_page.dart`)**:
+  - Redesigned `SplashPage` with an airy `spaceBetween` vertical layout inside a responsive scrollable container (`1.0x`, `1.5x`, and `2.0x` text scales):
+    - Gentle fade-and-slide entrance for `بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ`, clean circular Mihrab emblem medallion (`scale 0.96 -> 1.0`, `FilterQuality.high`), `طَالِبُ العِلْمِ` + subtitle, and bottom golden `LinearProgressIndicator` (`1220ms` ease-in-out sweep) with `رَبِّ زِدْنِي عِلْمًا`.
+  - Removed the crowded 12-point rosette dot border, salam line, redundant `۞` ornaments, boxed du'a chip, and italic hadith block, and transitions cleanly into Home (`AppMotion.base`, `220ms`).
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r126_multi_khatma_and_splash_theme_test.dart` to verify `android12branding` removal and `SplashPage` rendering in Light (`1.0x`) and Dark (`2.0x`) modes.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `flutter test --no-pub test/r126_multi_khatma_and_splash_theme_test.dart test/r122_publish_config_readiness_test.dart test/widget_test.dart` (`+10` passed, `0` failed), and `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`).
+
 ## Stage R130 — Creative Illuminated Native Launch Splash (Basmala, Rosette Logo, Dua & Hadith) (16 December 2026)
 
 - **Branch / Tag**: `ui/r130-creative-native-bismillah-splash` (`ui-r130-done`), fast-forward merged to `main`.
