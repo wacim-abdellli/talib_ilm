@@ -2,9 +2,9 @@
 
   <a href="https://github.com/wacim-abdellli/talib_ilm">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/branding/lockup_on_dark.png" />
-      <source media="(prefers-color-scheme: light)" srcset="assets/branding/lockup_on_light.png" />
-      <img src="assets/branding/ios_icon_1024.png" alt="طالب العلم | Talib Ilm" width="340" />
+      <source media="(prefers-color-scheme: dark)" srcset="assets/branding/symbol_on_dark.png" />
+      <source media="(prefers-color-scheme: light)" srcset="assets/branding/symbol_on_light.png" />
+      <img src="assets/branding/ios_icon_1024.png" alt="طالب العلم | Talib Ilm" width="180" />
     </picture>
   </a>
 

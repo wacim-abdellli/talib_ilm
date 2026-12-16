@@ -17,7 +17,7 @@ void main() {
     });
 
     test('iOS Info.plist declares ITSAppUsesNonExemptEncryption=false and location purpose', () {
-      final infoPlist = File('ios/Runner/Info.plist').readAsStringSync();
+      final infoPlist = File('ios/Runner/Info.plist').readAsStringSync().replaceAll('\r\n', '\n');
       expect(
         infoPlist,
         contains('<key>ITSAppUsesNonExemptEncryption</key>\n\t\t<false/>'),

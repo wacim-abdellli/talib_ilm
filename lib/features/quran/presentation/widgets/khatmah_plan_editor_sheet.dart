@@ -230,6 +230,9 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
               controller: _titleController,
               focusNode: _titleFocus,
               maxLength: 60,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.right,
+              style: text.body.copyWith(color: palette.text),
               textInputAction: TextInputAction.next,
               onSubmitted: (_) {
                 if (!_isEditing) {
@@ -270,6 +273,12 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                 controller: _startPageController,
                 focusNode: _startPageFocus,
                 keyboardType: TextInputType.number,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.right,
+                style: text.body.copyWith(
+                  color: palette.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
                 inputFormatters: [digitsFormatter],
                 textInputAction: _goalMode == _PlanGoalMode.dailyPages
                     ? TextInputAction.next
@@ -349,6 +358,12 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                 controller: _dailyPagesController,
                 focusNode: _dailyPagesFocus,
                 keyboardType: TextInputType.number,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.right,
+                style: text.body.copyWith(
+                  color: palette.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
                 inputFormatters: [digitsFormatter],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),

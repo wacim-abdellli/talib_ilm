@@ -1,3 +1,16 @@
+## Stage R123 — README Logo Update, Khatma RTL Numeric Input Fix & v2.0.1+2021 Release Build (16 December 2026)
+
+- **Branch / Tag**: `ui/r123-readme-logo-khatma-inputs` (`ui-r123-done`), fast-forward merged to `main`.
+- **README Branding Update**:
+  - Updated `README.md` hero `<picture>` from the legacy `lockup_on_dark.png`/`lockup_on_light.png` to the new Mihrab & Mushaf logo (`assets/branding/symbol_on_dark.png`, `assets/branding/symbol_on_light.png`, fallback `assets/branding/ios_icon_1024.png`, `width="180"`).
+- **Khatma Numeric Input UX & RTL Cursor Fix**:
+  - Updated `buildKhatmahInputDecoration` (`lib/features/quran/presentation/widgets/khatmah_record_pages_sheet.dart`) with `isDense: false` and explicit `contentPadding` (`AppSpace.lg` horizontal, `AppSpace.md` vertical).
+  - Updated numeric `TextField`s in `KhatmahPlanEditorSheet` (start page, daily pages) and `KhatmahRecordPagesSheet` (pages completed) to use `textDirection: TextDirection.ltr`, `textAlign: TextAlign.right`, and `tabularFigures()`, eliminating cursor jumping/left-edge typing in RTL while keeping `_titleController` (`اسم الخطة`) in `TextDirection.rtl`.
+- **Version Bump & Release Artifacts (`2.0.1+2021`)**:
+  - Bumped `pubspec.yaml` (`version: 2.0.1+2021`) and `AppStrings.appVersion` (`'2.0.1'`), and updated `test/more_page_test.dart` to assert `AppStrings.appVersion` and `test/r122_publish_config_readiness_test.dart` to normalize CRLF line endings.
+  - Added `test/r123_khatmah_inputs_and_readme_test.dart` (`3` tests).
+  - Executed `flutter test --no-pub test/r123_khatmah_inputs_and_readme_test.dart test/r122_publish_config_readiness_test.dart test/more_page_test.dart test/r107_quran_timer_ayah_menu_khatma_test.dart` (`+19` passed, `0` failed), `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `flutter build apk --debug --no-pub`, `flutter build appbundle --release --no-pub` (`app-release.aab` `160.8MB`, `mapping.txt` `35,400,988` bytes), and `flutter build apk --release --split-per-abi --no-pub` (`app-arm64-v8a-release.apk` `90.3MB`).
+
 ## Stage R122 — Publish Configuration & Store Release Readiness Pass (16 December 2026)
 
 - **Branch / Tag**: `ui/r122-publish-config-readiness` (`ui-r122-done`), fast-forward merged to `main`.

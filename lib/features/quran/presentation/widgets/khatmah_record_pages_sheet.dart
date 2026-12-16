@@ -44,6 +44,11 @@ InputDecoration buildKhatmahInputDecoration(
     errorText: errorText,
     filled: true,
     fillColor: palette.surfaceMuted,
+    isDense: false,
+    contentPadding: const EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpace.lg,
+      vertical: AppSpace.md,
+    ),
     suffixIcon: suffixIcon,
     border: OutlineInputBorder(
       borderRadius: AppRadius.mdRadius,
@@ -358,6 +363,12 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                   TextField(
                     controller: _controller,
                     keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.right,
+                    style: text.body.copyWith(
+                      color: palette.text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]')),
                     ],

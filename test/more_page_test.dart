@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talib_ilm/app/constants/app_strings.dart';
 import 'package:talib_ilm/app/theme/app_theme.dart';
 import 'package:talib_ilm/features/more/presentation/more_page.dart';
 
@@ -62,7 +63,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -400));
       await tester.pumpAndSettle();
 
-      expect(find.text('طالب علم • الإصدار 2.0.0'), findsOneWidget);
+      expect(find.text('طالب علم • الإصدار ${AppStrings.appVersion}'), findsOneWidget);
       expect(
         find.text(
           '«مَن سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الجَنَّةِ»',
