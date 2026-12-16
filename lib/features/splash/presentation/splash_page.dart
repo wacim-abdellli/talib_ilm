@@ -51,72 +51,83 @@ class _SplashPageState extends State<SplashPage>
 
     _animController = AnimationController(
       vsync: this,
-      duration: AppMotion.oneSecond,
+      duration: AppMotion.splashTimeline,
     );
 
     if (widget.autoNavigate) {
-      _emblemScale = Tween<double>(begin: 0.84, end: 1.0).animate(
+      _emblemScale = TweenSequence<double>([
+        TweenSequenceItem(
+          tween: Tween<double>(begin: 1.0, end: 1.045)
+              .chain(CurveTween(curve: Curves.easeOutCubic)),
+          weight: 45,
+        ),
+        TweenSequenceItem(
+          tween: Tween<double>(begin: 1.045, end: 1.0)
+              .chain(CurveTween(curve: Curves.easeInOutCubic)),
+          weight: 55,
+        ),
+      ]).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.0, 0.50, curve: Curves.easeOutBack),
+          curve: const Interval(0.04, 0.56),
         ),
       );
-      _haloScale = Tween<double>(begin: 0.94, end: 1.34).animate(
+      _haloScale = Tween<double>(begin: 0.96, end: 1.42).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.05, 0.85, curve: Curves.easeOutCubic),
+          curve: const Interval(0.04, 0.74, curve: Curves.easeOutCubic),
         ),
       );
       _haloOpacity = TweenSequence<double>([
         TweenSequenceItem(
-          tween: Tween<double>(begin: 0.0, end: 0.42)
+          tween: Tween<double>(begin: 0.0, end: 0.34)
               .chain(CurveTween(curve: Curves.easeOut)),
           weight: 25,
         ),
         TweenSequenceItem(
-          tween: Tween<double>(begin: 0.42, end: 0.0)
+          tween: Tween<double>(begin: 0.34, end: 0.0)
               .chain(CurveTween(curve: Curves.easeOutCubic)),
           weight: 75,
         ),
       ]).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.04, 0.88),
+          curve: const Interval(0.04, 0.74),
         ),
       );
       _basmalaFade = CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.08, 0.42, curve: Curves.easeOut),
+        curve: const Interval(0.0, 0.28, curve: Curves.easeOut),
       );
       _basmalaSlide = Tween<Offset>(
+        begin: const Offset(0, 0.12),
+        end: Offset.zero,
+      ).animate(
+        CurvedAnimation(
+          parent: _animController,
+          curve: const Interval(0.0, 0.32, curve: Curves.easeOutCubic),
+        ),
+      );
+      _titleFade = CurvedAnimation(
+        parent: _animController,
+        curve: const Interval(0.10, 0.38, curve: Curves.easeOut),
+      );
+      _titleSlide = Tween<Offset>(
         begin: const Offset(0, 0.14),
         end: Offset.zero,
       ).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.08, 0.46, curve: Curves.easeOutCubic),
-        ),
-      );
-      _titleFade = CurvedAnimation(
-        parent: _animController,
-        curve: const Interval(0.22, 0.56, curve: Curves.easeOut),
-      );
-      _titleSlide = Tween<Offset>(
-        begin: const Offset(0, 0.16),
-        end: Offset.zero,
-      ).animate(
-        CurvedAnimation(
-          parent: _animController,
-          curve: const Interval(0.22, 0.60, curve: Curves.easeOutCubic),
+          curve: const Interval(0.10, 0.42, curve: Curves.easeOutCubic),
         ),
       );
       _footerFade = CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.18, 0.48, curve: Curves.easeOut),
+        curve: const Interval(0.08, 0.32, curve: Curves.easeOut),
       );
       _progressAnim = CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.10, 1.0, curve: Curves.easeInOutCubic),
+        curve: const Interval(0.06, 0.96, curve: Curves.easeInOutCubic),
       );
 
       _animController.addStatusListener((status) {
@@ -174,7 +185,7 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    _timer = Timer(AppMotion.oneSecond + AppMotion.fast, _proceedToHome);
+    _timer = Timer(AppMotion.splashTimeline + AppMotion.fast, _proceedToHome);
   }
 
   void _proceedToHome() {
@@ -213,6 +224,168 @@ class _SplashPageState extends State<SplashPage>
     super.dispose();
   }
 
+  Widget _buildBasmala(AppPalette palette, AppTextTheme textTheme) {
+    return Semantics(
+      container: true,
+      header: true,
+      excludeSemantics: true,
+      label: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+      child: FadeTransition(
+        opacity: _basmalaFade,
+        child: SlideTransition(
+          position: _basmalaSlide,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: AppSpace.xl,
+                height: 1,
+                color: palette.splashCardBorder,
+              ),
+              const SizedBox(width: AppSpace.md),
+              Flexible(
+                child: SizedBox(
+                  height: 48,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '齃𧻓𥳐𥉉',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: textTheme.basmallahCalligraphy.copyWith(
+                        color: palette.gold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Container(
+                width: AppSpace.xl,
+                height: 1,
+                color: palette.splashCardBorder,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmblem(AppPalette palette) {
+    return Semantics(
+      container: true,
+      label: 'شعار تطبيق طالب العلم',
+      image: true,
+      child: RepaintBoundary(
+        child: Stack(
+          alignment: AlignmentDirectional.center,
+          children: [
+            FadeTransition(
+              opacity: _haloOpacity,
+              child: ScaleTransition(
+                scale: _haloScale,
+                child: Container(
+                  width: 138,
+                  height: 138,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: palette.gold,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            ScaleTransition(
+              scale: _emblemScale,
+              child: Image.asset(
+                palette.logoSymbol,
+                width: 138,
+                height: 138,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                isAntiAlias: true,
+                gaplessPlayback: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(AppPalette palette, AppTextTheme textTheme) {
+    return FadeTransition(
+      opacity: _titleFade,
+      child: SlideTransition(
+        position: _titleSlide,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'طَالِبُ العِلْمِ',
+              textAlign: TextAlign.center,
+              style: textTheme.displayHeavy.copyWith(
+                color: palette.text,
+              ),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              'زَادُ الْمُسْلِمِ فِي طَلَبِ الْعِلْمِ الشَّرْعِيِّ',
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall.copyWith(
+                color: palette.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter(AppPalette palette, AppTextTheme textTheme) {
+    return FadeTransition(
+      opacity: _footerFade,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RepaintBoundary(
+            child: SizedBox(
+              width: 132,
+              child: ClipRRect(
+                borderRadius: AppRadius.pillRadius,
+                child: AnimatedBuilder(
+                  animation: _progressAnim,
+                  builder: (context, _) => LinearProgressIndicator(
+                    value: _progressAnim.value,
+                    backgroundColor: palette.progressTrack,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      palette.gold,
+                    ),
+                    minHeight: 3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            'رَبِّ زِدْنِي عِلْمًا',
+            textAlign: TextAlign.center,
+            style: textTheme.captionBold.copyWith(
+              color: palette.gold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -220,204 +393,103 @@ class _SplashPageState extends State<SplashPage>
 
     return Scaffold(
       backgroundColor: palette.splashBg,
-      body: SafeArea(
-        child: InkWell(
-          onTap: _proceedToHome,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpace.xl,
-                    vertical: AppSpace.xxl,
+      body: InkWell(
+        onTap: _proceedToHome,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final mediaPadding = MediaQuery.paddingOf(context);
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+            final centerY = constraints.maxHeight / 2;
+            final availableBelow = constraints.maxHeight -
+                (centerY + 69 + AppSpace.xl) -
+                mediaPadding.bottom -
+                AppSpace.xl;
+
+            if (constraints.maxHeight >= 560 &&
+                availableBelow >= 175 &&
+                textScale <= 1.25) {
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.center,
+                    child: _buildEmblem(palette),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: AppSpace.lg),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Semantics(
-                            header: true,
-                            excludeSemantics: true,
-                            label: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                            child: FadeTransition(
-                              opacity: _basmalaFade,
-                              child: SlideTransition(
-                                position: _basmalaSlide,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: AppSpace.xl,
-                                      height: 1,
-                                      color: palette.splashCardBorder,
-                                    ),
-                                    const SizedBox(width: AppSpace.md),
-                                    Flexible(
-                                      child: SizedBox(
-                                        height: 46,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            '齃𧻓𥳐𥉉',
-                                            textAlign: TextAlign.center,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.visible,
-                                            style: textTheme
-                                                .basmallahCalligraphy
-                                                .copyWith(
-                                                  color: palette.gold,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.md),
-                                    Container(
-                                      width: AppSpace.xl,
-                                      height: 1,
-                                      color: palette.splashCardBorder,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.xxl),
-                          Semantics(
-                            label: 'شعار تطبيق طالب العلم',
-                            image: true,
-                            child: RepaintBoundary(
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  FadeTransition(
-                                    opacity: _haloOpacity,
-                                    child: ScaleTransition(
-                                      scale: _haloScale,
-                                      child: Container(
-                                        width: 136,
-                                        height: 136,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: palette.gold,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  ScaleTransition(
-                                    scale: _emblemScale,
-                                    child: Container(
-                                      width: 136,
-                                      height: 136,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: palette.splashCardBg,
-                                        border: Border.all(
-                                          color: palette.splashCardBorder,
-                                          width: 1.0,
-                                        ),
-                                      ),
-                                      child: Image.asset(
-                                        palette.logoSymbol,
-                                        width: 92,
-                                        height: 92,
-                                        fit: BoxFit.contain,
-                                        filterQuality: FilterQuality.high,
-                                        isAntiAlias: true,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.xl),
-                          FadeTransition(
-                            opacity: _titleFade,
-                            child: SlideTransition(
-                              position: _titleSlide,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'طَالِبُ العِلْمِ',
-                                    textAlign: TextAlign.center,
-                                    style: textTheme.displayHeavy.copyWith(
-                                      color: palette.text,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpace.xs),
-                                  Text(
-                                    'زَادُ الْمُسْلِمِ فِي طَلَبِ الْعِلْمِ الشَّرْعِيِّ',
-                                    textAlign: TextAlign.center,
-                                    style: textTheme.bodySmall.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      FadeTransition(
-                        opacity: _footerFade,
-                        child: Column(
+                  PositionedDirectional(
+                    top: mediaPadding.top + AppSpace.lg,
+                    start: AppSpace.xl,
+                    end: AppSpace.xl,
+                    bottom: centerY + 69 + AppSpace.xxl,
+                    child: Align(
+                      alignment: AlignmentDirectional.bottomCenter,
+                      child: _buildBasmala(palette, textTheme),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    top: centerY + 69 + AppSpace.xl,
+                    start: AppSpace.xl,
+                    end: AppSpace.xl,
+                    bottom: mediaPadding.bottom + AppSpace.xxl,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _buildTitle(palette, textTheme),
+                        _buildFooter(palette, textTheme),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight -
+                            mediaPadding.top -
+                            mediaPadding.bottom)
+                        .clamp(0.0, double.infinity),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpace.xl,
+                      vertical: AppSpace.xxl,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: AppSpace.lg),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _buildBasmala(palette, textTheme),
+                            const SizedBox(height: AppSpace.xxl),
+                            _buildEmblem(palette),
+                            const SizedBox(height: AppSpace.xl),
+                            _buildTitle(palette, textTheme),
+                          ],
+                        ),
+                        Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const SizedBox(height: AppSpace.xl),
-                            RepaintBoundary(
-                              child: SizedBox(
-                                width: 132,
-                                child: ClipRRect(
-                                  borderRadius: AppRadius.pillRadius,
-                                  child: AnimatedBuilder(
-                                    animation: _progressAnim,
-                                    builder: (context, _) =>
-                                        LinearProgressIndicator(
-                                      value: _progressAnim.value,
-                                      backgroundColor: palette.progressTrack,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        palette.gold,
-                                      ),
-                                      minHeight: 3,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpace.md),
-                            Text(
-                              'رَبِّ زِدْنِي عِلْمًا',
-                              textAlign: TextAlign.center,
-                              style: textTheme.captionBold.copyWith(
-                                color: palette.gold,
-                              ),
-                            ),
+                            _buildFooter(palette, textTheme),
                           ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

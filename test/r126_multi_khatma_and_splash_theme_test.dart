@@ -210,7 +210,7 @@ void main() {
       final splashSource = File(
         'lib/features/splash/presentation/splash_page.dart',
       ).readAsStringSync();
-      expect(splashSource, contains('AppMotion.oneSecond'));
+      expect(splashSource, contains('AppMotion.splashTimeline'));
       expect(splashSource, contains('FilterQuality.high'));
       expect(splashSource, isNot(contains('AppMotion.debounce')));
     });
@@ -292,7 +292,39 @@ void main() {
     );
 
     testWidgets(
-      'SplashPage(autoNavigate: true) runs animated choreography smoothly across 1s timeline with zero exceptions',
+      'SplashPage centers Mihrab emblem at exact screen center (206.0, 457.5) on 412x915 at t=0 for native handoff continuity',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(412, 915));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: SplashPage(autoNavigate: true),
+            ),
+          ),
+        );
+
+        final emblemFinder = find.descendant(
+          of: find.bySemanticsLabel('شعار تطبيق طالب العلم'),
+          matching: find.byType(Image),
+        );
+        expect(emblemFinder, findsOneWidget);
+        final center = tester.getCenter(emblemFinder);
+        expect(center.dx, closeTo(206.0, 0.5));
+        expect(center.dy, closeTo(457.5, 0.5));
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'SplashPage(autoNavigate: true) runs animated choreography smoothly across AppMotion.splashTimeline with zero exceptions',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         await tester.pumpWidget(
@@ -305,7 +337,7 @@ void main() {
           ),
         );
 
-        // First post-frame callback kicks off the 1000ms timeline.
+        // First post-frame callback kicks off the splash timeline.
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
         final midIndicator = tester.widget<LinearProgressIndicator>(

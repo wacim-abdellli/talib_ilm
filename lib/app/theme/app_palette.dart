@@ -1094,6 +1094,7 @@ class AppMotion {
   static const Duration base = Duration(milliseconds: 220);
   static const Duration slow = Duration(milliseconds: 300);
   static const Duration splash = Duration(milliseconds: 650);
+  static const Duration splashTimeline = Duration(milliseconds: 1450);
   static const Duration toast = Duration(milliseconds: 2500);
   static const Duration toastShort = Duration(milliseconds: 1600);
   static const Duration toastDismiss = Duration(milliseconds: 160);

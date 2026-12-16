@@ -1,3 +1,15 @@
+## Stage R134 — Seamless Single-Page Splash Continuity (16 December 2026)
+
+- **Branch / Tag**: `ui/r134-seamless-single-splash` (`ui-r134-done`), fast-forward merged to `main`.
+- **Single-Page Continuity Between Native OS Launch & Flutter `SplashPage`**:
+  - Added `AppMotion.splashTimeline` (`1450ms`) in `lib/app/theme/app_palette.dart`.
+  - Pre-decoded `palette.logoSymbol` before `runApp` via `_prewarmSplashLogo()` (with `AppMotion.base` `220ms` timeout) and deferred heavy background plugin setup (`_initDeferredBackgroundServices` after `AppMotion.toastShort`) in `lib/main.dart` so cold-start I/O no longer starves the splash entrance frames.
+  - Updated `SplashPage` (`lib/features/splash/presentation/splash_page.dart`) to remove the circular card around the emblem, match the native emblem size (`138×138`) at exact full-screen center `(W/2, H/2)` at `t = 0.0` (`_emblemScale = 1.0`, `gaplessPlayback: true`), and smoothly animate the calligraphic QCF4 Basmala, title, subtitle, expanding golden halo, and progress sweep onto that single continuous canvas before cross-fading into app content (with `SafeArea` + `ClampingScrollPhysics` fallback for compact viewports or `2.0x` text scale).
+  - Added `container: true` on Basmala and emblem `Semantics` wrappers so parent `InkWell` preserves separate accessibility nodes.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r126_multi_khatma_and_splash_theme_test.dart` for `AppMotion.splashTimeline` and added an exact `(206.0, 457.5)` screen-center continuity test on `412×915`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), and `flutter test --no-pub test/r126_multi_khatma_and_splash_theme_test.dart test/r122_publish_config_readiness_test.dart test/widget_test.dart` (`+13` passed, `0` failed).
+
 ## Stage R133 — Clamping Scroll Physics Across Screens & Calligraphic QCF4 Basmala on SplashPage (16 December 2026)
 
 - **Branch / Tag**: `ui/r133-clamping-scroll-and-calligraphic-basmala` (`ui-r133-done`), fast-forward merged to `main`.

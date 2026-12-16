@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'app/app.dart';
+import 'app/theme/app_colors.dart';
+import 'app/theme/app_theme.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/local_diagnostics_service.dart';
 import 'core/services/notification_service.dart';
-import 'app/theme/app_colors.dart';
 import 'features/quran/data/services/removed_riwayah_cleanup.dart';
 
 Future<void> main() async {
@@ -50,16 +50,49 @@ Future<void> main() async {
   };
 
   themeService.primeInitialThemeSync();
+  await _prewarmSplashLogo();
   runApp(const TalibIlmApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(_initPostLaunchServices());
+    _initImmediateLaunchServices();
+    unawaited(_initDeferredBackgroundServices());
   });
 }
 
-Future<void> _initPostLaunchServices() async {
+Future<void> _prewarmSplashLogo() async {
+  try {
+    final palette = AppTheme.resolveTheme(themeService.themeMode)
+            .extension<AppPalette>() ??
+        AppPalette.light;
+    final provider = AssetImage(palette.logoSymbol);
+    final stream = provider.resolve(ImageConfiguration.empty);
+    final completer = Completer<void>();
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (info, _) {
+        if (!completer.isCompleted) completer.complete();
+      },
+      onError: (_, _) {
+        if (!completer.isCompleted) completer.complete();
+      },
+    );
+    stream.addListener(listener);
+    try {
+      await completer.future.timeout(AppMotion.base);
+    } finally {
+      stream.removeListener(listener);
+    }
+  } catch (_) {
+    // Non-fatal: SplashPage will still decode logoSymbol normally.
+  }
+}
+
+void _initImmediateLaunchServices() {
   unawaited(themeService.loadTheme());
   unawaited(ilmVisibilityService.load());
-  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+}
+
+Future<void> _initDeferredBackgroundServices() async {
+  await Future<void>.delayed(AppMotion.toastShort);
   unawaited(LocalDiagnosticsService().loadEvents());
   unawaited(RemovedRiwayahCleanup.run());
   unawaited(HomeWidgetService.initBackground());
