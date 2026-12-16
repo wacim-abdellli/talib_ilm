@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/theme/app_theme.dart';
 import 'home_widget_service.dart';
 
 /// Service to manage theme mode preference
@@ -17,16 +18,27 @@ class ThemeService extends ChangeNotifier {
   static const String _defaultMigratedKey = 'theme_default_light_v1';
 
   ThemeMode _themeMode = ThemeMode.light;
+  bool _hasLoaded = false;
 
   ThemeMode get themeMode => _themeMode;
+  bool get hasLoaded => _hasLoaded;
 
   bool get isDark => _themeMode == ThemeMode.dark;
   bool get isLight => _themeMode == ThemeMode.light;
   bool get isSystem => _themeMode == ThemeMode.system;
 
+  /// Primes the initial theme synchronously in 0ms before `runApp`
+  /// without touching SharedPreferences on the critical startup path.
+  void primeInitialThemeSync() {
+    if (_hasLoaded) return;
+    _themeMode = AppTheme.resolveInitialThemeMode();
+  }
+
   /// Load theme preference from storage
   Future<void> loadTheme() async {
+    final previousMode = _themeMode;
     final prefs = await SharedPreferences.getInstance();
+    _hasLoaded = true;
 
     final isMigrated = prefs.getBool(_defaultMigratedKey) ?? false;
     if (!isMigrated) {
@@ -36,7 +48,9 @@ class ThemeService extends ChangeNotifier {
       if (existingTheme == null || existingTheme == 'system') {
         _themeMode = ThemeMode.light;
         await prefs.setString(_themeKey, 'light');
-        notifyListeners();
+        if (_themeMode != previousMode) {
+          notifyListeners();
+        }
         unawaited(_syncNativeNightMode(_themeMode, force: false));
         return;
       }
@@ -51,7 +65,9 @@ class ThemeService extends ChangeNotifier {
     } else {
       _themeMode = ThemeMode.light;
     }
-    notifyListeners();
+    if (_themeMode != previousMode) {
+      notifyListeners();
+    }
     unawaited(_syncNativeNightMode(_themeMode, force: false));
   }
 

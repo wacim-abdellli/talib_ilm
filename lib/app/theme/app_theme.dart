@@ -5,8 +5,13 @@ import 'app_page_transitions.dart';
 import 'app_palette.dart';
 
 class AppTheme {
-  static final ThemeData lightTheme = _buildTheme(AppPalette.light);
-  static final ThemeData darkTheme = _buildTheme(AppPalette.dark);
+  static ThemeData? _lightThemeCache;
+  static ThemeData? _darkThemeCache;
+
+  static ThemeData get lightTheme =>
+      _lightThemeCache ??= _buildTheme(AppPalette.light);
+  static ThemeData get darkTheme =>
+      _darkThemeCache ??= _buildTheme(AppPalette.dark);
 
   static ThemeData light() => lightTheme;
 
@@ -22,6 +27,9 @@ class AppTheme {
     final sys = WidgetsBinding.instance.platformDispatcher.platformBrightness;
     return sys == Brightness.dark;
   }
+
+  static ThemeMode resolveInitialThemeMode() =>
+      isSystemDark() ? ThemeMode.dark : ThemeMode.light;
 
   static ThemeData _buildTheme(AppPalette palette) {
     final text = AppTextTheme.fromPalette(palette);

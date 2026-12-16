@@ -199,10 +199,17 @@ void main() {
 
       final mainSource = File('lib/main.dart').readAsStringSync();
       expect(mainSource, isNot(contains('FlutterNativeSplash.preserve')));
+      expect(mainSource, isNot(contains('await themeService.loadTheme()')));
       expect(
-        mainSource.indexOf('await themeService.loadTheme()'),
+        mainSource.indexOf('themeService.primeInitialThemeSync()'),
         allOf(isNonNegative, lessThan(mainSource.indexOf('runApp('))),
       );
+
+      final splashSource = File(
+        'lib/features/splash/presentation/splash_page.dart',
+      ).readAsStringSync();
+      expect(splashSource, contains('AppMotion.splash'));
+      expect(splashSource, isNot(contains('AppMotion.debounce')));
     });
 
     test('MainActivity syncs Android 12+ per-app night mode and removes native splash immediately without standalone badge image', () {

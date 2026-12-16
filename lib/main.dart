@@ -49,12 +49,16 @@ Future<void> main() async {
     return const SizedBox.shrink();
   };
 
-  await themeService.loadTheme();
+  themeService.primeInitialThemeSync();
   runApp(const TalibIlmApp());
-  unawaited(_initPostLaunchServices());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initPostLaunchServices());
+  });
 }
 
 Future<void> _initPostLaunchServices() async {
+  unawaited(themeService.loadTheme());
+  unawaited(ilmVisibilityService.load());
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
   unawaited(LocalDiagnosticsService().loadEvents());
   unawaited(RemovedRiwayahCleanup.run());

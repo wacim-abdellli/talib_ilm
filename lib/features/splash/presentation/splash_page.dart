@@ -29,9 +29,12 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
+  late final Animation<double> _progressAnim;
   late final Animation<double> _emblemScale;
 
+  Future<bool>? _onboardingFuture;
   Timer? _timer;
+  Timer? _prewarmTimer;
   bool _navigated = false;
   DateTime? _startTime;
 
@@ -40,10 +43,14 @@ class _SplashPageState extends State<SplashPage>
     super.initState();
     _startTime = DateTime.now();
 
-    // Progress bar and gentle emblem breathing sequence (~1.4 seconds)
+    // Brisk 650ms splash progress sweep so the app opens quickly and smoothly
     _animController = AnimationController(
       vsync: this,
-      duration: AppMotion.oneSecond + AppMotion.slow,
+      duration: AppMotion.splash,
+    );
+    _progressAnim = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOutCubic,
     );
 
     // Organic breathing sequence starting seamlessly from 1.0 scale
@@ -69,16 +76,26 @@ class _SplashPageState extends State<SplashPage>
     _animController.forward();
 
     if (widget.autoNavigate) {
+      _onboardingFuture = _resolveOnboardingCompleted();
       _startStartupInitialization();
     }
   }
 
-  void _startStartupInitialization() {
-    // Pre-warm daily cards quietly on background isolates during the 1.3s
-    // splash breath so Home renders instantly with smooth first-second scroll.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+  Future<bool> _resolveOnboardingCompleted() async {
+    try {
       await ilmVisibilityService.load();
-      if (!mounted) return;
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(OnboardingPage.prefKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _startStartupInitialization() {
+    // Defer heavy daily asset warmup slightly past Frame 1 so the progress
+    // bar sweeps cleanly at full framerate before Home loads.
+    _prewarmTimer = Timer(AppMotion.base, () {
+      if (!mounted || _navigated) return;
       unawaited(HadithService().getDailyHadith());
       if (!ilmVisibilityService.isIlmHidden) {
         unawaited(SalafGemsRepository.instance.getDailyGem());
@@ -86,9 +103,7 @@ class _SplashPageState extends State<SplashPage>
     });
 
     final elapsed = DateTime.now().difference(_startTime ?? DateTime.now());
-    final totalSplashDuration =
-        AppMotion.oneSecond + AppMotion.slow;
-    final remaining = totalSplashDuration - elapsed;
+    final remaining = AppMotion.splash - elapsed;
 
     if (remaining > Duration.zero) {
       _timer = Timer(remaining, _proceedToHome);
@@ -102,12 +117,12 @@ class _SplashPageState extends State<SplashPage>
     _navigated = true;
     _timer?.cancel();
     _timer = null;
+    _prewarmTimer?.cancel();
+    _prewarmTimer = null;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await ilmVisibilityService.load();
-      final prefs = await SharedPreferences.getInstance();
       final hasCompletedOnboarding =
-          prefs.getBool(OnboardingPage.prefKey) ?? false;
+          await (_onboardingFuture ?? _resolveOnboardingCompleted());
       if (!mounted) return;
 
       final targetPage = hasCompletedOnboarding
@@ -117,7 +132,7 @@ class _SplashPageState extends State<SplashPage>
       Navigator.of(context).pushReplacement(
         buildFadeRoute(
           page: targetPage,
-          duration: AppMotion.debounce,
+          duration: AppMotion.fast,
         ),
       );
     });
@@ -127,6 +142,8 @@ class _SplashPageState extends State<SplashPage>
   void dispose() {
     _timer?.cancel();
     _timer = null;
+    _prewarmTimer?.cancel();
+    _prewarmTimer = null;
     _animController.dispose();
     super.dispose();
   }
@@ -338,9 +355,9 @@ class _SplashPageState extends State<SplashPage>
                           child: ClipRRect(
                             borderRadius: AppRadius.pillRadius,
                             child: AnimatedBuilder(
-                              animation: _animController,
+                              animation: _progressAnim,
                               builder: (context, _) => LinearProgressIndicator(
-                                value: _animController.value,
+                                value: _progressAnim.value,
                                 backgroundColor: palette.goldSoft,
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   palette.gold,

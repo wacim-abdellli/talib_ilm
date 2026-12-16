@@ -88,9 +88,12 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // Load saved theme and display mode preferences
-    themeService.loadTheme();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    });
+    if (!themeService.hasLoaded) {
+      themeService.loadTheme();
+    }
     ilmVisibilityService.load();
   }
 

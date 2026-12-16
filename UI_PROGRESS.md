@@ -1,3 +1,16 @@
+## Stage R128 — Zero-Await Cold Startup, Lazy ThemeData & Brisk 650ms Bismillah Splash (16 December 2026)
+
+- **Branch / Tag**: `ui/r128-zero-await-brisk-splash` (`ui-r128-done`), fast-forward merged to `main`.
+- **Zero-Await Startup & Frame-1 Unblocking**:
+  - Replaced `await themeService.loadTheme()` before `runApp()` with synchronous 0ms `themeService.primeInitialThemeSync()` (`AppTheme.resolveInitialThemeMode()`), and moved `SharedPreferences`-backed `themeService.loadTheme()`, `ilmVisibilityService.load()`, `SystemChrome.setEnabledSystemUIMode`, diagnostics, cleanup, notifications, widgets, and audio init cleanly into a post-first-frame task (`WidgetsBinding.instance.addPostFrameCallback`) inside [lib/main.dart](lib/main.dart) / [lib/app/app.dart](lib/app/app.dart).
+  - Converted `AppTheme.lightTheme` and `AppTheme.darkTheme` (`lib/app/theme/app_theme.dart`) into lazy cached getters (`_lightThemeCache` / `_darkThemeCache`) so startup constructs only the active `ThemeData` instead of both themes eagerly.
+  - Guarded `ThemeService.loadTheme()` with `hasLoaded` and differential `notifyListeners()` so duplicate startup rebuilds do not fire on `SplashPage`.
+- **Brisk 650ms Splash Sweep & Instant Transition (`lib/features/splash/presentation/splash_page.dart`)**:
+  - Shortened `SplashPage` progress sweep from `1300ms` (`oneSecond + slow`) to `AppMotion.splash` (`650ms`) with a smooth `Curves.easeOutCubic` bar curve, pre-resolved onboarding/visibility prefs concurrently in `initState`, deferred `HadithService().getDailyHadith()` / `SalafGemsRepository.instance.getDailyGem()` warmup slightly (`AppMotion.base`) so Frame 1 animates smoothly without contention, and tightened navigation into `AppShell` / `OnboardingPage` to `AppMotion.fast` (`140ms`).
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`), and `flutter test --no-pub` across all 12 verification suites (`r126`, `r125`, `r123`, `r122`, `r121`, `r107`, `mushaf_page_viewer_test`, `quran_page_test`, `ilm_reading_tracker_and_theme_sync_test`, `shared/theme_switcher_test`, `native_widget_snapshot_test`, and `prayer_home_screen_widget_test`) — all passing (`0` failed).
+
 ## Stage R127 — Instant Zero-Image Native Launch & Collision-Proof Khatma IDs (16 December 2026)
 
 - **Branch / Tag**: `ui/r127-instant-bismillah-splash` (`ui-r127-done`), fast-forward merged to `main`.
