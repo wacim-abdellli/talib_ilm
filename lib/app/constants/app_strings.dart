@@ -3,7 +3,7 @@ class AppStrings {
 
   static const String appName = 'طالب العلم';
   static const String appTagline = ' تطبيق إرشادي لطالب العلم';
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '2.0.0';
 
   static const String navHome = 'الرئيسية';
   static const String navIlm = 'العلم';

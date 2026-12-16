@@ -7,31 +7,31 @@ struct WidgetPalette {
 
     var background: Color {
         isDark
-            ? Color(red: 0.027, green: 0.027, blue: 0.027) // #070707
+            ? Color(red: 0.078, green: 0.071, blue: 0.063) // #141210
             : Color(red: 0.980, green: 0.973, blue: 0.961) // #FAF8F5
     }
 
     var surface: Color {
         isDark
-            ? Color(red: 0.059, green: 0.059, blue: 0.059) // #0F0F0F
+            ? Color(red: 0.149, green: 0.133, blue: 0.114) // #26221D
             : Color(red: 0.941, green: 0.925, blue: 0.882) // #F0ECE1
     }
 
     var textPrimary: Color {
         isDark
-            ? Color(red: 0.929, green: 0.929, blue: 0.929) // #EDEDED
+            ? Color(red: 0.980, green: 0.973, blue: 0.961) // #FAF8F5
             : Color(red: 0.110, green: 0.106, blue: 0.094) // #1C1B18
     }
 
     var textSecondary: Color {
         isDark
-            ? Color(red: 0.631, green: 0.631, blue: 0.631) // #A1A1A1
+            ? Color(red: 0.710, green: 0.678, blue: 0.635) // #B5ADA2
             : Color(red: 0.369, green: 0.345, blue: 0.314) // #5E5850
     }
 
     var textMuted: Color {
         isDark
-            ? Color(red: 0.541, green: 0.541, blue: 0.541) // #8A8A8A
+            ? Color(red: 0.608, green: 0.576, blue: 0.533) // #9B9388
             : Color(red: 0.471, green: 0.443, blue: 0.408) // #787168
     }
 
@@ -43,7 +43,7 @@ struct WidgetPalette {
 
     var divider: Color {
         isDark
-            ? Color.white.opacity(0.11)
+            ? Color(red: 0.243, green: 0.220, blue: 0.188) // #3E3830
             : Color(red: 0.110, green: 0.106, blue: 0.094).opacity(0.10)
     }
 

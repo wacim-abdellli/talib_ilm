@@ -71,7 +71,7 @@ void main() {
         expect(find.text('المتشابهات والضوابط'), findsOneWidget);
         expect(find.text('أحكام الوقف'), findsOneWidget);
         expect(find.text('تدبر وملاحظات'), findsOneWidget);
-        expect(find.text('خيارات التلاوة'), findsOneWidget);
+        expect(find.text('خيارات التلاوة'), findsNothing);
       },
     );
 

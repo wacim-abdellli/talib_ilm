@@ -1,3 +1,18 @@
+## Stage R122 — Publish Configuration & Store Release Readiness Pass (16 December 2026)
+
+- **Branch / Tag**: `ui/r122-publish-config-readiness` (`ui-r122-done`), fast-forward merged to `main`.
+- **Unified Versioning & Dark Native Launch Splash**:
+  - Updated `pubspec.yaml` to `version: 2.0.0+2020`, `lib/app/constants/app_strings.dart` (`appVersion = '2.0.0'`), and `lib/features/more/presentation/more_page.dart` (`'طالب علم • الإصدار ${AppStrings.appVersion}'`).
+  - Configured `flutter_native_splash` `color_dark: "#000000"` and `image_dark: "assets/branding/native_badge_dark.png"` in `pubspec.yaml` and regenerated Android, iOS, and Web dark splash assets via `dart run flutter_native_splash:create`.
+- **iOS App Store Privacy Manifests & Export Compliance**:
+  - Added `<key>ITSAppUsesNonExemptEncryption</key><false/>` to `ios/Runner/Info.plist`.
+  - Created `ios/Runner/PrivacyInfo.xcprivacy` (declaring `UserDefaults` `CA92.1`/`1C8F.1`, `FileTimestamp` `C617.1`, `SystemBootTime` `35F9.1`, `DiskSpace` `E174.1`) and `ios/TalibIlmWidgets/PrivacyInfo.xcprivacy` (`UserDefaults` `CA92.1`/`1C8F.1`), registered both in `ios/Runner.xcodeproj/project.pbxproj`, and verified XML structure with `plistlib`.
+- **Native Home-Screen Widget Dark Obsidian Sync**:
+  - Updated Android dark widget drawables (`widget_card_dark.xml`, `widget_col_active_dark.xml`, `widget_countdown_badge_dark.xml`, `widget_hero_box_dark.xml`) and iOS WidgetKit `WidgetPalette` (`ios/TalibIlmWidgets/TalibIlmWidgetViews.swift`) to match `AppPalette.dark` (`#141210` / `#1E1B17` / `#26221D` / `#3E3830`).
+- **Tests & Signed Release Verification**:
+  - Updated `test/ayah_action_menu_test.dart` (`'خيارات التلاوة'` `findsNothing` per R117 removal) and added `test/r122_publish_config_readiness_test.dart` (`4` tests).
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), Python `plistlib` validation (`PLIST_OK`), `+46` tests passed (`0` failed) across readiness/disclosure/iOS/widget/contrast suites, `flutter build apk --debug --no-pub`, `flutter build appbundle --release --no-pub` (`build/app/outputs/bundle/release/app-release.aab`, `160.8MB`; R8 `mapping.txt`, `35,400,988` bytes), and `flutter build apk --release --split-per-abi --no-pub` (`app-arm64-v8a-release.apk` `90.3MB`, `app-armeabi-v7a-release.apk` `91.4MB`, `app-x86_64-release.apk` `90.5MB`).
+
 ## Stage R121 — Whole-App Dark Mode UI/UX & WCAG Contrast Audit (16 December 2026)
 
 - **Branch / Tag**: `ui/r121-dark-mode-audit-and-polish` (`ui-r121-done`), fast-forward merged to `main`.

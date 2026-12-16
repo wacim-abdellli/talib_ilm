@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/app.dart';
+import '../../../app/constants/app_strings.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../shared/animations/staggered_entrance.dart';
 import '../../../shared/navigation/fade_page_route.dart';
@@ -396,7 +397,7 @@ class _MorePageState extends State<MorePage> {
                                     ),
                                     const SizedBox(width: AppSpace.sm),
                                     Text(
-                                      'طالب علم • الإصدار 2.0.0',
+                                      'طالب علم • الإصدار ${AppStrings.appVersion}',
                                       style: textTheme.captionHeavy.copyWith(
                                         color: palette.textMuted,
                                       ),
