@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_progress.dart';
 import '../../data/models/khatmah_plan.dart';
+import 'khatmah_form_components.dart';
 
 enum _PlanAction { record, edit, pause, resume, archive, restore, delete }
 
@@ -36,12 +37,24 @@ class KhatmahPlanCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  static final Map<int, String> _surahNameCache = {};
+
   String _nextSurahName(int page) {
+    final cached = _surahNameCache[page];
+    if (cached != null) return cached;
     final pageData = quran.getPageData(page);
-    if (pageData.isEmpty) return '';
+    if (pageData.isEmpty) {
+      _surahNameCache[page] = '';
+      return '';
+    }
     final surah = pageData.first['surah'] as int?;
-    if (surah == null) return '';
-    return quran.getSurahNameArabic(surah);
+    if (surah == null) {
+      _surahNameCache[page] = '';
+      return '';
+    }
+    final name = quran.getSurahNameArabic(surah);
+    _surahNameCache[page] = name;
+    return name;
   }
 
   @override
@@ -62,12 +75,12 @@ class KhatmahPlanCard extends StatelessWidget {
         : 'سورة $surahName • الصفحة ${plan.nextPage}';
 
     final targetLabel = plan.isComplete
-        ? 'اكتملت الختمة${plan.completedAt == null ? '' : ' • ${MaterialLocalizations.of(context).formatMediumDate(plan.completedAt!)}'}'
+        ? 'اكتملت الختمة${plan.completedAt == null ? '' : ' • ${formatKhatmahArabicDate(plan.completedAt!)}'}'
         : plan.targetDate != null
-        ? 'موعد الختم: ${MaterialLocalizations.of(context).formatMediumDate(plan.targetDate!)}'
+        ? 'موعد الختم: ${formatKhatmahArabicDate(plan.targetDate!)}'
         : estimatedDate == null
         ? 'موعد الإكمال غير محدد'
-        : 'موعد متوقع: ${MaterialLocalizations.of(context).formatMediumDate(estimatedDate)}';
+        : 'موعد متوقع: ${formatKhatmahArabicDate(estimatedDate)}';
 
     String assignmentLabel;
     if (plan.isComplete) {

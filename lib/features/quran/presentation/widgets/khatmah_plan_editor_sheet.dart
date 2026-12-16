@@ -7,6 +7,7 @@ import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../data/models/khatmah_plan.dart';
+import 'khatmah_form_components.dart';
 import 'khatmah_record_pages_sheet.dart';
 
 enum _PlanGoalMode { dailyPages, targetDate }
@@ -94,22 +95,6 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     _targetDate = savedTarget != null && !savedTarget.isBefore(today)
         ? savedTarget
         : today.add(const Duration(days: 30));
-    _attachEndCursorOnFocus(_startPageFocus, _startPageController);
-    _attachEndCursorOnFocus(_dailyPagesFocus, _dailyPagesController);
-  }
-
-  void _attachEndCursorOnFocus(
-    FocusNode node,
-    TextEditingController controller,
-  ) {
-    node.addListener(() {
-      if (!node.hasFocus) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !node.hasFocus) return;
-        final len = controller.text.length;
-        controller.selection = TextSelection.collapsed(offset: len);
-      });
-    });
   }
 
   @override
@@ -132,14 +117,10 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
   Future<void> _chooseTargetDate() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final today = DateUtils.dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await KhatmahDatePickerSheet.show(
+      context,
       initialDate: _targetDate.isBefore(today) ? today : _targetDate,
       firstDate: today,
-      lastDate: today.add(const Duration(days: 3650)),
-      helpText: 'اختر موعد الختم',
-      cancelText: 'إلغاء',
-      confirmText: 'اختيار',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -222,8 +203,6 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     final text = context.text;
     final suggestedClamped =
         widget.suggestedStartPage.clamp(1, KhatmahPlan.mushafPageCount);
-    final digitsFormatter =
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]'));
 
     return AppSheet(
       titleText: _isEditing ? 'تعديل خطة الختمة' : 'إنشاء خطة ختمة',
@@ -285,17 +264,14 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
               const SizedBox(height: AppSpace.md),
               const KhatmahFieldLabel(text: 'تبدأ من صفحة (1 إلى 604)'),
               const SizedBox(height: AppSpace.xs),
-              TextField(
+              KhatmahNumberStepperField(
                 controller: _startPageController,
                 focusNode: _startPageFocus,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                style: text.titleSmall.copyWith(
-                  color: palette.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-                inputFormatters: [digitsFormatter],
+                minValue: 1,
+                maxValue: KhatmahPlan.mushafPageCount,
+                hintText: '1',
+                decrementTooltip: 'إنقاص صفحة البداية',
+                incrementTooltip: 'زيادة صفحة البداية',
                 textInputAction: _goalMode == _PlanGoalMode.dailyPages
                     ? TextInputAction.next
                     : TextInputAction.done,
@@ -306,28 +282,6 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                     _submit();
                   }
                 },
-                decoration: buildKhatmahInputDecoration(
-                  context,
-                  hintText: '1',
-                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _startPageController,
-                    builder: (context, value, _) {
-                      if (value.text.isEmpty) return const SizedBox.shrink();
-                      return IconButton(
-                        tooltip: 'مسح الرقم',
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: AppIcon.sm,
-                          color: palette.textMuted,
-                        ),
-                        onPressed: () {
-                          _startPageController.clear();
-                          _startPageFocus.requestFocus();
-                        },
-                      );
-                    },
-                  ),
-                ),
               ),
               const SizedBox(height: AppSpace.xs),
               Wrap(
@@ -391,41 +345,16 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
             if (_goalMode == _PlanGoalMode.dailyPages) ...[
               const KhatmahFieldLabel(text: 'عدد الصفحات يوميًا (جزء = 20 صفحة)'),
               const SizedBox(height: AppSpace.xs),
-              TextField(
+              KhatmahNumberStepperField(
                 controller: _dailyPagesController,
                 focusNode: _dailyPagesFocus,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                style: text.titleSmall.copyWith(
-                  color: palette.text,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-                inputFormatters: [digitsFormatter],
+                minValue: 1,
+                maxValue: KhatmahPlan.mushafPageCount,
+                hintText: '10',
+                decrementTooltip: 'إنقاص الصفحات اليومية',
+                incrementTooltip: 'زيادة الصفحات اليومية',
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                decoration: buildKhatmahInputDecoration(
-                  context,
-                  hintText: '10',
-                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _dailyPagesController,
-                    builder: (context, value, _) {
-                      if (value.text.isEmpty) return const SizedBox.shrink();
-                      return IconButton(
-                        tooltip: 'مسح الرقم',
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: AppIcon.sm,
-                          color: palette.textMuted,
-                        ),
-                        onPressed: () {
-                          _dailyPagesController.clear();
-                          _dailyPagesFocus.requestFocus();
-                        },
-                      );
-                    },
-                  ),
-                ),
               ),
               const SizedBox(height: AppSpace.xs),
               Wrap(
@@ -444,7 +373,9 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                     ),
                 ],
               ),
-            ] else
+            ] else ...[
+              const KhatmahFieldLabel(text: 'اختر موعد الختم المتوقع'),
+              const SizedBox(height: AppSpace.xs),
               AnimatedBuilder(
                 animation: _startPageController,
                 builder: (context, _) {
@@ -458,24 +389,54 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                           KhatmahPlan.mushafPageCount,
                         )
                       : KhatmahPlan.mushafPageCount - start + 1;
-                  final days =
-                      (_targetDate
-                                  .difference(DateUtils.dateOnly(DateTime.now()))
-                                  .inDays +
-                              1)
-                          .clamp(1, 3650);
+                  final today = DateUtils.dateOnly(DateTime.now());
+                  final days = (_targetDate.difference(today).inDays + 1)
+                      .clamp(1, 3650);
                   final suggestedPages =
                       ((remainingPages + days - 1) ~/ days).clamp(
                         1,
                         KhatmahPlan.mushafPageCount,
                       );
-                  return KhatmahTargetDateTile(
-                    date: _targetDate,
-                    suggestedPages: suggestedPages,
-                    onTap: _chooseTargetDate,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KhatmahTargetDateTile(
+                        date: _targetDate,
+                        suggestedPages: suggestedPages,
+                        onTap: _chooseTargetDate,
+                      ),
+                      const SizedBox(height: AppSpace.xs),
+                      Wrap(
+                        spacing: AppSpace.xs,
+                        runSpacing: AppSpace.xs,
+                        children: [
+                          for (final preset in const [
+                            (label: 'أسبوع', days: 7),
+                            (label: 'أسبوعان', days: 14),
+                            (label: 'شهر', days: 30),
+                            (label: 'شهران', days: 60),
+                            (label: '3 أشهر', days: 90),
+                          ])
+                            KhatmahQuickChip(
+                              label: preset.label,
+                              highlighted: days == preset.days,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _targetDate = today.add(
+                                    Duration(days: preset.days - 1),
+                                  );
+                                  _error = null;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
                   );
                 },
               ),
+            ],
 
             const SizedBox(height: AppSpace.md),
             AnimatedBuilder(

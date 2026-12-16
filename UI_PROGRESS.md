@@ -1,3 +1,16 @@
+## Stage R125 — Khatma Lag Elimination, Capsule Stepper Inputs & Native Arabic Date Picker (16 December 2026)
+
+- **Branch / Tag**: `ui/r125-khatma-reform-arabic-dates` (`ui-r125-done`), fast-forward merged to `main`.
+- **Lag Removal & Rendering Optimization**:
+  - Removed 6 redundant `await _loadPlans()` calls in `KhatmahPage` (`lib/features/quran/presentation/khatmah_page.dart`) after `KhatmahPlanService` mutations since `plansUpdateNotifier` already refreshes once automatically; wrapped `KhatmahPlanCard` entries in `RepaintBoundary` and cached `_surahNameCache` in `KhatmahPlanCard`.
+  - Tightened `AppSheet.show` (`lib/shared/widgets/app_sheet.dart`) transition timing (`AppMotion.base` / `AppMotion.fast`) and isolated sheet bodies in `RepaintBoundary` inside `_KeyboardAwareSheetViewport`.
+- **Capsule Stepper Inputs & Native Arabic Date Reform (`lib/features/quran/presentation/widgets/khatmah_form_components.dart`)**:
+  - Added `KhatmahNumberStepperField` (`[ + ]  [ 10 ]  [ − ]` capsule with `48×48dp` steppers, centered `0-9` tabular input, synchronous cursor-to-end on focus/tap, and Arabic/Western numeral support) used across `KhatmahPlanEditorSheet` and `KhatmahRecordPagesSheet`.
+  - Replaced Material `showDatePicker` & `formatMediumDate` across Khatma with `formatKhatmahArabicDate` / `formatKhatmahArabicWeekdayDate` (`15 يناير 2027`, `الجمعة، 15 يناير 2027` using full Arabic months + `0-9` digits), inline target-duration preset chips (`أسبوع`, `أسبوعان`, `شهر`, `شهران`, `3 أشهر`), and lightweight `KhatmahDatePickerSheet`.
+- **Verification (APK/AAB build deferred until user tests & approves)**:
+  - Added `test/r125_khatmah_reform_and_dates_test.dart` (`4` tests).
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), and `flutter test --no-pub` across `r125_khatmah_reform_and_dates_test.dart`, `r123_khatmah_inputs_and_readme_test.dart`, and `r107_quran_timer_ayah_menu_khatma_test.dart` (`+18` passed, `0` failed).
+
 ## Stage R124 — Khatma Centered Numeric Cursor, Quick-Clear & Clean Duration Summary (16 December 2026)
 
 - **Branch / Tag**: `ui/r124-khatma-cursor-and-summary-polish` (`ui-r124-done`), fast-forward merged to `main`.

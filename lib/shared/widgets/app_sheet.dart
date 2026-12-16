@@ -40,9 +40,9 @@ class AppSheet extends StatelessWidget {
       enableDrag: enableDrag,
       sheetAnimationStyle: const AnimationStyle(
         curve: AppMotion.easeOut,
-        duration: AppMotion.slow,
+        duration: AppMotion.base,
         reverseCurve: AppMotion.easeIn,
-        reverseDuration: AppMotion.base,
+        reverseDuration: AppMotion.fast,
       ),
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -172,7 +172,7 @@ class _KeyboardAwareSheetViewport extends StatelessWidget {
       padding: EdgeInsetsDirectional.only(bottom: keyboardBottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxH),
-        child: child,
+        child: RepaintBoundary(child: child),
       ),
     );
   }

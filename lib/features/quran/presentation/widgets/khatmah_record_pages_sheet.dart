@@ -7,6 +7,7 @@ import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../data/models/khatmah_plan.dart';
+import 'khatmah_form_components.dart';
 
 /// Shared form field header rendered cleanly outside input borders in Khatmah forms.
 class KhatmahFieldLabel extends StatelessWidget {
@@ -208,8 +209,7 @@ class KhatmahTargetDateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final text = context.text;
-    final localizations = MaterialLocalizations.of(context);
-    final formatted = localizations.formatMediumDate(date);
+    final formatted = formatKhatmahArabicWeekdayDate(date);
 
     return Material(
       color: palette.surfaceMuted,
@@ -282,19 +282,16 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
         .pagesRemainingToday(DateTime.now())
         .clamp(1, widget.plan.remainingPages);
     _controller = TextEditingController(text: '$defaultPages');
-    _focusNode.addListener(() {
-      if (!_focusNode.hasFocus) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_focusNode.hasFocus) return;
-        _controller.selection = TextSelection.collapsed(
-          offset: _controller.text.length,
-        );
-      });
-    });
+    _controller.addListener(_clearErrorOnEdit);
+  }
+
+  void _clearErrorOnEdit() {
+    if (_error != null) setState(() => _error = null);
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_clearErrorOnEdit);
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -371,46 +368,15 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                   const SizedBox(height: AppSpace.md),
                   KhatmahFieldLabel(text: 'عدد الصفحات (من 1 إلى $maxRem)'),
                   const SizedBox(height: AppSpace.xs),
-                  TextField(
+                  KhatmahNumberStepperField(
                     controller: _controller,
                     focusNode: _focusNode,
-                    keyboardType: TextInputType.number,
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.center,
-                    style: text.titleSmall.copyWith(
-                      color: palette.text,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹]')),
-                    ],
+                    minValue: 1,
+                    maxValue: maxRem,
+                    hintText: '1',
+                    errorText: _error,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
-                    decoration: buildKhatmahInputDecoration(
-                      context,
-                      hintText: '1',
-                      errorText: _error,
-                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _controller,
-                        builder: (context, value, _) {
-                          if (value.text.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          return IconButton(
-                            tooltip: 'مسح الرقم',
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: AppIcon.sm,
-                              color: palette.textMuted,
-                            ),
-                            onPressed: () {
-                              _controller.clear();
-                              _focusNode.requestFocus();
-                            },
-                          );
-                        },
-                      ),
-                    ),
                   ),
                 ],
               ),

@@ -81,7 +81,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
         pagesPerDay: draft.pagesPerDay,
         targetDate: draft.targetDate,
       );
-      await _loadPlans();
       if (mounted) {
         AppSnackbar.success(context, 'تم إنشاء خطة الختمة.');
       }
@@ -111,7 +110,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
         targetDate: draft.targetDate,
         useTargetDate: draft.targetDate != null,
       );
-      await _loadPlans();
       if (mounted) {
         AppSnackbar.success(context, 'تم تحديث خطة الختمة.');
       }
@@ -135,7 +133,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
         pages: pages,
       );
       final recordedPages = updated.completedPages - plan.completedPages;
-      await _loadPlans();
       if (!mounted) return;
       AppSnackbar.success(
         context,
@@ -153,7 +150,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
   Future<void> _togglePause(KhatmahPlan plan, {required bool paused}) async {
     try {
       await KhatmahPlanService.setPaused(id: plan.id, paused: paused);
-      await _loadPlans();
       if (mounted) {
         AppSnackbar.success(
           context,
@@ -171,7 +167,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
   }) async {
     try {
       await KhatmahPlanService.setArchived(id: plan.id, archived: archived);
-      await _loadPlans();
       if (mounted) {
         AppSnackbar.success(
           context,
@@ -205,7 +200,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
 
     try {
       await KhatmahPlanService.deletePlan(plan.id);
-      await _loadPlans();
       if (mounted) AppSnackbar.success(context, 'تم حذف الخطة.');
     } catch (_) {
       if (mounted) AppSnackbar.error(context, 'تعذر حذف الخطة.');
@@ -324,17 +318,19 @@ class _KhatmahPageState extends State<KhatmahPage> {
                     )
                   else
                     for (final plan in visiblePlans) ...[
-                      KhatmahPlanCard(
-                        key: ValueKey(plan.id),
-                        plan: plan,
-                        onStartReading: () => _startReading(plan),
-                        onRecordPages: () => _recordPages(plan),
-                        onEdit: () => _editPlan(plan),
-                        onPause: () => _togglePause(plan, paused: true),
-                        onResume: () => _togglePause(plan, paused: false),
-                        onArchive: () => _toggleArchive(plan, archived: true),
-                        onRestore: () => _toggleArchive(plan, archived: false),
-                        onDelete: () => _deletePlan(plan),
+                      RepaintBoundary(
+                        child: KhatmahPlanCard(
+                          key: ValueKey(plan.id),
+                          plan: plan,
+                          onStartReading: () => _startReading(plan),
+                          onRecordPages: () => _recordPages(plan),
+                          onEdit: () => _editPlan(plan),
+                          onPause: () => _togglePause(plan, paused: true),
+                          onResume: () => _togglePause(plan, paused: false),
+                          onArchive: () => _toggleArchive(plan, archived: true),
+                          onRestore: () => _toggleArchive(plan, archived: false),
+                          onDelete: () => _deletePlan(plan),
+                        ),
                       ),
                       const SizedBox(height: AppSpace.md),
                     ],
