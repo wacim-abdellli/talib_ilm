@@ -31,6 +31,7 @@ class QuranKhatmahEntry extends StatefulWidget {
 
 class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
   List<KhatmahPlan> _plans = const <KhatmahPlan>[];
+  String? _selectedPlanId;
 
   @override
   void initState() {
@@ -99,7 +100,10 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
         .firstOrNull;
     final pausedOrDone = plans.where((plan) => !plan.isComplete).firstOrNull ??
         plans.firstOrNull;
-    final featured = current ?? pausedOrDone;
+    final selectedPlan = _selectedPlanId == null
+        ? null
+        : plans.where((p) => p.id == _selectedPlanId).firstOrNull;
+    final featured = selectedPlan ?? current ?? pausedOrDone;
 
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -312,11 +316,90 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                     );
                   },
                 ),
+                if (plans.length > 1) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  _buildPlanSwitcher(palette, text, plans, featured),
+                ],
               ],
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildPlanSwitcher(
+    AppPalette palette,
+    AppTextTheme text,
+    List<KhatmahPlan> plans,
+    KhatmahPlan featured,
+  ) {
+    final activeCount =
+        plans.where((p) => !p.isArchived && !p.isComplete).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Divider(height: AppSpace.md, color: palette.border),
+        Text(
+          'الخطط النشطة ($activeCount)',
+          style: text.captionBold.copyWith(color: palette.textMuted),
+        ),
+        const SizedBox(height: AppSpace.xs),
+        Wrap(
+          spacing: AppSpace.xs,
+          runSpacing: AppSpace.xs,
+          children: [
+            for (final plan in plans)
+              Semantics(
+                button: true,
+                selected: plan.id == featured.id,
+                label: 'التبديل إلى ${plan.title}',
+                child: Material(
+                  color: plan.id == featured.id
+                      ? palette.primarySoft
+                      : palette.surfaceMuted,
+                  borderRadius: AppRadius.pillRadius,
+                  child: InkWell(
+                    borderRadius: AppRadius.pillRadius,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedPlanId = plan.id);
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSize.tap,
+                        minWidth: AppSize.tap,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${plan.title} • ص ${plan.nextPage}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.captionBold.copyWith(
+                                  color: plan.id == featured.id
+                                      ? palette.onPrimarySoft
+                                      : palette.textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

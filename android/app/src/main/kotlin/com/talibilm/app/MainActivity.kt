@@ -1,5 +1,6 @@
 package com.talibilm.app
 
+import android.app.UiModeManager
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.Intent
@@ -16,7 +17,30 @@ class MainActivity : AudioServiceActivity() {
     private val channelName = "com.talibilm.app/dhikr_overlay"
 
     companion object {
+        private const val PREF_LAST_NATIVE_NIGHT_MODE = "last_native_app_night_mode"
         private var configCallbacksRegistered = false
+
+        fun applyApplicationNightMode(
+            context: Context,
+            mode: String,
+            force: Boolean = false
+        ) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+            try {
+                val widgetData = HomeWidgetPlugin.getData(context)
+                val prevMode = widgetData.getString(PREF_LAST_NATIVE_NIGHT_MODE, null)
+                if (!force && prevMode == mode) return
+                widgetData.edit().putString(PREF_LAST_NATIVE_NIGHT_MODE, mode).apply()
+
+                val uiModeManager = context.getSystemService(UiModeManager::class.java)
+                val nightMode = when (mode) {
+                    "dark" -> UiModeManager.MODE_NIGHT_YES
+                    "light" -> UiModeManager.MODE_NIGHT_NO
+                    else -> UiModeManager.MODE_NIGHT_AUTO
+                }
+                uiModeManager?.setApplicationNightMode(nightMode)
+            } catch (_: Exception) {}
+        }
 
         fun syncSystemUiModeAndRefreshWidgets(context: Context, newConfig: Configuration) {
             try {
@@ -28,12 +52,16 @@ class MainActivity : AudioServiceActivity() {
                 } else {
                     !isNight
                 }
+                val isUserSelectedWidget = widgetData.getBoolean("widget_theme_user_selected", false)
                 if (prevNight != isNight) {
-                    widgetData.edit()
+                    val editor = widgetData.edit()
                         .putBoolean("last_seen_system_night", isNight)
-                        .putBoolean("widget_is_dark", isNight)
-                        .putString("prayer_widget_theme_mode", if (isNight) "dark" else "light")
-                        .apply()
+                    if (!isUserSelectedWidget) {
+                        editor
+                            .putBoolean("widget_is_dark", isNight)
+                            .putString("prayer_widget_theme_mode", if (isNight) "dark" else "light")
+                    }
+                    editor.apply()
                 }
             } catch (_: Exception) {}
             WidgetChronometerHelper.refreshAllWidgets(context)
@@ -47,6 +75,17 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.talibilm.app/app_theme")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setApplicationNightMode") {
+                    val mode = call.argument<String>("mode") ?: "system"
+                    val force = call.argument<Boolean>("force") ?: false
+                    applyApplicationNightMode(applicationContext, mode, force)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         if (!configCallbacksRegistered) {
             configCallbacksRegistered = true
             val appCtx = applicationContext

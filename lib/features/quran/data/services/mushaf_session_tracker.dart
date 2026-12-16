@@ -170,7 +170,10 @@ class MushafSessionTracker {
 
   Future<void> _saveTrackedPage(int page) async {
     try {
-      await KhatmahPlanService.recordPageRead(page: page);
+      await KhatmahPlanService.recordPageRead(
+        page: page,
+        khatmahPlanId: _khatmahPlanId,
+      );
     } catch (_) {
       // Reading must remain available if local plan storage is unavailable.
     }

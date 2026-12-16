@@ -1,3 +1,18 @@
+## Stage R126 — Multi-Khatma Tracking Isolation, Switcher & App-Theme-Matched Launch Splash (16 December 2026)
+
+- **Branch / Tag**: `ui/r126-multi-khatma-and-splash-sync` (`ui-r126-done`), fast-forward merged to `main`.
+- **Multi-Khatma Plan Isolation & Switcher (`1`, `2+` Concurrent Plans)**:
+  - Fixed `KhatmahPlanService.syncSessionPosition` (`lib/features/quran/data/services/khatmah_plan_service.dart`) so when an explicit `khatmahPlanId` is active (`ابدأ ورد اليوم`), adjacent overlapping active plans within `±2` pages never cross-sync.
+  - Added optional `String? khatmahPlanId` to `KhatmahPlanService.recordPageRead` and passed `_khatmahPlanId` from `MushafSessionTracker._saveTrackedPage` (`lib/features/quran/data/services/mushaf_session_tracker.dart`) so 15-second dwell completion credits only the opened Khatma plan, while keeping free Mushaf browsing (`khatmahPlanId == null`) synced across matching active plans.
+  - Upgraded `QuranKhatmahEntry` (`lib/features/quran/presentation/widgets/quran_khatmah_entry.dart`) with accessible `48×48dp` multi-plan switcher chips (`الخطط النشطة (N)`) when 2 or more non-archived Khatmas exist so the user can inspect and jump straight into any plan's wird from the Quran hub.
+- **Launch Splash Theme Alignment & Clean Emblem**:
+  - Awaited `themeService.loadTheme()` inside `main()` (`lib/main.dart`) before `runApp(const TalibIlmApp())` and added `didChangePlatformBrightness()` rebuild handling in `lib/app/app.dart`, eliminating white-before-dark startup flashes on Flutter `SplashPage`.
+  - Added `com.talibilm.app/app_theme` (`setApplicationNightMode`) in `ThemeService` (`lib/core/services/theme_service.dart`) and `MainActivity.kt` (`UiModeManager.setApplicationNightMode` on Android 12+ / API 31+) so the mandatory Android OS launch splash (`#FFFFFF` light / `#000000` dark) matches the user's selected in-app theme instead of diverging when phone OS Dark Mode differs, while preserving explicit `widget_theme_user_selected` home-widget preferences on configuration changes.
+  - Replaced `assets/branding/native_badge_dark.png` and `assets/branding/native_badge_light.png` rounded-square boxes with pure transparent Mihrab emblems centered inside Android 12's safe zone and regenerated Android, iOS, and Web splash resources via `dart run flutter_native_splash:create`.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Added `test/r126_multi_khatma_and_splash_theme_test.dart` (`4` tests).
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`), and `flutter test --no-pub` across `r126`, `r125`, `r123`, `r122`, `r121`, `r107`, `mushaf_page_viewer_test`, `quran_page_test`, `ilm_reading_tracker_and_theme_sync_test`, `shared/theme_switcher_test`, `native_widget_snapshot_test`, and `prayer_home_screen_widget_test` (`+64` passed, `0` failed). Pre-existing `test/golden/splash_golden_test.dart` baseline (last updated `74808e9`) differed as pre-existing dark/light pixels predate R121 palette changes (`SplashPage` untouched).
+
 ## Stage R125 — Khatma Lag Elimination, Capsule Stepper Inputs & Native Arabic Date Picker (16 December 2026)
 
 - **Branch / Tag**: `ui/r125-khatma-reform-arabic-dates` (`ui-r125-done`), fast-forward merged to `main`.

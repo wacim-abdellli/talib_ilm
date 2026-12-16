@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:just_audio_background/just_audio_background.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/local_diagnostics_service.dart';
@@ -53,7 +52,7 @@ Future<void> main() async {
     return const SizedBox.shrink();
   };
 
-  unawaited(SharedPreferences.getInstance());
+  await themeService.loadTheme();
   unawaited(LocalDiagnosticsService().loadEvents());
   unawaited(RemovedRiwayahCleanup.run());
   await HomeWidgetService.initBackground();

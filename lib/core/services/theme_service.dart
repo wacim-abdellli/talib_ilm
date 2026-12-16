@@ -2,12 +2,16 @@ import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_widget_service.dart';
 
 /// Service to manage theme mode preference
 class ThemeService extends ChangeNotifier {
+  static const MethodChannel _appThemeChannel = MethodChannel(
+    'com.talibilm.app/app_theme',
+  );
   static const String _themeKey = 'theme_mode';
 
   static const String _defaultMigratedKey = 'theme_default_light_v1';
@@ -33,6 +37,7 @@ class ThemeService extends ChangeNotifier {
         _themeMode = ThemeMode.light;
         await prefs.setString(_themeKey, 'light');
         notifyListeners();
+        unawaited(_syncNativeNightMode(_themeMode, force: false));
         return;
       }
     }
@@ -47,7 +52,29 @@ class ThemeService extends ChangeNotifier {
       _themeMode = ThemeMode.light;
     }
     notifyListeners();
+    unawaited(_syncNativeNightMode(_themeMode, force: false));
   }
+
+  Future<void> _syncNativeNightMode(
+    ThemeMode mode, {
+    required bool force,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _appThemeChannel.invokeMethod<void>('setApplicationNightMode', {
+        'mode': _themeModeName(mode),
+        'force': force,
+      });
+    } catch (_) {
+      // Widget tests or non-Activity contexts may not register the channel.
+    }
+  }
+
+  String _themeModeName(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => 'light',
+        ThemeMode.dark => 'dark',
+        ThemeMode.system => 'system',
+      };
 
   /// Set theme mode and save to storage
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -69,6 +96,7 @@ class ThemeService extends ChangeNotifier {
     }
     await prefs.setString(_themeKey, themeName);
     await prefs.setBool('theme_user_selected', true);
+    await _syncNativeNightMode(mode, force: true);
     final widgetModeName = switch (mode) {
       ThemeMode.dark => 'dark',
       ThemeMode.light => 'light',

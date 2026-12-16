@@ -169,12 +169,13 @@ class KhatmahPlanService {
         final previousAnchor = current.nextPage;
         final isExplicitTarget =
             khatmahPlanId != null && current.id == khatmahPlanId;
-        final isConnectedSession = isExplicitTarget ||
-            visitedPages.any(
-              (p) =>
-                  current.includesPage(p) && (p - previousAnchor).abs() <= 2,
-            );
-        if (!isConnectedSession) continue;
+        final isMatchingTarget = khatmahPlanId != null
+            ? isExplicitTarget
+            : visitedPages.any(
+                (p) =>
+                    current.includesPage(p) && (p - previousAnchor).abs() <= 2,
+              );
+        if (!isMatchingTarget) continue;
 
         final minTrackStart = isExplicitTarget
             ? current.startPage
@@ -216,7 +217,11 @@ class KhatmahPlanService {
 
   /// Automatically credits a page after the reader confirms it was actively viewed.
   /// A page is credited to each active plan whose range includes that page.
-  static Future<void> recordPageRead({required int page, DateTime? date}) {
+  static Future<void> recordPageRead({
+    required int page,
+    String? khatmahPlanId,
+    DateTime? date,
+  }) {
     if (page < 1 || page > KhatmahPlan.mushafPageCount) {
       throw ArgumentError('Page must be between 1 and 604.');
     }
@@ -228,6 +233,9 @@ class KhatmahPlanService {
       var changed = false;
       for (var index = 0; index < plans.length; index++) {
         final current = plans[index];
+        if (khatmahPlanId != null && current.id != khatmahPlanId) {
+          continue;
+        }
         if (current.isArchived ||
             current.isPaused ||
             current.isComplete ||

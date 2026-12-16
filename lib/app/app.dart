@@ -108,6 +108,14 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    if (themeService.themeMode == ThemeMode.system && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: themeService,
