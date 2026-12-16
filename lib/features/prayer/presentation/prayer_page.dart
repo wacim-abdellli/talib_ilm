@@ -193,7 +193,7 @@ class _PrayerPageState extends State<PrayerPage> {
                   final city = location?.city ?? data.city;
 
                   return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(
+                    physics: const ClampingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
                     child: Column(

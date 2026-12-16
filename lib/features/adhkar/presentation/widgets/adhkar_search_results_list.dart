@@ -178,7 +178,7 @@ class AdhkarSearchResultsList extends StatelessWidget {
     }
 
     return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       slivers: [
         if (results.matchingCategories.isNotEmpty) ...[
           const SliverToBoxAdapter(

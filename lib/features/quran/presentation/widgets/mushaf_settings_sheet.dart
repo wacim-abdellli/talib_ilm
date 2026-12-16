@@ -156,7 +156,7 @@ class _MushafSettingsSheetState extends State<MushafSettingsSheet> {
 
           Flexible(
             child: ListView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               padding: const EdgeInsetsDirectional.only(
                 start: AppSpace.xl,
                 end: AppSpace.xl,

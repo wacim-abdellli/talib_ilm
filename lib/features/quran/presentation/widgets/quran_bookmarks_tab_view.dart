@@ -53,7 +53,7 @@ class _QuranBookmarksTabViewState extends State<QuranBookmarksTabView> {
 
     if (widget.bookmarks.isEmpty) {
       return SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsetsDirectional.all(AppSpace.lg),
         child: EmptyState(
           icon: Icons.bookmark_border_rounded,
@@ -88,7 +88,7 @@ class _QuranBookmarksTabViewState extends State<QuranBookmarksTabView> {
           ),
           child: ListView(
             scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
+            physics: const ClampingScrollPhysics(),
             children: [
               _buildFilterChip(
                 label: 'الكل (${widget.bookmarks.length})',

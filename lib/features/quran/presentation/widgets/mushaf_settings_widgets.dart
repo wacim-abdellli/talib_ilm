@@ -245,7 +245,7 @@ class MushafTafsirDropdownCard extends StatelessWidget {
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   children: TafsirScholar.values.map((s) {
                     final isCurrent = s == selectedTafsir;
                     return ListTile(

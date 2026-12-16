@@ -99,7 +99,7 @@ class _ShamelaBookmarksSheetState extends State<ShamelaBookmarksSheet> {
                 )
               : ListView.separated(
                   shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: EdgeInsetsDirectional.fromSTEB(
                     0,
                     AppSpace.sm,

@@ -425,7 +425,7 @@ class IlmDisciplineSection {
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.lg,
                 ),
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 children: [
                   _buildLevelChip(
                     context: context,

@@ -159,7 +159,7 @@ class ShamelaShuruhSheet extends StatelessWidget {
             ),
             child: ListView.separated(
               shrinkWrap: true,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               itemCount: shuruh.length,
               separatorBuilder: (_, index) => const SizedBox(height: AppSpace.sm),
               itemBuilder: (context, index) {

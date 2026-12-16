@@ -60,7 +60,7 @@ class IlmMutunPillarView extends StatelessWidget {
             .toList();
 
     return CustomScrollView(
-      physics: const BouncingScrollPhysics(
+      physics: const ClampingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
       slivers: [
@@ -134,7 +134,7 @@ class IlmMutunPillarView extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.lg,
                 ),
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Row(
                   children: [
                     _buildLevelChip(

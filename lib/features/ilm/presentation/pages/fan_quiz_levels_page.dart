@@ -373,7 +373,7 @@ class _FanQuizLevelsPageState extends State<FanQuizLevelsPage> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       child: Row(
         children: [
           for (int i = 0; i < options.length; i++) ...[

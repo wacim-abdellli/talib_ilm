@@ -202,7 +202,7 @@ class _QuranWordDetailsSheetState extends State<QuranWordDetailsSheet> {
 
               return ListView(
                 shrinkWrap: true,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 children: [
                   // 1. Word Header Banner
                   Container(

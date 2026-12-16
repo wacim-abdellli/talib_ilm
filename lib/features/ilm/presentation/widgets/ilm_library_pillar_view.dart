@@ -158,7 +158,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
         : '${active.label} · ${books.length} كتاباً';
 
     return CustomScrollView(
-      physics: const BouncingScrollPhysics(
+      physics: const ClampingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
       slivers: [
@@ -172,7 +172,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.lg,
                 ),
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Row(
                   children: [
                     for (final d in _disciplines)
@@ -198,7 +198,7 @@ class _IlmLibraryPillarViewState extends State<IlmLibraryPillarView> {
                   padding: const EdgeInsetsDirectional.symmetric(
                     horizontal: AppSpace.lg,
                   ),
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   child: Row(
                     children: [
                       for (final sub in active.subFilters)

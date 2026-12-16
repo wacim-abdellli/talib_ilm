@@ -300,11 +300,11 @@ class _PrayerSettingsSheetState extends State<PrayerSettingsSheet>
           Flexible(
             child: TabBarView(
               controller: _tabController,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               children: [
                 // Tab 0: Muezzin & Voices (Directly answers user request)
                 SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
+                  physics: const ClampingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: const EdgeInsetsDirectional.all(AppSpace.lg),
@@ -317,7 +317,7 @@ class _PrayerSettingsSheetState extends State<PrayerSettingsSheet>
 
                 // Tab 1: Notifications & Modes
                 SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
+                  physics: const ClampingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: const EdgeInsetsDirectional.all(AppSpace.lg),
@@ -332,7 +332,7 @@ class _PrayerSettingsSheetState extends State<PrayerSettingsSheet>
 
                 // Tab 2: Calculation & Fine-tuning
                 SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
+                  physics: const ClampingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: const EdgeInsetsDirectional.all(AppSpace.lg),
@@ -356,7 +356,7 @@ class _PrayerSettingsSheetState extends State<PrayerSettingsSheet>
 
                 // Tab 3: Home Screen Widget Theme
                 SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
+                  physics: const ClampingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: const EdgeInsetsDirectional.all(AppSpace.lg),

@@ -296,7 +296,7 @@ class _AdhkarFahrasSheetState extends State<AdhkarFahrasSheet> {
                 : ListView.separated(
                     controller: _scrollController,
                     shrinkWrap: true,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     padding: const EdgeInsetsDirectional.symmetric(
                       horizontal: AppSpace.xl,
                       vertical: AppSpace.sm,

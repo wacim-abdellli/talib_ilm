@@ -56,7 +56,7 @@ class IlmSearchResultsView extends StatelessWidget {
     final totalMatches = matchedMutun.length + matchedShamela.length;
 
     return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

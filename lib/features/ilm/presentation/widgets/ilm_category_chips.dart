@@ -92,7 +92,7 @@ class IlmCategoryChips extends StatelessWidget {
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: AppSpace.lg,
           ),
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           itemCount: categories.length,
           separatorBuilder: (context, index) =>
               const SizedBox(width: AppSpace.xs),

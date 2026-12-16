@@ -352,7 +352,7 @@ class MushafPageScrollView extends StatelessWidget {
           child: PageView.builder(
             controller: controller,
             allowImplicitScrolling: true,
-            physics: const BouncingScrollPhysics(parent: PageScrollPhysics()),
+            physics: const ClampingScrollPhysics(parent: PageScrollPhysics()),
             itemCount: 604,
             onPageChanged: (index) => onPageChanged(index + 1),
             itemBuilder: (context, index) {

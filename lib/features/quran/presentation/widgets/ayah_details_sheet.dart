@@ -404,7 +404,7 @@ class _AyahDetailsSheetState extends State<AyahDetailsSheet>
                       vertical: AppSpace.sm,
                     ),
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
+                      physics: const ClampingScrollPhysics(),
                       child: Directionality(
                         textDirection: TextDirection.rtl,
                         child: Text.rich(

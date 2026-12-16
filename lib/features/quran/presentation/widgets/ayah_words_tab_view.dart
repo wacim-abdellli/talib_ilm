@@ -136,7 +136,7 @@ class _AyahWordsTabViewState extends State<AyahWordsTabView> {
         }
 
         return ListView.builder(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           itemCount: words.length,
           itemBuilder: (context, index) {
             final item = words[index];

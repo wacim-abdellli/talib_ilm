@@ -79,7 +79,7 @@ class _ShamelaPageContentState extends State<ShamelaPageContent> {
       child: SingleChildScrollView(
         controller: _scrollController,
         primary: false,
-        physics: const BouncingScrollPhysics(
+        physics: const ClampingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         child: SelectionArea(

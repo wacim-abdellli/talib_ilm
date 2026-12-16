@@ -74,7 +74,7 @@ class FavoritesBookEntriesView extends StatelessWidget {
     final notes = entries.where((e) => e.note != null && e.note!.trim().isNotEmpty).toList();
 
     return ListView(
-      physics: const BouncingScrollPhysics(
+      physics: const ClampingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
       padding: const EdgeInsetsDirectional.symmetric(

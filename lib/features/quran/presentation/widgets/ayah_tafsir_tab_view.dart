@@ -66,7 +66,7 @@ class _AyahTafsirTabViewState extends State<AyahTafsirTabView> {
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpace.xxs),
                 child: Row(
                   children: TafsirScholar.values.map((scholar) {
@@ -207,7 +207,7 @@ class _AyahTafsirTabViewState extends State<AyahTafsirTabView> {
                       child: SingleChildScrollView(
                         controller: _scrollController,
                         physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
+                          parent: ClampingScrollPhysics(),
                         ),
                         padding: const EdgeInsetsDirectional.all(AppSpace.md),
                         child: SelectionArea(

@@ -48,7 +48,7 @@ class OfflineBooksTabView extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ListView(
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: EdgeInsetsDirectional.fromSTEB(
           AppSpace.lg,
           AppSpace.md,

@@ -27,7 +27,7 @@ class CreditsAndLicensesPage extends StatelessWidget {
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: ListView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsDirectional.only(
             start: AppSpace.lg,
             end: AppSpace.lg,

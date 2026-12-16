@@ -233,7 +233,7 @@ class _SurahObjectivesSheetState extends State<SurahObjectivesSheet> {
                         thumbVisibility: true,
                         child: ListView(
                           controller: _scrollController,
-                          physics: const BouncingScrollPhysics(),
+                          physics: const ClampingScrollPhysics(),
                           padding: const EdgeInsetsDirectional.symmetric(
                             horizontal: AppSpace.lg,
                             vertical: AppSpace.xs,

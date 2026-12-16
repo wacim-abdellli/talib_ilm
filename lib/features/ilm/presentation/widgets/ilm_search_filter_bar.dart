@@ -27,7 +27,7 @@ class IlmFilterBar extends StatelessWidget {
       child: ListView.separated(
         padding: AppSpace.screenPadding,
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         itemCount: levels.length,
         separatorBuilder: (_, index) => const SizedBox(width: AppSpace.sm),
         itemBuilder: (context, index) {

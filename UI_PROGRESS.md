@@ -1,3 +1,15 @@
+## Stage R133 — Clamping Scroll Physics Across Screens & Calligraphic QCF4 Basmala on SplashPage (16 December 2026)
+
+- **Branch / Tag**: `ui/r133-clamping-scroll-and-calligraphic-basmala` (`ui-r133-done`), fast-forward merged to `main`.
+- **Zero Overscroll Gap / Bounce Fix (`ClampingScrollPhysics`)**:
+  - Updated `AppScrollBehavior` (`lib/shared/widgets/app_scroll_behavior.dart`) to return `const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics())` while continuing to suppress Android stretch overscroll indicators in `buildOverscrollIndicator`.
+  - Replaced `BouncingScrollPhysics` with `ClampingScrollPhysics` across all 53 affected Dart files in `lib/` (leaving pre-existing unstaged `islamic_quiz_hub_page.dart` untouched), stopping top/bottom rubber-banding and blank pull gaps on Home, Ilm, Adhkar, More, Prayer, Quran, and sheets while preserving pull-to-refresh.
+- **Calligraphic Basmala with Full Tashkeel on `SplashPage` (`lib/features/splash/presentation/splash_page.dart`)**:
+  - Replaced the plain text Basmala with authentic King Fahd Complex Medina Mushaf calligraphy (`齃𧻓𥳐𥉉` rendered with `textTheme.basmallahCalligraphy` / `QCF4_BSML`), framed between hairline `palette.splashCardBorder` accents and wrapped with `Semantics(excludeSemantics: true, header: true, label: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')`.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `SplashPage` tests and added an `AppScrollBehavior` clamping/no-stretch test in `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), and `flutter test --no-pub` across `r126_multi_khatma_and_splash_theme_test.dart`, `r122_publish_config_readiness_test.dart`, `widget_test.dart`, `home_page_hierarchy_test.dart`, `more_page_test.dart`, `quran_page_test.dart`, and `adhkar_page_priority_test.dart` (`+24` passed, `0` failed).
+
 ## Stage R132 — Alive, Short (1s), Silky-Smooth Choreographed SplashPage (16 December 2026)
 
 - **Branch / Tag**: `ui/r132-alive-smooth-splash` (`ui-r132-done`), fast-forward merged to `main`.

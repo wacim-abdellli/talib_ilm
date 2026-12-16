@@ -361,7 +361,7 @@ class _BookViewBookmarksSheetState extends State<BookViewBookmarksSheet>
 
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsetsDirectional.symmetric(
                     horizontal: AppSpace.lg,
                     vertical: AppSpace.xxs,

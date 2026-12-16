@@ -389,7 +389,7 @@ class _LocationSettingsSheetState extends State<LocationSettingsSheet> {
           Flexible(
             child: ListView(
               shrinkWrap: true,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.all(AppSpace.xl),
               children: [
                 // 1. Current Active Location Card

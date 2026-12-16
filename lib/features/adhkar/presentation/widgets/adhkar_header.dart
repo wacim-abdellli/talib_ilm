@@ -285,7 +285,7 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
             // Category tabs
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: Row(
                 children: widget.filterTabs != null
                     ? [

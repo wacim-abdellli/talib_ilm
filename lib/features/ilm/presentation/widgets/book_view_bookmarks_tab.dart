@@ -63,7 +63,7 @@ class BookViewBookmarksTab extends StatelessWidget {
     }
 
     return ListView.separated(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsetsDirectional.all(AppSpace.lg),
       itemCount: bookmarks.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),

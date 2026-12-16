@@ -163,7 +163,7 @@ class _AyahWaqfTabViewState extends State<AyahWaqfTabView> {
       thumbVisibility: true,
       child: ListView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsetsDirectional.symmetric(
           vertical: AppSpace.sm,
           horizontal: AppSpace.xs,
@@ -172,7 +172,7 @@ class _AyahWaqfTabViewState extends State<AyahWaqfTabView> {
           // 1. Scholar Filter Chips Wrap
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
+            physics: const ClampingScrollPhysics(),
             child: Row(
               children: [
                 _buildScholarFilterChip(

@@ -21,7 +21,7 @@ Future<int?> showChangeDhikrSheet({
         padding: EdgeInsets.zero,
         child: ListView.separated(
           shrinkWrap: true,
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsDirectional.all(AppSpace.lg),
           itemCount: options.length,
           separatorBuilder: (context, index) =>

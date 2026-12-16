@@ -93,7 +93,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               Expanded(
                 child: PageView(
                   controller: _pageController,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   onPageChanged: (index) {
                     setState(() => _currentPage = index);
                   },
@@ -297,7 +297,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             .clamp(0.0, double.infinity);
 
         return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: AppSpace.xl,
             vertical: AppSpace.md,

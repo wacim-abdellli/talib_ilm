@@ -443,7 +443,7 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
                                       itemCount: totalItems,
                                       onPageChanged: _onPageChanged,
                                       physics: const PageScrollPhysics(
-                                        parent: BouncingScrollPhysics(),
+                                        parent: ClampingScrollPhysics(),
                                       ),
                                       itemBuilder: (context, index) {
                                         final item = _items[index];

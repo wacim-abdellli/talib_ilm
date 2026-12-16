@@ -227,7 +227,7 @@ class _SplashPageState extends State<SplashPage>
           highlightColor: Colors.transparent,
           child: LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
@@ -246,19 +246,49 @@ class _SplashPageState extends State<SplashPage>
                         children: [
                           Semantics(
                             header: true,
-                            label: 'بسم الله الرحمن الرحيم',
+                            excludeSemantics: true,
+                            label: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                             child: FadeTransition(
                               opacity: _basmalaFade,
                               child: SlideTransition(
                                 position: _basmalaSlide,
-                                child: Text(
-                                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.sacredLarge.copyWith(
-                                    color: palette.gold,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.4,
-                                  ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: AppSpace.xl,
+                                      height: 1,
+                                      color: palette.splashCardBorder,
+                                    ),
+                                    const SizedBox(width: AppSpace.md),
+                                    Flexible(
+                                      child: SizedBox(
+                                        height: 46,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            '齃𧻓𥳐𥉉',
+                                            textAlign: TextAlign.center,
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            overflow: TextOverflow.visible,
+                                            style: textTheme
+                                                .basmallahCalligraphy
+                                                .copyWith(
+                                                  color: palette.gold,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpace.md),
+                                    Container(
+                                      width: AppSpace.xl,
+                                      height: 1,
+                                      color: palette.splashCardBorder,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

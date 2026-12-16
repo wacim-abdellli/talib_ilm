@@ -395,7 +395,7 @@ class _QuranPageState extends State<QuranPage> {
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: palette.gold))
           : CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverToBoxAdapter(

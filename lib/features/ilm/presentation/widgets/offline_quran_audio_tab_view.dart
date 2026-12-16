@@ -222,7 +222,7 @@ class _OfflineQuranAudioTabViewState extends State<OfflineQuranAudioTabView> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ListView(
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppSpace.lg,
           AppSpace.md,

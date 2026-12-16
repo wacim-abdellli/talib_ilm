@@ -61,7 +61,7 @@ class AyahAudioTabView extends StatelessWidget {
         final error = audioService.errorNotifier.value;
 
         return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsDirectional.only(bottom: AppSpace.sm),
           child: Container(
             padding: const EdgeInsetsDirectional.all(AppSpace.md),

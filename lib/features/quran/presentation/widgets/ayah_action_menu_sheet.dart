@@ -340,7 +340,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
               child: AppCard(
                 padding: const EdgeInsetsDirectional.all(AppSpace.sm),
                 child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   child: Directionality(
                     textDirection: TextDirection.rtl,
                     child: Text(
@@ -362,7 +362,7 @@ class _AyahActionMenuSheetState extends State<AyahActionMenuSheet> {
           // 4. Prioritized Actions (Tafsir & Listen -> Quick Bar -> Study Tools Tray)
           Flexible(
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: AppSpace.lg,
               ),

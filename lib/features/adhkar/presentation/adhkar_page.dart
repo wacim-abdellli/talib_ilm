@@ -230,7 +230,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
       child: RefreshIndicator(
         onRefresh: _reload,
         child: CustomScrollView(
-          physics: const BouncingScrollPhysics(
+          physics: const ClampingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           slivers: [
@@ -253,7 +253,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
               SliverToBoxAdapter(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsetsDirectional.symmetric(
                     horizontal: AppSpace.lg,
                   ),
@@ -372,7 +372,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
       child: RefreshIndicator(
         onRefresh: _reload,
         child: CustomScrollView(
-          physics: const BouncingScrollPhysics(
+          physics: const ClampingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           slivers: [

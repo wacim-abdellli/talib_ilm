@@ -108,7 +108,7 @@ class _MorePageState extends State<MorePage> {
                       top: AppSpace.xs,
                       bottom: AppSize.navClearance(context),
                     ),
-                    physics: const BouncingScrollPhysics(
+                    physics: const ClampingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
                     children: [

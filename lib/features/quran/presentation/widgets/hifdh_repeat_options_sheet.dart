@@ -261,7 +261,7 @@ class _HifdhRepeatOptionsSheetState extends State<HifdhRepeatOptionsSheet> {
 
           Flexible(
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: AppSpace.lg,
               ),

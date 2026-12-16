@@ -116,7 +116,7 @@ class _AyahSimilarTabViewState extends State<AyahSimilarTabView> {
         }
 
         return ListView.separated(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpace.sm),
           itemCount: cards.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),

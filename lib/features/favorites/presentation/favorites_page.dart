@@ -379,7 +379,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
         }).toList();
 
         return ListView(
-          physics: const BouncingScrollPhysics(
+          physics: const ClampingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           padding: const EdgeInsetsDirectional.symmetric(

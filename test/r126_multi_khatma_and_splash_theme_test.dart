@@ -10,6 +10,7 @@ import 'package:talib_ilm/features/quran/data/services/mushaf_session_tracker.da
 import 'package:talib_ilm/features/quran/presentation/widgets/quran_khatmah_entry.dart';
 import 'package:talib_ilm/features/splash/presentation/splash_page.dart';
 import 'package:talib_ilm/shared/widgets/app_button.dart';
+import 'package:talib_ilm/shared/widgets/app_scroll_behavior.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -277,7 +278,11 @@ void main() {
           );
           await tester.pump();
 
-          expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),
+            findsOneWidget,
+          );
+          expect(find.text('齃𧻓𥳐𥉉'), findsOneWidget);
           expect(find.text('طَالِبُ العِلْمِ'), findsOneWidget);
           expect(find.text('رَبِّ زِدْنِي عِلْمًا'), findsOneWidget);
           expect(find.byType(LinearProgressIndicator), findsOneWidget);
@@ -319,6 +324,45 @@ void main() {
         // Cleanly unmount so all timers/controllers cancel cleanly.
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'AppScrollBehavior uses ClampingScrollPhysics with no stretch overscroll and never goes negative when pulling down at top',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        const behavior = AppScrollBehavior();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            scrollBehavior: behavior,
+            home: Builder(
+              builder: (context) {
+                final physics = behavior.getScrollPhysics(context);
+                expect(physics, isA<ClampingScrollPhysics>());
+                expect(physics.parent, isA<AlwaysScrollableScrollPhysics>());
+                expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+
+                return Scaffold(
+                  body: ListView.builder(
+                    controller: controller,
+                    itemCount: 30,
+                    itemBuilder: (_, i) => ListTile(title: Text('Row $i')),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        expect(controller.offset, equals(0.0));
+        expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+
+        // Pulling down while already at offset 0.0 must clamp strictly at 0.0.
+        await tester.drag(find.byType(ListView), const Offset(0, 300));
+        await tester.pump();
+        expect(controller.offset, equals(0.0));
       },
     );
   });

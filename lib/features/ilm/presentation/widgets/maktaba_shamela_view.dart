@@ -168,7 +168,7 @@ class _MaktabaShamelaViewState extends State<MaktabaShamelaView> {
     final books = _filteredBooks;
 
     return CustomScrollView(
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       slivers: [
         SliverToBoxAdapter(
           child: Column(
@@ -235,7 +235,7 @@ class _MaktabaShamelaViewState extends State<MaktabaShamelaView> {
                 height: AppSize.tap,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.lg),
                   itemCount: ShamelaService.categories.length,
                   separatorBuilder: (_, index) => const SizedBox(width: AppSpace.xs),
@@ -292,7 +292,7 @@ class _MaktabaShamelaViewState extends State<MaktabaShamelaView> {
                 height: AppSize.tap,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpace.lg),
                   itemCount: _levels.length + 2,
                   separatorBuilder: (_, index) => const SizedBox(width: AppSpace.xs),

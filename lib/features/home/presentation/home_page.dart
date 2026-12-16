@@ -342,7 +342,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: RefreshIndicator(
           onRefresh: _handlePullRefresh,
           child: CustomScrollView(
-            physics: const BouncingScrollPhysics(
+            physics: const ClampingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: [

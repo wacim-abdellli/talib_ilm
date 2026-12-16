@@ -158,7 +158,7 @@ class LibraryPage extends StatelessWidget {
                 horizontal: AppSpace.xl,
                 vertical: AppSpace.lg,
               ),
-              physics: const BouncingScrollPhysics(
+              physics: const ClampingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               itemCount: levels.length + 1,

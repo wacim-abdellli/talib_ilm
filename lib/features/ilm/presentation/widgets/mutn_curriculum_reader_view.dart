@@ -324,7 +324,7 @@ class _MutnCurriculumReaderViewState extends State<MutnCurriculumReaderView> {
                 thumbVisibility: true,
                 child: SingleChildScrollView(
                 controller: _scrollController,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppSpace.lg,
                   vertical: AppSpace.md,

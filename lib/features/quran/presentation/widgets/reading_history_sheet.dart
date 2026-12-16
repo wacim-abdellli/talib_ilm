@@ -253,7 +253,7 @@ class _ReadingHistorySheetState extends State<ReadingHistorySheet> {
                     )
                   : _items.isEmpty
                       ? const SingleChildScrollView(
-                          physics: BouncingScrollPhysics(),
+                          physics: ClampingScrollPhysics(),
                           padding: EdgeInsetsDirectional.all(AppSpace.lg),
                           child: EmptyState(
                             icon: Icons.auto_stories_outlined,
@@ -269,7 +269,7 @@ class _ReadingHistorySheetState extends State<ReadingHistorySheet> {
                             AppSpace.md,
                             AppSpace.md + MediaQuery.paddingOf(context).bottom,
                           ),
-                          physics: const BouncingScrollPhysics(),
+                          physics: const ClampingScrollPhysics(),
                           itemCount: _items.length,
                           separatorBuilder: (context, index) =>
                               const SizedBox(height: AppSpace.sm),

@@ -65,7 +65,7 @@ class BookViewNotesTab extends StatelessWidget {
     }
 
     return ListView.separated(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsetsDirectional.all(AppSpace.lg),
       itemCount: notes.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpace.sm),
