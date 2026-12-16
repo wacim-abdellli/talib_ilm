@@ -1090,6 +1090,7 @@ class AppMotion {
 
   static const Duration zero = Duration.zero;
   static const Duration fast = Duration(milliseconds: 140);
+  static const Duration qiblaSmooth = Duration(milliseconds: 120);
   static const Duration sectionSwitch = Duration(milliseconds: 180);
   static const Duration base = Duration(milliseconds: 220);
   static const Duration slow = Duration(milliseconds: 300);

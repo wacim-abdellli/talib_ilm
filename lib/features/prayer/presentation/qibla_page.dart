@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,12 +10,26 @@ import '../../../app/constants/app_strings.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../core/services/compass_service.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/magnetic_declination.dart';
+import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/primary_app_bar.dart';
 import 'location_settings_sheet.dart';
 import 'widgets/astrolabe_compass.dart';
+import 'widgets/qibla_calibration_sheet.dart';
+import 'widgets/qibla_status_cards.dart';
 
 class QiblaPage extends StatefulWidget {
-  const QiblaPage({super.key});
+  @visibleForTesting
+  final Stream<CompassReading>? compassStream;
+
+  @visibleForTesting
+  final Future<LocationResult> Function()? locationLoader;
+
+  const QiblaPage({
+    super.key,
+    this.compassStream,
+    this.locationLoader,
+  });
 
   @override
   State<QiblaPage> createState() => _QiblaPageState();
@@ -24,10 +41,11 @@ class _QiblaPageState extends State<QiblaPage>
 
   LocationResult? _currentPosition;
   double? _qiblaDirection;
-  double? _distanceToMakkah;
+  double? _distanceMeters;
   bool _wasAligned = false;
+  bool _isRefreshingGps = false;
 
-  late AnimationController _calibrationController;
+  late final AnimationController _calibrationController;
 
   @override
   void initState() {
@@ -37,56 +55,130 @@ class _QiblaPageState extends State<QiblaPage>
       duration: AppMotion.twoSeconds,
     )..repeat(reverse: true);
 
-    _initLocation();
+    LocationService.onLocationChanged.addListener(_onGlobalLocationChanged);
+    unawaited(_initLocation());
   }
 
   @override
   void dispose() {
+    LocationService.onLocationChanged.removeListener(_onGlobalLocationChanged);
     _calibrationController.dispose();
     super.dispose();
   }
 
+  void _onGlobalLocationChanged() {
+    final updated = LocationService.onLocationChanged.value;
+    if (updated == null || !mounted) return;
+    _applyPosition(updated);
+  }
+
+  LocationResult _fallbackMakkahLocation() {
+    return const LocationResult(
+      latitude: 21.3891,
+      longitude: 39.8579,
+      city: AppStrings.locationDefaultCity,
+      source: LocationSource.defaultCity,
+    );
+  }
+
+  void _applyPosition(LocationResult position) {
+    final myCoords = Coordinates(position.latitude, position.longitude);
+    final qibla = Qibla(myCoords);
+    final distanceInMeters = Geolocator.distanceBetween(
+      position.latitude,
+      position.longitude,
+      Qibla.MAKKAH.latitude,
+      Qibla.MAKKAH.longitude,
+    );
+
+    unawaited(
+      CompassService().updateLocation(position.latitude, position.longitude),
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _currentPosition = position;
+      _qiblaDirection = normalizeDegrees(qibla.direction);
+      _distanceMeters = distanceInMeters.isFinite ? distanceInMeters : 0.0;
+    });
+  }
+
   Future<void> _initLocation() async {
     try {
-      var position = await _locationService.getLocation();
-      if (position.isFallback) {
-        final permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied) {
-          final req = await Geolocator.requestPermission();
-          if (req == LocationPermission.whileInUse || req == LocationPermission.always) {
-            position = await _locationService.refreshGpsLocation();
-          }
-        } else if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
-          position = await _locationService.refreshGpsLocation();
-        }
-      }
-      final myCoords = Coordinates(position.latitude, position.longitude);
-      final qibla = Qibla(myCoords);
-
-      final distanceInMeters = Geolocator.distanceBetween(
-        position.latitude,
-        position.longitude,
-        21.422487,
-        39.826206,
-      );
-
-      if (mounted) {
-        setState(() {
-          _currentPosition = position;
-          _qiblaDirection = qibla.direction;
-          _distanceToMakkah = distanceInMeters / 1000;
-        });
-      }
+      final position = await (widget.locationLoader != null
+          ? widget.locationLoader!()
+          : _locationService.getLocation());
+      _applyPosition(position);
     } catch (e) {
       debugPrint('Error getting location for Qibla: $e');
+      if (mounted && _currentPosition == null) {
+        _applyPosition(_fallbackMakkahLocation());
+      }
     }
+  }
+
+  Future<void> _refreshGpsNow() async {
+    if (_isRefreshingGps) return;
+    HapticFeedback.lightImpact();
+    setState(() => _isRefreshingGps = true);
+    try {
+      final fresh = await _locationService.refreshGpsLocation();
+      _applyPosition(fresh);
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'تم تحديث موقعك بدقة (${fresh.city})',
+          type: AppSnackbarType.success,
+          hasNavBar: false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          message: 'تعذّر تحديد الموقع عبر GPS، يمكنك اختيار مدينتك يدوياً',
+          type: AppSnackbarType.error,
+          hasNavBar: false,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshingGps = false);
+      }
+    }
+  }
+
+  bool _computeIsAligned(double heading, double qibla) {
+    final delta = signedAngularDelta(heading, qibla).abs();
+    // Hysteresis prevents rapid vibration/flicker right on the alignment seam
+    return _wasAligned ? delta <= 3.2 : delta <= 2.5;
+  }
+
+  String _formatDistance(double? meters) {
+    if (meters == null || !meters.isFinite) return '--';
+    if (meters < 1000) return '${meters.round()} م';
+    return '${(meters / 1000).round()} كم';
+  }
+
+  void _openCalibrationSheet(LocationResult position, CompassReading? reading) {
+    HapticFeedback.selectionClick();
+    QiblaCalibrationSheet.show(
+      context,
+      location: position,
+      reading: reading,
+      qiblaDirection: _qiblaDirection,
+    );
+  }
+
+  void _openLocationSheet() {
+    HapticFeedback.selectionClick();
+    LocationSettingsSheet.show(context, onSaved: _initLocation);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final textTheme = context.text;
-    final gold = palette.gold;
+    final position = _currentPosition;
 
     return Scaffold(
       backgroundColor: palette.bg,
@@ -94,387 +186,185 @@ class _QiblaPageState extends State<QiblaPage>
         title: AppStrings.qiblaTitle,
         showBack: true,
       ),
-      body: _currentPosition == null
+      body: position == null
           ? Center(
-              child: CircularProgressIndicator(color: gold),
+              child: CircularProgressIndicator(color: palette.gold),
             )
-          : Container(
-              color: palette.bg,
-              child: StreamBuilder<CompassReading>(
-                stream: CompassService().stream,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Text(
-                        'خطأ في بوصلة الجهاز: ${snapshot.error}',
-                        style: textTheme.body.copyWith(color: palette.text),
-                      ),
-                    );
-                  }
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(
-                      child: CircularProgressIndicator(color: gold),
-                    );
-                  }
+          : StreamBuilder<CompassReading>(
+              stream: widget.compassStream ?? CompassService().stream,
+              builder: (context, snapshot) {
+                final reading = snapshot.data;
+                final isInitializing =
+                    snapshot.connectionState == ConnectionState.waiting &&
+                        !snapshot.hasData &&
+                        !snapshot.hasError;
 
-                  final reading = snapshot.data;
-                  final heading = reading?.heading ?? 0;
-                  final accuracy = reading?.accuracy;
-                  final isSensorAvailable = reading?.isSensorAvailable ?? true;
+                if (snapshot.hasError) {
+                  return _buildContent(
+                    context,
+                    position: position,
+                    reading: const CompassReading(
+                      heading: 0,
+                      isSensorAvailable: false,
+                      calibration: CompassCalibrationLevel.unavailable,
+                      engineName: 'none',
+                    ),
+                    isInitializingCompass: false,
+                  );
+                }
 
-                  // Check alignment (within 3.5 degrees)
-                  final qibla = _qiblaDirection ?? 0;
-                  final diff = ((heading - qibla).abs()) % 360;
-                  final isFacingQibla = diff < 3.5 || diff > 356.5;
+                return _buildContent(
+                  context,
+                  position: position,
+                  reading: reading,
+                  isInitializingCompass: isInitializing,
+                );
+              },
+            ),
+    );
+  }
 
-                  if (isFacingQibla && !_wasAligned && isSensorAvailable) {
-                    HapticFeedback.mediumImpact();
-                    _wasAligned = true;
-                  } else if ((!isFacingQibla || !isSensorAvailable) && _wasAligned) {
-                    _wasAligned = false;
-                  }
+  Widget _buildContent(
+    BuildContext context, {
+    required LocationResult position,
+    required CompassReading? reading,
+    required bool isInitializingCompass,
+  }) {
+    final palette = context.palette;
+    final textTheme = context.text;
+    final gold = palette.gold;
 
-                  return SafeArea(
-                    child: Column(
-                      children: [
-                        const SizedBox(height: AppSpace.lg),
+    final isSensorAvailable = reading?.isSensorAvailable ?? false;
+    final heading = reading?.heading ?? 0.0;
+    final qibla = _qiblaDirection ?? 0.0;
+    final nearKaaba = _distanceMeters != null && _distanceMeters! < 50.0;
+    final isFacingQibla =
+        !nearKaaba && isSensorAvailable && _computeIsAligned(heading, qibla);
 
-                        // City & Status Pill (tap to calibrate or change city)
-                        InkWell(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            LocationSettingsSheet.show(context, onSaved: _initLocation);
-                          },
-                          borderRadius: AppRadius.pillRadius,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpace.lg,
-                              vertical: AppSpace.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isFacingQibla ? palette.goldSoft : palette.surfaceMuted,
-                              borderRadius: AppRadius.pillRadius,
-                              border: Border.all(
-                                color: isFacingQibla
-                                    ? gold
-                                    : palette.border,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.location_city_rounded,
-                                  size: AppIcon.sm,
-                                  color: isFacingQibla ? gold : palette.textMuted,
-                                ),
-                                const SizedBox(width: AppSpace.xs),
-                                Text(
-                                  _currentPosition?.city ?? 'مكة المكرمة',
-                                  style: textTheme.captionBold.copyWith(
-                                    color: isFacingQibla ? gold : palette.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpace.xs),
-                                Icon(
-                                  Icons.edit_location_alt_rounded,
-                                  size: AppIcon.sm,
-                                  color: isFacingQibla ? gold : palette.textSubtle,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+    if (isFacingQibla &&
+        !_wasAligned &&
+        !(reading?.magneticInterference ?? false)) {
+      HapticFeedback.mediumImpact();
+      _wasAligned = true;
+    } else if (!isFacingQibla && _wasAligned) {
+      _wasAligned = false;
+    }
 
-                        if (_currentPosition?.isFallback == true) ...[
-                          const SizedBox(height: AppSpace.xs),
-                          InkWell(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              LocationSettingsSheet.show(context, onSaved: _initLocation);
-                            },
-                            borderRadius: AppRadius.pillRadius,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpace.md,
-                                vertical: AppSpace.xxs,
-                              ),
-                              decoration: BoxDecoration(
-                                color: palette.surfaceRaised,
-                                borderRadius: AppRadius.pillRadius,
-                                border: Border.all(color: palette.gold),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.my_location_rounded,
-                                    size: AppIcon.sm,
-                                    color: palette.gold,
-                                  ),
-                                  const SizedBox(width: AppSpace.xs),
-                                  Text(
-                                    'الموقع افتراضي • اضغط لضبط موقعك بدقة',
-                                    style: textTheme.caption.copyWith(
-                                      color: palette.gold,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+    final signedDelta = signedAngularDelta(heading, qibla);
 
-                        const Spacer(),
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxDialWidth = math.min(
+            280.0,
+            math.max(200.0, constraints.maxWidth - (AppSpace.xxl * 2)),
+          );
+          final dialSize = constraints.maxHeight < 760
+              ? math.min(maxDialWidth, 232.0)
+              : maxDialWidth;
 
-                        // Astrolabe Dial
-                        AstrolabeCompass(
-                          heading: heading,
-                          qiblaDirection: _qiblaDirection,
-                          isAligned: isFacingQibla,
-                        ),
-
-                        const SizedBox(height: AppSpace.xxl),
-
-                        // Alignment Banner
-                        AnimatedContainer(
-                          duration: AppMotion.base,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpace.xl,
-                            vertical: AppSpace.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isFacingQibla && isSensorAvailable
-                                ? palette.goldSoft
-                                : palette.surfaceMuted,
-                            borderRadius: AppRadius.pillRadius,
-                            border: Border.all(
-                              color: isFacingQibla && isSensorAvailable
-                                  ? gold
-                                  : palette.border,
-                            ),
+          return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.sm,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(0.0, constraints.maxHeight - AppSpace.lg),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  QiblaLocationBar(
+                    position: position,
+                    isFacingQibla: isFacingQibla,
+                    isRefreshingGps: _isRefreshingGps,
+                    onOpenLocationSettings: _openLocationSheet,
+                    onRefreshGps: _refreshGpsNow,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  AstrolabeCompass(
+                    heading: heading,
+                    qiblaDirection: _qiblaDirection,
+                    isAligned: isFacingQibla,
+                    pitchDegrees: reading?.pitchDegrees ?? 0.0,
+                    rollDegrees: reading?.rollDegrees ?? 0.0,
+                    showLevelIndicator: isSensorAvailable,
+                    hasMagneticInterference:
+                        reading?.magneticInterference ?? false,
+                    uprightMarkers: true,
+                    dialSize: dialSize,
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  QiblaGuidanceBanner(
+                    isFacingQibla: isFacingQibla,
+                    isSensorAvailable: isSensorAvailable,
+                    nearKaaba: nearKaaba,
+                    signedDelta: signedDelta,
+                    qibla: qibla,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  QiblaCalibrationPill(
+                    reading: reading,
+                    isInitializingCompass: isInitializingCompass,
+                    onOpenCalibration: () =>
+                        _openCalibrationSheet(position, reading),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  QiblaBottomSummaryCard(
+                    position: position,
+                    reading: reading,
+                    qiblaDirection: _qiblaDirection,
+                    formattedDistance: _formatDistance(_distanceMeters),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  Semantics(
+                    button: true,
+                    label: 'فتح دليل المعايرة وفحص دقة البوصلة',
+                    child: InkWell(
+                      onTap: () => _openCalibrationSheet(position, reading),
+                      borderRadius: AppRadius.pillRadius,
+                      child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(minHeight: AppSize.tap),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpace.md,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isFacingQibla && isSensorAvailable
-                                    ? Icons.check_circle_rounded
-                                    : Icons.explore_rounded,
-                                size: AppIcon.md,
-                                color: isFacingQibla && isSensorAvailable
-                                    ? gold
-                                    : palette.textMuted,
-                              ),
-                              const SizedBox(width: AppSpace.sm),
-                              Text(
-                                isFacingQibla && isSensorAvailable
-                                    ? 'أنت تواجه القبلة المشرفة مباشرة'
-                                    : 'أدر الهاتف حتى يتطابق السهم الذهبي مع القبلة',
-                                style: textTheme.body.copyWith(
-                                  color: isFacingQibla && isSensorAvailable
-                                      ? gold
-                                      : palette.textMuted,
-                                  fontWeight: isFacingQibla && isSensorAvailable
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: AppSpace.md),
-
-                        // Accuracy & Guidance
-                        _buildAccuracyBadge(context, accuracy, isSensorAvailable),
-
-                        const Spacer(),
-
-                        // Bottom Info Card
-                        Container(
-                          margin: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                          padding: const EdgeInsets.all(AppSpace.lg),
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: AppRadius.lgRadius,
-                            border: Border.all(color: palette.border),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              Column(
-                                children: [
-                                  Text(
-                                    'زاوية القبلة',
-                                    style: textTheme.caption.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpace.xs),
-                                  Text(
-                                    _qiblaDirection != null
-                                        ? '${_qiblaDirection!.toStringAsFixed(1)}°'
-                                        : '--',
-                                    style: textTheme.title.copyWith(
-                                      color: palette.text,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Container(
-                                width: 1,
-                                height: 32,
-                                color: palette.border,
-                              ),
-                              Column(
-                                children: [
-                                  Text(
-                                    'المسافة إلى مكة',
-                                    style: textTheme.caption.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpace.xs),
-                                  Text(
-                                    _distanceToMakkah != null
-                                        ? '${_distanceToMakkah!.toStringAsFixed(0)} كم'
-                                        : '--',
-                                    style: textTheme.title.copyWith(
-                                      color: palette.text,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: AppSpace.lg),
-
-                        // Calibration Hint
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpace.lg),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               FadeTransition(
                                 opacity: _calibrationController,
                                 child: Icon(
                                   Icons.screen_rotation_rounded,
                                   size: AppIcon.sm,
-                                  color: palette.textMuted,
+                                  color: gold,
                                 ),
                               ),
                               const SizedBox(width: AppSpace.xs),
-                              TextButton.icon(
-                                onPressed: () {
-                                  HapticFeedback.lightImpact();
-                                  _initLocation();
-                                },
-                                icon: Icon(
-                                  Icons.refresh_rounded,
-                                  size: AppIcon.sm,
-                                  color: palette.textMuted,
-                                ),
-                                label: Text(
-                                  'إعادة التحديث',
-                                  style: textTheme.caption.copyWith(
-                                    color: palette.textMuted,
+                              Flexible(
+                                child: Text(
+                                  'دليل المعايرة وفحص الدقة',
+                                  textAlign: TextAlign.center,
+                                  style: textTheme.captionBold.copyWith(
+                                    color: gold,
                                   ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
-    );
-  }
-
-  Widget _buildAccuracyBadge(
-    BuildContext context,
-    double? accuracy,
-    bool isSensorAvailable,
-  ) {
-    final palette = context.palette;
-    final textTheme = context.text;
-
-    if (!isSensorAvailable) {
-      return Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.md,
-          vertical: AppSpace.xs,
-        ),
-        decoration: BoxDecoration(
-          color: palette.surfaceMuted,
-          borderRadius: AppRadius.pillRadius,
-          border: Border.all(color: palette.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: palette.textMuted,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: AppSpace.sm),
-            Text(
-              'استدل بالزاوية أعلاه بالنسبة للشمال',
-              style: textTheme.caption.copyWith(
-                color: palette.textMuted,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    bool isAccurate = true;
-    if (accuracy != null && accuracy > 20) {
-      isAccurate = false;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.md,
-        vertical: AppSpace.xs,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: AppRadius.pillRadius,
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: isAccurate ? palette.success : palette.gold,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Text(
-            isAccurate ? 'دقة عالية' : 'دقة منخفضة (حرّك الهاتف 8)',
-            style: textTheme.caption.copyWith(
-              color: palette.text,
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

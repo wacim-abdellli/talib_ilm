@@ -12,10 +12,12 @@ import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import es.antonborri.home_widget.HomeWidgetPlugin
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
     private val channelName = "com.talibilm.app/dhikr_overlay"
+    private var nativeCompassHandler: NativeCompassHandler? = null
 
     companion object {
         private const val PREF_LAST_NATIVE_NIGHT_MODE = "last_native_app_night_mode"
@@ -83,8 +85,22 @@ class MainActivity : AudioServiceActivity() {
         syncSystemUiModeAndRefreshWidgets(applicationContext, newConfig)
     }
 
+    override fun onDestroy() {
+        nativeCompassHandler?.dispose()
+        nativeCompassHandler = null
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        nativeCompassHandler?.dispose()
+        val compassHandler = NativeCompassHandler(applicationContext).also {
+            nativeCompassHandler = it
+        }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "com.talibilm.app/qibla_compass")
+            .setStreamHandler(compassHandler)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.talibilm.app/qibla_compass_info")
+            .setMethodCallHandler(compassHandler)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.talibilm.app/app_theme")
             .setMethodCallHandler { call, result ->
                 if (call.method == "setApplicationNightMode") {

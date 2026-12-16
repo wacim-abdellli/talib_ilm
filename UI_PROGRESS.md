@@ -1,3 +1,22 @@
+## Stage R135 — Qibla Precision, True-North Declination, Crash Guards & Calibration UX (16 December 2026)
+
+- **Branch / Tag**: `ui/r135-qibla-precision-fix` (`ui-r135-done`), fast-forward merged to `main`.
+- **True-North Geomagnetic Compensation & 3D Compass Math (`lib/core/utils/magnetic_declination.dart`)**:
+  - Implemented offline WMM-2025 degree-6 spherical harmonic geomagnetic declination & local field strength estimator (`MagneticDeclination.estimate`) with pole and NaN boundary guards.
+  - Added wrap-safe circular delta (`signedAngularDelta`), speed-adaptive circular EMA filter (`shortestStepSmooth`), validated 3D ENU tilt-compensated heading solver (`compute3dTiltCompensatedHeading`), magnetic interference intensity checker (`hasMagneticInterference`), and Arabic cardinal labeler (`arabicCardinalDirection`).
+  - Added `AppMotion.qiblaSmooth` (`120ms`) in `lib/app/theme/app_palette.dart`.
+- **Null-Safe Native Android Compass & Self-Healing Sensor Pipeline (`NativeCompassHandler.kt`, `MainActivity.kt`, `CompassService`)**:
+  - Built `NativeCompassHandler.kt` wired into `MainActivity.kt` (`EventChannel('com.talibilm.app/qibla_compass')`, `MethodChannel('com.talibilm.app/qibla_compass_info')`): null-safe `DisplayManager` & `SensorManager` handling, dedicated magnetometer accuracy tracking, 3D low-pass vector filtering, gyro-drift watchdog (falling back cleanly to geomagnetic+accel when `TYPE_ROTATION_VECTOR` diverges > 25° for > 1.5s), live field strength `|B|` (µT), pitch/roll/tilt degrees, and native Android `GeomagneticField` True-North lookup.
+  - Upgraded `CompassService` (`lib/core/services/compass_service.dart`) to convert Android/3D magnetic headings to True North, ignore negative iOS `trueHeading` (`-1` when Location permission is denied) so iOS falls back to 3D `sensors_plus` + WMM-2025 declination, classify `null` / `-1` accuracy honestly as `uncalibrated` instead of false `high`, reuse cached `_sharedNativeStream` without `onCancel` / `close()` deadlocks, and guard all stream mutations cleanly.
+- **Qibla Guidance, Level Bubble & Figure-8 Calibration Sheet (`qibla_page.dart`, `astrolabe_compass.dart`, `qibla_status_cards.dart`, `qibla_calibration_sheet.dart`)**:
+  - Split Qibla presentation widgets cleanly (`qibla_page.dart` at `371` lines, `qibla_status_cards.dart` at `447` lines, `qibla_calibration_sheet.dart` at `389` lines) with zero `ui_lint_v2.py --strict` violations.
+  - Added live right/left turn angle guidance (`أدر الهاتف لليمين/لليسار X°`) with hysteresis alignment detection, live bubble-level indicator inside `AstrolabeCompass`, upright Kaaba/cardinal markers when `uprightMarkers: true` (preserving existing golden tests), honest interference (`µT`) & tilt (`> 42°`) & fallback-location badges, quick GPS refresh button, non-hanging initialization fallback, and animated Figure-8 (`∞`) calibration modal bottom sheet (`QiblaCalibrationSheet`).
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - `.\android\gradlew.bat -p android :app:compileDebugKotlin --no-daemon`: `BUILD SUCCESSFUL`.
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `flutter test --no-pub test/qibla_precision_and_safety_test.dart test/first_run_permission_flow_test.dart test/ios_fixes_test.dart test/adhan_native_engine_test.dart test/prayer_solar_stations_audit_test.dart test/r126_multi_khatma_and_splash_theme_test.dart`: `+47` passed, `0` failed. *(Earlier golden check showed `AstrolabeCompass - light 1.0` matched 100%; pre-existing dark-1.5 goldens in `prayer_golden_test.dart` already differed from earlier R121 dark theme changes and were left untouched.)*
+
 ## Stage R134 — Seamless Single-Page Splash Continuity (16 December 2026)
 
 - **Branch / Tag**: `ui/r134-seamless-single-splash` (`ui-r134-done`), fast-forward merged to `main`.
