@@ -34,24 +34,32 @@ void main() {
       final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
       expect(fields.length, greaterThanOrEqualTo(3));
 
-      // Title field stays RTL; numeric fields (startPage & dailyPages) use LTR digits aligned right
+      // Title field stays RTL; numeric fields (startPage & dailyPages) use LTR digits centered,
+      // place cursor at end on focus, and remove star icon from duration summary
       expect(fields[0].textDirection, TextDirection.rtl);
       expect(fields[0].textAlign, TextAlign.right);
 
       expect(fields[1].textDirection, TextDirection.ltr);
-      expect(fields[1].textAlign, TextAlign.right);
+      expect(fields[1].textAlign, TextAlign.center);
       expect(fields[1].decoration?.isDense, isFalse);
 
       expect(fields[2].textDirection, TextDirection.ltr);
-      expect(fields[2].textAlign, TextAlign.right);
+      expect(fields[2].textAlign, TextAlign.center);
       expect(fields[2].decoration?.isDense, isFalse);
+
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsNothing);
+
+      // Focusing numeric field places cursor at the end of existing digits
+      await tester.tap(find.byType(TextField).at(2));
+      await tester.pump();
+      expect(fields[2].controller?.selection.baseOffset, fields[2].controller?.text.length);
 
       await tester.enterText(find.byType(TextField).at(1), '245');
       await tester.pump();
       expect(find.text('245'), findsOneWidget);
     });
 
-    testWidgets('KhatmahRecordPagesSheet numeric field aligns right with LTR digit flow', (tester) async {
+    testWidgets('KhatmahRecordPagesSheet numeric field centers LTR digits cleanly', (tester) async {
       final now = DateTime.now();
       final plan = KhatmahPlan(
         id: 'p1',
@@ -77,7 +85,7 @@ void main() {
 
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.textDirection, TextDirection.ltr);
-      expect(field.textAlign, TextAlign.right);
+      expect(field.textAlign, TextAlign.center);
       expect(field.decoration?.isDense, isFalse);
 
       await tester.enterText(find.byType(TextField), '15');

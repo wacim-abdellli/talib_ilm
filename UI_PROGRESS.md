@@ -1,3 +1,12 @@
+## Stage R124 — Khatma Centered Numeric Cursor, Quick-Clear & Clean Duration Summary (16 December 2026)
+
+- **Branch / Tag**: `ui/r124-khatma-cursor-and-summary-polish` (`ui-r124-done`), fast-forward merged to `main`.
+- **Khatma Numeric Cursor & UX Polish**:
+  - Updated `KhatmahPlanEditorSheet` (`startPage`, `dailyPages`) and `KhatmahRecordPagesSheet` (`pagesRead`) numeric `TextField`s to center digits (`textDirection: TextDirection.ltr`, `textAlign: TextAlign.center`), automatically place the cursor at the end of existing digits on focus (`_attachEndCursorOnFocus`), and provide a 1-tap `×` clear button (`suffixIcon`).
+  - Removed the `Icons.auto_awesome_rounded` star icon from the Khatma duration summary card in `KhatmahPlanEditorSheet` and added a subtle themed border.
+- **Version Bump & Release Verification (`2.0.2+2022`)**:
+  - Bumped `pubspec.yaml` (`version: 2.0.2+2022`) and `AppStrings.appVersion` (`'2.0.2'`), updated `test/r123_khatmah_inputs_and_readme_test.dart`, and verified `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`), `+19` tests passed (`0` failed), `flutter build apk --debug --no-pub`, `flutter build appbundle --release --no-pub` (`app-release.aab` `160.8MB`, `mapping.txt` `35,400,988` bytes), and `flutter build apk --release --split-per-abi --no-pub` (`app-arm64-v8a-release.apk` `90.3MB`).
+
 ## Stage R123 — README Logo Update, Khatma RTL Numeric Input Fix & v2.0.1+2021 Release Build (16 December 2026)
 
 - **Branch / Tag**: `ui/r123-readme-logo-khatma-inputs` (`ui-r123-done`), fast-forward merged to `main`.

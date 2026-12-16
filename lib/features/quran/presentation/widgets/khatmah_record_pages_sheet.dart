@@ -272,6 +272,7 @@ class KhatmahRecordPagesSheet extends StatefulWidget {
 
 class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
   late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
   String? _error;
 
   @override
@@ -281,11 +282,21 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
         .pagesRemainingToday(DateTime.now())
         .clamp(1, widget.plan.remainingPages);
     _controller = TextEditingController(text: '$defaultPages');
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_focusNode.hasFocus) return;
+        _controller.selection = TextSelection.collapsed(
+          offset: _controller.text.length,
+        );
+      });
+    });
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -362,10 +373,11 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                   const SizedBox(height: AppSpace.xs),
                   TextField(
                     controller: _controller,
+                    focusNode: _focusNode,
                     keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.right,
-                    style: text.body.copyWith(
+                    textAlign: TextAlign.center,
+                    style: text.titleSmall.copyWith(
                       color: palette.text,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -378,6 +390,26 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                       context,
                       hintText: '1',
                       errorText: _error,
+                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _controller,
+                        builder: (context, value, _) {
+                          if (value.text.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return IconButton(
+                            tooltip: 'مسح الرقم',
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: AppIcon.sm,
+                              color: palette.textMuted,
+                            ),
+                            onPressed: () {
+                              _controller.clear();
+                              _focusNode.requestFocus();
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

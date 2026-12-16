@@ -94,6 +94,22 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
     _targetDate = savedTarget != null && !savedTarget.isBefore(today)
         ? savedTarget
         : today.add(const Duration(days: 30));
+    _attachEndCursorOnFocus(_startPageFocus, _startPageController);
+    _attachEndCursorOnFocus(_dailyPagesFocus, _dailyPagesController);
+  }
+
+  void _attachEndCursorOnFocus(
+    FocusNode node,
+    TextEditingController controller,
+  ) {
+    node.addListener(() {
+      if (!node.hasFocus) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !node.hasFocus) return;
+        final len = controller.text.length;
+        controller.selection = TextSelection.collapsed(offset: len);
+      });
+    });
   }
 
   @override
@@ -274,8 +290,8 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                 focusNode: _startPageFocus,
                 keyboardType: TextInputType.number,
                 textDirection: TextDirection.ltr,
-                textAlign: TextAlign.right,
-                style: text.body.copyWith(
+                textAlign: TextAlign.center,
+                style: text.titleSmall.copyWith(
                   color: palette.text,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -290,7 +306,28 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                     _submit();
                   }
                 },
-                decoration: buildKhatmahInputDecoration(context, hintText: '1'),
+                decoration: buildKhatmahInputDecoration(
+                  context,
+                  hintText: '1',
+                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _startPageController,
+                    builder: (context, value, _) {
+                      if (value.text.isEmpty) return const SizedBox.shrink();
+                      return IconButton(
+                        tooltip: 'مسح الرقم',
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: AppIcon.sm,
+                          color: palette.textMuted,
+                        ),
+                        onPressed: () {
+                          _startPageController.clear();
+                          _startPageFocus.requestFocus();
+                        },
+                      );
+                    },
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpace.xs),
               Wrap(
@@ -359,15 +396,36 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                 focusNode: _dailyPagesFocus,
                 keyboardType: TextInputType.number,
                 textDirection: TextDirection.ltr,
-                textAlign: TextAlign.right,
-                style: text.body.copyWith(
+                textAlign: TextAlign.center,
+                style: text.titleSmall.copyWith(
                   color: palette.text,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
                 inputFormatters: [digitsFormatter],
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                decoration: buildKhatmahInputDecoration(context, hintText: '10'),
+                decoration: buildKhatmahInputDecoration(
+                  context,
+                  hintText: '10',
+                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _dailyPagesController,
+                    builder: (context, value, _) {
+                      if (value.text.isEmpty) return const SizedBox.shrink();
+                      return IconButton(
+                        tooltip: 'مسح الرقم',
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: AppIcon.sm,
+                          color: palette.textMuted,
+                        ),
+                        onPressed: () {
+                          _dailyPagesController.clear();
+                          _dailyPagesFocus.requestFocus();
+                        },
+                      );
+                    },
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpace.xs),
               Wrap(
@@ -466,24 +524,15 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                   decoration: BoxDecoration(
                     color: palette.primarySoft,
                     borderRadius: AppRadius.mdRadius,
+                    border: Border.all(
+                      color: palette.primary.withValues(alpha: 0.25),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.auto_awesome_rounded,
-                        size: AppIcon.sm,
-                        color: palette.onPrimarySoft,
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: Text(
-                          summary,
-                          style: text.captionBold.copyWith(
-                            color: palette.onPrimarySoft,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    summary,
+                    style: text.captionBold.copyWith(
+                      color: palette.onPrimarySoft,
+                    ),
                   ),
                 );
               },
