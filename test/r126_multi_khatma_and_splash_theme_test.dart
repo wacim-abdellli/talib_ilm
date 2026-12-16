@@ -208,7 +208,8 @@ void main() {
       final splashSource = File(
         'lib/features/splash/presentation/splash_page.dart',
       ).readAsStringSync();
-      expect(splashSource, contains('AppMotion.splash'));
+      expect(splashSource, contains('AppMotion.oneSecond'));
+      expect(splashSource, contains('FilterQuality.high'));
       expect(splashSource, isNot(contains('AppMotion.debounce')));
     });
 

@@ -36,17 +36,18 @@ class _SplashPageState extends State<SplashPage>
   Timer? _timer;
   Timer? _prewarmTimer;
   bool _navigated = false;
-  DateTime? _startTime;
+  bool _timelineStarted = false;
+  String? _precachedSymbol;
 
   @override
   void initState() {
     super.initState();
-    _startTime = DateTime.now();
 
-    // Brisk 650ms splash progress sweep so the app opens quickly and smoothly
+    // Full 1-second visible progress sweep once Frame 1 paints so Basmala
+    // and the crisp logo remain clearly visible while opening rapidly.
     _animController = AnimationController(
       vsync: this,
-      duration: AppMotion.splash,
+      duration: AppMotion.oneSecond,
     );
     _progressAnim = CurvedAnimation(
       parent: _animController,
@@ -73,11 +74,24 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    _animController.forward();
-
     if (widget.autoNavigate) {
       _onboardingFuture = _resolveOnboardingCompleted();
-      _startStartupInitialization();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _navigated || _timelineStarted) return;
+        _timelineStarted = true;
+        _animController.forward();
+        _startStartupInitialization();
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final symbolAsset = context.palette.logoSymbol;
+    if (_precachedSymbol != symbolAsset) {
+      _precachedSymbol = symbolAsset;
+      precacheImage(AssetImage(symbolAsset), context);
     }
   }
 
@@ -102,14 +116,7 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    final elapsed = DateTime.now().difference(_startTime ?? DateTime.now());
-    final remaining = AppMotion.splash - elapsed;
-
-    if (remaining > Duration.zero) {
-      _timer = Timer(remaining, _proceedToHome);
-    } else {
-      _proceedToHome();
-    }
+    _timer = Timer(AppMotion.oneSecond, _proceedToHome);
   }
 
   void _proceedToHome() {
@@ -132,7 +139,7 @@ class _SplashPageState extends State<SplashPage>
       Navigator.of(context).pushReplacement(
         buildFadeRoute(
           page: targetPage,
-          duration: AppMotion.fast,
+          duration: AppMotion.sectionSwitch,
         ),
       );
     });
@@ -265,9 +272,11 @@ class _SplashPageState extends State<SplashPage>
                                 ),
                                 child: Image.asset(
                                   palette.logoSymbol,
-                                  width: 82,
-                                  height: 82,
+                                  width: 86,
+                                  height: 86,
                                   fit: BoxFit.contain,
+                                  filterQuality: FilterQuality.high,
+                                  isAntiAlias: true,
                                 ),
                               ),
                             ],

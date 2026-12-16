@@ -1,3 +1,16 @@
+## Stage R129 — High-Res 32-Bit RGBA Mihrab Emblems & Post-Frame 1-Second Visible Basmala Splash (16 December 2026)
+
+- **Branch / Tag**: `ui/r129-crisp-logo-and-splash-timing` (`ui-r129-done`), fast-forward merged to `main`.
+- **Crisp High-DPI Logo Assets (`728×728` 32-Bit RGBA)**:
+  - Restored `assets/branding/symbol_on_dark.png` and `assets/branding/symbol_on_light.png` from the full-resolution native master (`9e0afa4` RGBA) at `728×728` 32-bit RGBA instead of downscaled `384×384` indexed palette `P` PNGs, eliminating edge pixelation/banding at 3×–4× DPI.
+  - Enabled `FilterQuality.high` and `isAntiAlias: true` (with `4×` cache decode in `AppLogo`) across [splash_page.dart](lib/features/splash/presentation/splash_page.dart) and [app_logo.dart](lib/shared/widgets/app_logo.dart).
+- **Guaranteed Visible Basmala & Logo Timing (`SplashPage`)**:
+  - Precached `palette.logoSymbol` in `didChangeDependencies()`, set splash progress sweep & hold to `AppMotion.oneSecond` (`1000ms`), and started both `_animController.forward()` and `_timer` inside `WidgetsBinding.instance.addPostFrameCallback` **after** Frame 1 renders so cold-boot rasterization/font shaping never eats into splash visibility time.
+  - Smoothed exit into `AppShell` / `OnboardingPage` with `AppMotion.sectionSwitch` (`180ms`) while preserving all R128 zero-await cold startup optimizations.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Updated `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `.\gradlew.bat :app:compileDebugKotlin` (`BUILD SUCCESSFUL`), and `flutter test --no-pub` across all 12 verification suites (`r126`, `r125`, `r123`, `r122`, `r121`, `r107`, `mushaf_page_viewer_test`, `quran_page_test`, `ilm_reading_tracker_and_theme_sync_test`, `shared/theme_switcher_test`, `native_widget_snapshot_test`, and `prayer_home_screen_widget_test`) — all passing (`0` failed).
+
 ## Stage R128 — Zero-Await Cold Startup, Lazy ThemeData & Brisk 650ms Bismillah Splash (16 December 2026)
 
 - **Branch / Tag**: `ui/r128-zero-await-brisk-splash` (`ui-r128-done`), fast-forward merged to `main`.
