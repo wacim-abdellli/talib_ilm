@@ -1,3 +1,15 @@
+## Stage R132 — Alive, Short (1s), Silky-Smooth Choreographed SplashPage (16 December 2026)
+
+- **Branch / Tag**: `ui/r132-alive-smooth-splash` (`ui-r132-done`), fast-forward merged to `main`.
+- **Choreographed, Zero-Lag 1s `SplashPage` (`lib/features/splash/presentation/splash_page.dart`)**:
+  - Replaced uniform fade/scale with staggered GPU-composited entrance intervals inside a compact `1000ms` timeline (`AppMotion.oneSecond`) and `180ms` exit transition (`AppMotion.sectionSwitch`):
+    - Medallion scale bloom (`0.84 -> 1.0`, `Curves.easeOutBack`) paired with an expanding golden halo ring (`0.94 -> 1.34`, `0.0 -> 0.42 -> 0.0` opacity) wrapped inside `RepaintBoundary`.
+    - Staggered fade + upward slide for Basmala (`0.08–0.46`), app title/subtitle (`0.22–0.60`), and bottom progress bar/du'a (`0.18–0.48`), plus `RepaintBoundary`-isolated `LinearProgressIndicator` sweep (`Curves.easeInOutCubic`).
+  - Deferred daily Hadith/Salaf Gem pre-warming (`AppMotion.deliberate` `600ms`) past the entrance choreography frames so every frame renders smoothly with zero I/O or isolate contention.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - Added `SplashPage(autoNavigate: true)` animation timeline test to `test/r126_multi_khatma_and_splash_theme_test.dart`.
+  - Executed `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), and `flutter test --no-pub test/r126_multi_khatma_and_splash_theme_test.dart test/r122_publish_config_readiness_test.dart test/widget_test.dart` (`+11` passed, `0` failed).
+
 ## Stage R131 — Clean Minimalist Native Emblem & Smoothly Animated Flutter SplashPage (16 December 2026)
 
 - **Branch / Tag**: `ui/r131-clean-animated-splash` (`ui-r131-done`), fast-forward merged to `main`.

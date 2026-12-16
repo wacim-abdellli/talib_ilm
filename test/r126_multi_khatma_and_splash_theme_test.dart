@@ -285,6 +285,42 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'SplashPage(autoNavigate: true) runs animated choreography smoothly across 1s timeline with zero exceptions',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: SplashPage(autoNavigate: true),
+            ),
+          ),
+        );
+
+        // First post-frame callback kicks off the 1000ms timeline.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        final midIndicator = tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        );
+        expect(midIndicator.value, greaterThan(0.0));
+        expect(midIndicator.value, lessThan(1.0));
+
+        await tester.pump(const Duration(milliseconds: 500));
+        final lateIndicator = tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        );
+        expect(lateIndicator.value, greaterThan(midIndicator.value!));
+        expect(tester.takeException(), isNull);
+
+        // Cleanly unmount so all timers/controllers cancel cleanly.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
   });
 }
 

@@ -11,8 +11,8 @@ import '../../hadith/data/services/hadith_service.dart';
 import '../../onboarding/presentation/onboarding_page.dart';
 import '../../salaf_gems/data/repositories/salaf_gems_repository.dart';
 
-/// Clean, serene Islamic splash screen with smoothly animated Basmala,
-/// high-resolution Mihrab emblem, title, and progress sweep before entering Home.
+/// Clean, serene Islamic splash screen with smoothly choreographed Basmala,
+/// expanding golden halo ring, Mihrab emblem, title, and progress sweep.
 class SplashPage extends StatefulWidget {
   final bool autoNavigate;
 
@@ -29,9 +29,14 @@ class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
   late final Animation<double> _progressAnim;
-  late final Animation<double> _contentFade;
-  late final Animation<Offset> _contentSlide;
   late final Animation<double> _emblemScale;
+  late final Animation<double> _haloScale;
+  late final Animation<double> _haloOpacity;
+  late final Animation<double> _basmalaFade;
+  late final Animation<Offset> _basmalaSlide;
+  late final Animation<double> _titleFade;
+  late final Animation<Offset> _titleSlide;
+  late final Animation<double> _footerFade;
 
   Future<bool>? _onboardingFuture;
   Timer? _timer;
@@ -46,32 +51,72 @@ class _SplashPageState extends State<SplashPage>
 
     _animController = AnimationController(
       vsync: this,
-      duration: AppMotion.oneSecond + AppMotion.base,
+      duration: AppMotion.oneSecond,
     );
 
     if (widget.autoNavigate) {
-      _progressAnim = CurvedAnimation(
-        parent: _animController,
-        curve: Curves.easeInOutCubic,
+      _emblemScale = Tween<double>(begin: 0.84, end: 1.0).animate(
+        CurvedAnimation(
+          parent: _animController,
+          curve: const Interval(0.0, 0.50, curve: Curves.easeOutBack),
+        ),
       );
-      _contentFade = CurvedAnimation(
-        parent: _animController,
-        curve: const Interval(0.0, 0.35, curve: Curves.easeOut),
+      _haloScale = Tween<double>(begin: 0.94, end: 1.34).animate(
+        CurvedAnimation(
+          parent: _animController,
+          curve: const Interval(0.05, 0.85, curve: Curves.easeOutCubic),
+        ),
       );
-      _contentSlide = Tween<Offset>(
-        begin: const Offset(0, 0.06),
+      _haloOpacity = TweenSequence<double>([
+        TweenSequenceItem(
+          tween: Tween<double>(begin: 0.0, end: 0.42)
+              .chain(CurveTween(curve: Curves.easeOut)),
+          weight: 25,
+        ),
+        TweenSequenceItem(
+          tween: Tween<double>(begin: 0.42, end: 0.0)
+              .chain(CurveTween(curve: Curves.easeOutCubic)),
+          weight: 75,
+        ),
+      ]).animate(
+        CurvedAnimation(
+          parent: _animController,
+          curve: const Interval(0.04, 0.88),
+        ),
+      );
+      _basmalaFade = CurvedAnimation(
+        parent: _animController,
+        curve: const Interval(0.08, 0.42, curve: Curves.easeOut),
+      );
+      _basmalaSlide = Tween<Offset>(
+        begin: const Offset(0, 0.14),
         end: Offset.zero,
       ).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.0, 0.42, curve: Curves.easeOutCubic),
+          curve: const Interval(0.08, 0.46, curve: Curves.easeOutCubic),
         ),
       );
-      _emblemScale = Tween<double>(begin: 0.96, end: 1.0).animate(
+      _titleFade = CurvedAnimation(
+        parent: _animController,
+        curve: const Interval(0.22, 0.56, curve: Curves.easeOut),
+      );
+      _titleSlide = Tween<Offset>(
+        begin: const Offset(0, 0.16),
+        end: Offset.zero,
+      ).animate(
         CurvedAnimation(
           parent: _animController,
-          curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
+          curve: const Interval(0.22, 0.60, curve: Curves.easeOutCubic),
         ),
+      );
+      _footerFade = CurvedAnimation(
+        parent: _animController,
+        curve: const Interval(0.18, 0.48, curve: Curves.easeOut),
+      );
+      _progressAnim = CurvedAnimation(
+        parent: _animController,
+        curve: const Interval(0.10, 1.0, curve: Curves.easeInOutCubic),
       );
 
       _animController.addStatusListener((status) {
@@ -88,10 +133,15 @@ class _SplashPageState extends State<SplashPage>
         _startStartupInitialization();
       });
     } else {
-      _progressAnim = const AlwaysStoppedAnimation<double>(0.5);
-      _contentFade = const AlwaysStoppedAnimation<double>(1.0);
-      _contentSlide = const AlwaysStoppedAnimation<Offset>(Offset.zero);
       _emblemScale = const AlwaysStoppedAnimation<double>(1.0);
+      _haloScale = const AlwaysStoppedAnimation<double>(1.0);
+      _haloOpacity = const AlwaysStoppedAnimation<double>(0.0);
+      _basmalaFade = const AlwaysStoppedAnimation<double>(1.0);
+      _basmalaSlide = const AlwaysStoppedAnimation<Offset>(Offset.zero);
+      _titleFade = const AlwaysStoppedAnimation<double>(1.0);
+      _titleSlide = const AlwaysStoppedAnimation<Offset>(Offset.zero);
+      _footerFade = const AlwaysStoppedAnimation<double>(1.0);
+      _progressAnim = const AlwaysStoppedAnimation<double>(0.5);
     }
   }
 
@@ -116,7 +166,7 @@ class _SplashPageState extends State<SplashPage>
   }
 
   void _startStartupInitialization() {
-    _prewarmTimer = Timer(AppMotion.base, () {
+    _prewarmTimer = Timer(AppMotion.deliberate, () {
       if (!mounted || _navigated) return;
       unawaited(HadithService().getDailyHadith());
       if (!ilmVisibilityService.isIlmHidden) {
@@ -124,7 +174,7 @@ class _SplashPageState extends State<SplashPage>
       }
     });
 
-    _timer = Timer(AppMotion.oneSecond + AppMotion.base, _proceedToHome);
+    _timer = Timer(AppMotion.oneSecond + AppMotion.fast, _proceedToHome);
   }
 
   void _proceedToHome() {
@@ -147,7 +197,7 @@ class _SplashPageState extends State<SplashPage>
       Navigator.of(context).pushReplacement(
         buildFadeRoute(
           page: targetPage,
-          duration: AppMotion.base,
+          duration: AppMotion.sectionSwitch,
         ),
       );
     });
@@ -198,9 +248,9 @@ class _SplashPageState extends State<SplashPage>
                             header: true,
                             label: 'بسم الله الرحمن الرحيم',
                             child: FadeTransition(
-                              opacity: _contentFade,
+                              opacity: _basmalaFade,
                               child: SlideTransition(
-                                position: _contentSlide,
+                                position: _basmalaSlide,
                                 child: Text(
                                   'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                                   textAlign: TextAlign.center,
@@ -217,36 +267,60 @@ class _SplashPageState extends State<SplashPage>
                           Semantics(
                             label: 'شعار تطبيق طالب العلم',
                             image: true,
-                            child: ScaleTransition(
-                              scale: _emblemScale,
-                              child: Container(
-                                width: 136,
-                                height: 136,
+                            child: RepaintBoundary(
+                              child: Stack(
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: palette.splashCardBg,
-                                  border: Border.all(
-                                    color: palette.splashCardBorder,
-                                    width: 1.0,
+                                children: [
+                                  FadeTransition(
+                                    opacity: _haloOpacity,
+                                    child: ScaleTransition(
+                                      scale: _haloScale,
+                                      child: Container(
+                                        width: 136,
+                                        height: 136,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: palette.gold,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                child: Image.asset(
-                                  palette.logoSymbol,
-                                  width: 92,
-                                  height: 92,
-                                  fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.high,
-                                  isAntiAlias: true,
-                                ),
+                                  ScaleTransition(
+                                    scale: _emblemScale,
+                                    child: Container(
+                                      width: 136,
+                                      height: 136,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: palette.splashCardBg,
+                                        border: Border.all(
+                                          color: palette.splashCardBorder,
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Image.asset(
+                                        palette.logoSymbol,
+                                        width: 92,
+                                        height: 92,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
+                                        isAntiAlias: true,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                           const SizedBox(height: AppSpace.xl),
                           FadeTransition(
-                            opacity: _contentFade,
+                            opacity: _titleFade,
                             child: SlideTransition(
-                              position: _contentSlide,
+                              position: _titleSlide,
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -272,25 +346,27 @@ class _SplashPageState extends State<SplashPage>
                         ],
                       ),
                       FadeTransition(
-                        opacity: _contentFade,
+                        opacity: _footerFade,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const SizedBox(height: AppSpace.xl),
-                            SizedBox(
-                              width: 132,
-                              child: ClipRRect(
-                                borderRadius: AppRadius.pillRadius,
-                                child: AnimatedBuilder(
-                                  animation: _progressAnim,
-                                  builder: (context, _) =>
-                                      LinearProgressIndicator(
-                                    value: _progressAnim.value,
-                                    backgroundColor: palette.progressTrack,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      palette.gold,
+                            RepaintBoundary(
+                              child: SizedBox(
+                                width: 132,
+                                child: ClipRRect(
+                                  borderRadius: AppRadius.pillRadius,
+                                  child: AnimatedBuilder(
+                                    animation: _progressAnim,
+                                    builder: (context, _) =>
+                                        LinearProgressIndicator(
+                                      value: _progressAnim.value,
+                                      backgroundColor: palette.progressTrack,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        palette.gold,
+                                      ),
+                                      minHeight: 3,
                                     ),
-                                    minHeight: 3,
                                   ),
                                 ),
                               ),
