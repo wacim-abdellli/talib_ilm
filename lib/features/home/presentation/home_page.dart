@@ -351,9 +351,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(
                         AppSpace.xl,
-                        AppSpace.md,
-                        AppSpace.xl,
                         AppSpace.sm,
+                        AppSpace.xl,
+                        AppSpace.xs,
                       ),
                       child: HomeHeader(
                         city: _prayerDay?.city ?? 'مكة المكرمة',

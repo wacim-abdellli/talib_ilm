@@ -204,6 +204,11 @@ void main() {
                 reason: '${h.name} overflowed at w=$width s=$scale dark=$isDark',
               );
               expect(
+                find.byType(AppHeaderShell),
+                findsOneWidget,
+                reason: '${h.name} must render unified AppHeaderShell',
+              );
+              expect(
                 find.byType(AppHeaderBadge),
                 findsOneWidget,
                 reason: '${h.name} must render unified AppHeaderBadge',
@@ -220,7 +225,7 @@ void main() {
     });
 
     testWidgets(
-        'HomeHeader removes Search button and keeps single borderless Favorites action >= 48dp; NavBar toggles dual-state icons cleanly',
+        'HomeHeader removes Search & Bookmark icons cleanly, renders period pill inside AppHeaderShell; NavBar toggles dual-state icons cleanly',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -236,7 +241,7 @@ void main() {
                   child: HomeHeader(
                     city: 'مكة المكرمة',
                     greeting: 'طاب يومك بذكر الله',
-                    currentDate: DateTime(2026, 12, 14),
+                    currentDate: DateTime(2026, 12, 14, 9, 0),
                   ),
                 ),
                 bottomNavigationBar: NavBar(
@@ -278,12 +283,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // HomeHeader must not contain Search icon and keeps >= 48dp bookmark action
+      // HomeHeader must not contain Search or Bookmark icons; renders sculpted shell + period chip
       expect(find.byIcon(Icons.search_rounded), findsNothing);
-      expect(find.byIcon(Icons.bookmark_border_rounded), findsOneWidget);
-      final bookmarkBox = tester.getSize(find.byType(AppHeaderIconAction));
-      expect(bookmarkBox.width, greaterThanOrEqualTo(48));
-      expect(bookmarkBox.height, greaterThanOrEqualTo(48));
+      expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
+      expect(find.byType(AppHeaderShell), findsOneWidget);
+      expect(find.byType(AppHeaderDock), findsOneWidget);
+      expect(find.text('الصباح'), findsOneWidget);
+      final periodPillBox = tester.getSize(find.byType(AppHeaderPillChip));
+      expect(periodPillBox.height, greaterThanOrEqualTo(48));
 
       // Active Prayer tab shows filled mosque icon; inactive Home shows outlined icon
       expect(find.byIcon(Icons.mosque_rounded), findsOneWidget);
@@ -367,10 +374,12 @@ void main() {
         expect(featureBadgeSize.height, AppSize.headerBadge);
       }
 
-      // All AppHeaderIconActions render 20dp glyphs inside >= 48dp hit targets.
+      expect(find.byType(AppHeaderShell), findsNWidgets(4));
+
+      // All AppHeaderIconActions (Prayer 2 + Ilm 1 + Adhkar 2 = 5) render 20dp glyphs inside >= 48dp hit targets.
       final actions = find.byType(AppHeaderIconAction);
       final actionCount = tester.widgetList(actions).length;
-      expect(actionCount, 6);
+      expect(actionCount, 5);
       for (var i = 0; i < actionCount; i++) {
         final target = actions.at(i);
         final tapSize = tester.getSize(target);
@@ -382,10 +391,12 @@ void main() {
         expect(icon.size, AppIcon.md);
       }
 
-      // Pill chips keep compact 36dp visual height while clickable Ilm pill retains 48dp tap height.
-      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
+      // Pill chips keep compact 36dp visual height while clickable Home & Ilm pills retain 48dp tap height.
+      final homePillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
+      expect(homePillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
+      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
       expect(ilmPillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
-      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
+      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(2));
       expect(adhkarPillSize.height, lessThan(AppSize.tap));
       expect(tester.takeException(), isNull);
     });

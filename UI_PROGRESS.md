@@ -1,3 +1,23 @@
+## Stage R137 — Unified 5-Tab Sanctuary Headers & Home Bookmark Removal (17 December 2026)
+
+- **Branch / Tag**: `ui/r137-five-pages-headers-redesign` (`ui-r137-done`), fast-forward merged to `main`.
+- **Shared Sculpted Header Architecture (`app_palette.dart`, `app_page_header.dart`)**:
+  - Added `AppPalette.headerGradient`, `headerHaloColor`, and `headerDockBg` tokens in `lib/app/theme/app_palette.dart` with verified WCAG AA contrast (`4.87:1`–`16.97:1` across Light Warm Ivory & Dark AMOLED Obsidian).
+  - Created `AppHeaderShell` (luminous diagonal surface gradient, soft double corner halo aura, hairline accent border, and `220ms` settle-safe entrance micro-motion), `AppHeaderDock`, and `AppHeaderDockSegment` in `lib/shared/widgets/app_page_header.dart` (`567` lines).
+  - Upgraded `AppHeaderBadge` (`40×40` jewel framing inside `48dp` interactive tap targets), `AppHeaderIconAction` (`36×36` tactile circular dish inside `48dp` touch area), and `AppHeaderPillChip` (bounded scale-down typography so `320dp × 2.0x` never overflows).
+- **Consistent 5-Tab Header Alignment & Redesign (`home_page.dart`, `home_header.dart`, `prayer_header.dart`, `ilm_header.dart`, `adhkar_header.dart`, `more_page_header.dart`)**:
+  - Unified all 5 tabs (`AppSpace.xl` horizontal alignment, matching top/bottom inset):
+    - **Home** (`home_header.dart`, `252` lines; `home_page.dart`, `519` lines): Removed the awkward floating bookmark button and replaced it with a live time-of-day celestial badge (`الفجر`/`الصباح`/`الظهر`/`العصر`/`المساء`/`الليل` linking to Adhkar), plus integrated Location & Hijri Calendar into a shared `AppHeaderDock` strip.
+    - **Prayer** (`prayer_header.dart`, `83` lines): Refactored into `AppHeaderShell` + sculpted Qibla/Tuning icon dishes + integrated Location & Gregorian Date dock.
+    - **'Ilm** (`ilm_header.dart`, `83` lines): Framed inside `AppHeaderShell` with sculpted offline-downloads button and tonal library counter pill.
+    - **Adhkar** (`adhkar_header.dart`, `382` lines): Framed standard and inline-search modes inside `AppHeaderShell` above aligned horizontal category chips.
+    - **More** (`more_page_header.dart`, `164` lines): Upgraded to `AppHeaderShell` (`goldAccent: true`) + scale-safe `ThemeSwitcher` pill + integrated streak & daily minutes dock.
+- **Honest Verification (APK/AAB build deferred until user tests & approves)**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `python tool/contrast.py`: Light (`16.97:1`, `6.91:1`, `4.87:1`, `15.27:1`) & Dark (`15.24:1`, `7.28:1`, `9.68:1`, `16.18:1`) all passed AA text contrast.
+  - `flutter test --no-pub` across 13 suites (`r98_unified_headers_and_maktaba_count_test.dart`, `home_page_hierarchy_test.dart`, `r112_ilm_visibility_mode_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `iphone_screen_dimensions_test.dart`, `r94_instant_home_startup_test.dart`, `salaf_gems_test.dart`, `first_run_permission_flow_test.dart`, `more_page_test.dart`, `r91_adhkar_audit_and_book_cards_test.dart`, `r97_ilm_cards_ux_test.dart`, `prayer_solar_stations_audit_test.dart`, `scholarly_cards_and_shimmer_test.dart`): `+75` passed, `0` failed. *(Earlier combined run with `r89_home_ikhtibarat_ilm_ux_test.dart` passed `HomeQuickActions` & `IlmPage` checks and had 1 pre-existing `QuizFanCard` failure from untouched unstaged `islamic_quiz_hub_page.dart`.)*
+
 ## Stage R136 — Android/iOS Qibla Fixes, Shimmer Explorer Loading & Unified Calm-Scholar Cards (16 December 2026)
 
 - **Branch / Tag**: `ui/r136-qibla-ios-verify-and-scholarly-cards` (`ui-r136-done`), fast-forward merged to `main`.

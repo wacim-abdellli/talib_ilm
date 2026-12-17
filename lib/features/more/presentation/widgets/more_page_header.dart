@@ -8,8 +8,7 @@ import '../../../../shared/animations/theme_switcher.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
 /// Unified Calm Scholar header for the More & Settings tab matching sibling
-/// headers with the 40x40 brand emblem, title+subtitle lockup, pill theme toggle,
-/// and compact streak/learning status strip.
+/// headers inside [AppHeaderShell] and [AppHeaderDock].
 class MorePageHeader extends StatelessWidget {
   final int streak;
   final int minutesToday;
@@ -33,179 +32,137 @@ class MorePageHeader extends StatelessWidget {
       color: palette.bg,
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpace.xl,
-        AppSpace.md,
-        AppSpace.xl,
         AppSpace.sm,
+        AppSpace.xl,
+        AppSpace.xs,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              AppHeaderBadge(
-                assetPath: palette.logoSymbol,
-                icon: Icons.settings_suggest_rounded,
-                goldAccent: true,
+      child: AppHeaderShell(
+        goldAccent: true,
+        bottomDock: AppHeaderDock(
+          start: AppHeaderDockSegment(
+            icon: Icons.local_fire_department_rounded,
+            iconColor: palette.gold,
+            text: '$streak أيام تتابع',
+            tabularNumbers: true,
+          ),
+          end: AppHeaderDockSegment(
+            icon: Icons.access_time_rounded,
+            iconColor: palette.primary,
+            text: isIlmHidden
+                ? '$minutesToday دقيقة قراءة اليوم'
+                : '$minutesToday دقيقة تعلّم اليوم',
+            tabularNumbers: true,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            AppHeaderBadge(
+              assetPath: palette.logoSymbol,
+              icon: Icons.settings_suggest_rounded,
+              goldAccent: true,
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: AppHeaderTitleBlock(
+                title: 'الإعدادات والمزيد',
+                subtitle: isIlmHidden
+                    ? 'ذكر الله وطمأنينة القلب 🌿'
+                    : 'طالب علم • سائر في الطلب 🌿',
               ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: AppHeaderTitleBlock(
-                  title: 'الإعدادات والمزيد',
-                  subtitle: isIlmHidden
-                      ? 'ذكر الله وطمأنينة القلب 🌿'
-                      : 'طالب علم • سائر في الطلب 🌿',
-                ),
+            ),
+            const SizedBox(width: AppSpace.xs),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: AppSize.navH + AppSpace.xxxl,
               ),
-              const SizedBox(width: AppSpace.xs),
-              ThemeSwitcher(
-                builder: (switcherContext) {
-                  return Semantics(
-                    button: true,
-                    label: 'تبديل المظهر: ${themeService.themeDisplayName}',
-                    child: Tooltip(
-                      message: 'تبديل المظهر (اضغط مطولاً للخيارات)',
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            final currentlyDark = themeService.isDark;
-                            final nextMode = currentlyDark
-                                ? ThemeMode.light
-                                : ThemeMode.dark;
-                            final nextTheme = nextMode == ThemeMode.dark
-                                ? AppTheme.darkTheme
-                                : AppTheme.lightTheme;
-                            ThemeSwitcher.of(switcherContext).changeTheme(
-                              theme: nextTheme,
-                              isReversed: currentlyDark,
-                              onAnimationFinish: () {
-                                themeService.setThemeMode(nextMode);
-                              },
-                            );
-                          },
-                          onLongPress: onThemeLongPress,
-                          borderRadius: AppRadius.pillRadius,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: AppSize.tap,
-                              minWidth: AppSize.tap,
-                            ),
-                            child: Center(
-                              widthFactor: 1,
-                              heightFactor: 1,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: AppSize.headerPill,
-                                ),
-                                padding: const EdgeInsetsDirectional.symmetric(
-                                  horizontal: AppSpace.md,
-                                  vertical: AppSpace.xs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.surfaceRaised,
-                                  borderRadius: AppRadius.pillRadius,
-                                  border: Border.all(color: palette.border),
-                                  boxShadow: palette.shadow,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      themeService.themeIcon,
-                                      size: AppIcon.sm,
-                                      color: palette.gold,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: ThemeSwitcher(
+                  builder: (switcherContext) {
+                    return Semantics(
+                      button: true,
+                      label: 'تبديل المظهر: ${themeService.themeDisplayName}',
+                      child: Tooltip(
+                        message: 'تبديل المظهر (اضغط مطولاً للخيارات)',
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              final currentlyDark = themeService.isDark;
+                              final nextMode = currentlyDark
+                                  ? ThemeMode.light
+                                  : ThemeMode.dark;
+                              final nextTheme = nextMode == ThemeMode.dark
+                                  ? AppTheme.darkTheme
+                                  : AppTheme.lightTheme;
+                              ThemeSwitcher.of(switcherContext).changeTheme(
+                                theme: nextTheme,
+                                isReversed: currentlyDark,
+                                onAnimationFinish: () {
+                                  themeService.setThemeMode(nextMode);
+                                },
+                              );
+                            },
+                            onLongPress: onThemeLongPress,
+                            borderRadius: AppRadius.pillRadius,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: AppSize.tap,
+                                minWidth: AppSize.tap,
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minHeight: AppSize.headerPill,
+                                  ),
+                                  padding: const EdgeInsetsDirectional.symmetric(
+                                    horizontal: AppSpace.md,
+                                    vertical: AppSpace.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.surfaceRaised,
+                                    borderRadius: AppRadius.pillRadius,
+                                    border: Border.all(
+                                      color:
+                                          palette.gold.withValues(alpha: 0.3),
                                     ),
-                                    const SizedBox(width: AppSpace.xs),
-                                    Flexible(
-                                      child: Text(
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        themeService.themeIcon,
+                                        size: AppIcon.sm,
+                                        color: palette.gold,
+                                      ),
+                                      const SizedBox(width: AppSpace.xs),
+                                      Text(
                                         themeService.themeDisplayName,
                                         style: textTheme.captionBold.copyWith(
                                           color: palette.text,
                                         ),
                                         maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.sm),
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpace.md,
-              vertical: AppSpace.sm,
             ),
-            decoration: BoxDecoration(
-              color: palette.surfaceRaised,
-              borderRadius: AppRadius.pillRadius,
-              border: Border.all(color: palette.border),
-              boxShadow: palette.shadow,
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpace.sm,
-              runSpacing: AppSpace.xs,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.local_fire_department_rounded,
-                      size: AppIcon.sm,
-                      color: palette.gold,
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Flexible(
-                      child: Text(
-                        '$streak أيام تتابع',
-                        style: textTheme.captionBold.copyWith(
-                          color: palette.text,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.access_time_rounded,
-                      size: AppIcon.sm,
-                      color: palette.primary,
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Flexible(
-                      child: Text(
-                        isIlmHidden
-                            ? '$minutesToday دقيقة قراءة اليوم'
-                            : '$minutesToday دقيقة تعلّم اليوم',
-                        style: textTheme.captionBold.copyWith(
-                          color: palette.text,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

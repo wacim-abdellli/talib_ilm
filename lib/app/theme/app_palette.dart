@@ -216,6 +216,28 @@ class AppPalette extends ThemeExtension<AppPalette> {
   Color get shimmerHighlight =>
       isDark ? const Color(0xFF332C24) : const Color(0xFFFDFBF7);
 
+  /// Sculpted surface gradient for the 5 primary navigation headers.
+  LinearGradient headerGradient({bool goldAccent = false}) {
+    final tint = goldAccent ? goldSoft : primarySoft;
+    final blend = isDark ? 0.42 : 0.34;
+    final endColor = Color.lerp(surfaceRaised, tint, blend) ?? surfaceRaised;
+    return LinearGradient(
+      begin: AlignmentDirectional.topStart,
+      end: AlignmentDirectional.bottomEnd,
+      colors: [surfaceRaised, endColor],
+    );
+  }
+
+  /// Soft corner aura glow inside sculpted headers.
+  Color headerHaloColor({bool goldAccent = false}) {
+    final accent = goldAccent ? gold : primary;
+    return accent.withValues(alpha: isDark ? 0.11 : 0.08);
+  }
+
+  /// Recessed status dock surface inside sculpted headers.
+  Color get headerDockBg =>
+      surfaceMuted.withValues(alpha: isDark ? 0.88 : 0.72);
+
   /// Canonical category color resolution with >= 4.5:1 contrast
   CategoryColors category(String? subject) {
     final s = (subject ?? '').toLowerCase().trim();

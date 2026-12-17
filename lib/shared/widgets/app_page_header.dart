@@ -3,10 +3,273 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme/app_palette.dart';
 
-/// Unified 40x40 leading badge shared across all 5 primary navigation headers.
+/// Unified Calm Scholar header surface shared across all 5 primary navigation
+/// pages (Home, Prayer, 'Ilm, Adhkar, and More).
 ///
-/// Renders a single clean Calm Scholar container: either a soft borderless
-/// tinted icon badge (Prayer, Ilm, Adhkar) or a crisp emblem tile (Home, More).
+/// Renders a luminous gradient surface with a soft atmospheric halo, hairline
+/// accent border, optional recessed bottom status dock, and a lightweight
+/// settle-safe entrance transition.
+class AppHeaderShell extends StatelessWidget {
+  final Widget child;
+  final Widget? bottomDock;
+  final bool goldAccent;
+  final bool animateEntrance;
+
+  const AppHeaderShell({
+    super.key,
+    required this.child,
+    this.bottomDock,
+    this.goldAccent = false,
+    this.animateEntrance = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    final banner = Container(
+      decoration: BoxDecoration(
+        gradient: palette.headerGradient(goldAccent: goldAccent),
+        borderRadius: AppRadius.lgRadius,
+        border: Border.all(
+          color: goldAccent
+              ? palette.gold.withValues(alpha: 0.28)
+              : palette.border,
+        ),
+        boxShadow: palette.shadow,
+      ),
+      child: ClipRRect(
+        borderRadius: AppRadius.lgRadius,
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              top: -AppSpace.xl,
+              end: -AppSpace.lg,
+              child: IgnorePointer(
+                child: Container(
+                  width: AppSize.navH + AppSpace.xxxl,
+                  height: AppSize.navH + AppSpace.xxxl,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.headerHaloColor(goldAccent: goldAccent),
+                  ),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: -AppSpace.xxl,
+              start: AppSpace.xl,
+              child: IgnorePointer(
+                child: Container(
+                  width: AppSize.navH + AppSpace.md,
+                  height: AppSize.navH + AppSpace.md,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette
+                        .headerHaloColor(goldAccent: goldAccent)
+                        .withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    AppSpace.md,
+                    AppSpace.md,
+                    AppSpace.md,
+                    bottomDock != null ? AppSpace.sm : AppSpace.md,
+                  ),
+                  child: child,
+                ),
+                if (bottomDock != null) ...[
+                  Divider(
+                    height: AppSpace.xxs / 2,
+                    color: palette.border.withValues(alpha: 0.55),
+                  ),
+                  bottomDock!,
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!animateEntrance || disableAnimations) {
+      return banner;
+    }
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: AppMotion.base,
+      curve: AppMotion.smoothOut,
+      child: banner,
+      builder: (context, progress, childWidget) {
+        return Opacity(
+          opacity: 0.86 + (0.14 * progress),
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - progress) * AppSpace.xs),
+            child: childWidget,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Recessed two-segment status/dock strip anchored cleanly inside the bottom
+/// of [AppHeaderShell].
+class AppHeaderDock extends StatelessWidget {
+  final Widget start;
+  final Widget? end;
+  final int startFlex;
+  final int endFlex;
+
+  const AppHeaderDock({
+    super.key,
+    required this.start,
+    this.end,
+    this.startFlex = 1,
+    this.endFlex = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      color: palette.headerDockBg,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(flex: startFlex, child: start),
+          if (end != null) ...[
+            Container(
+              width: AppSpace.xxs / 2,
+              height: AppSpace.xl,
+              color: palette.border.withValues(alpha: 0.75),
+            ),
+            Expanded(flex: endFlex, child: end!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Single segment inside [AppHeaderDock] supporting optional tap ripple,
+/// semantic label, tooltip, leading/trailing icons, and scale-safe typography.
+class AppHeaderDockSegment extends StatelessWidget {
+  final IconData icon;
+  final Color? iconColor;
+  final String text;
+  final IconData? trailingIcon;
+  final String? semanticLabel;
+  final String? tooltip;
+  final VoidCallback? onTap;
+  final bool centerContent;
+  final bool tabularNumbers;
+
+  const AppHeaderDockSegment({
+    super.key,
+    required this.icon,
+    this.iconColor,
+    required this.text,
+    this.trailingIcon,
+    this.semanticLabel,
+    this.tooltip,
+    this.onTap,
+    this.centerContent = false,
+    this.tabularNumbers = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = context.text;
+
+    final row = Container(
+      constraints: BoxConstraints(
+        minHeight: onTap != null ? AppSize.tap : AppSize.headerPill,
+      ),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpace.md,
+        vertical: AppSpace.xs,
+      ),
+      child: Row(
+        mainAxisAlignment:
+            centerContent ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: AppIcon.sm,
+            color: iconColor ?? palette.gold,
+          ),
+          const SizedBox(width: AppSpace.xs),
+          Flexible(
+            fit: centerContent ? FlexFit.loose : FlexFit.tight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: centerContent
+                  ? AlignmentDirectional.center
+                  : AlignmentDirectional.centerStart,
+              child: Text(
+                text,
+                style: textTheme.captionBold.copyWith(
+                  color: palette.text,
+                  fontFeatures: tabularNumbers
+                      ? const [FontFeature.tabularFigures()]
+                      : null,
+                ),
+                maxLines: 1,
+              ),
+            ),
+          ),
+          if (trailingIcon != null) ...[
+            const SizedBox(width: AppSpace.xxs),
+            Icon(
+              trailingIcon,
+              size: AppIcon.sm,
+              color: palette.textMuted,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final Widget wrapped = onTap == null
+        ? row
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onTap?.call();
+              },
+              child: row,
+            ),
+          );
+
+    if (tooltip == null && semanticLabel == null) {
+      return wrapped;
+    }
+
+    return Semantics(
+      button: onTap != null,
+      label: semanticLabel ?? tooltip ?? text,
+      child: tooltip != null
+          ? Tooltip(message: tooltip!, child: wrapped)
+          : wrapped,
+    );
+  }
+}
+
+/// Unified 40x40 leading badge shared across all 5 primary navigation headers.
 class AppHeaderBadge extends StatelessWidget {
   final IconData? icon;
   final String? assetPath;
@@ -35,6 +298,11 @@ class AppHeaderBadge extends StatelessWidget {
             decoration: BoxDecoration(
               color: palette.surfaceRaised,
               borderRadius: AppRadius.mdRadius,
+              border: Border.all(
+                color: goldAccent
+                    ? palette.gold.withValues(alpha: 0.35)
+                    : palette.border,
+              ),
               boxShadow: palette.shadow,
             ),
             child: ClipRRect(
@@ -56,6 +324,10 @@ class AppHeaderBadge extends StatelessWidget {
             decoration: BoxDecoration(
               color: goldAccent ? palette.goldSoft : palette.primarySoft,
               borderRadius: AppRadius.mdRadius,
+              border: Border.all(
+                color: (goldAccent ? palette.gold : palette.primary)
+                    .withValues(alpha: 0.25),
+              ),
             ),
             child: Center(
               child: Icon(
@@ -99,7 +371,8 @@ class AppHeaderBadge extends StatelessWidget {
   }
 }
 
-/// Clean borderless header icon button (>= 48dp touch area, no white circle border).
+/// Sculpted circular header icon button (>= 48dp touch area, 36dp circle dish,
+/// 20dp crisp glyph).
 class AppHeaderIconAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
@@ -139,10 +412,22 @@ class AppHeaderIconAction extends StatelessWidget {
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
-                child: Icon(
-                  icon,
-                  size: AppIcon.md,
-                  color: iconColor ?? palette.textMuted,
+                child: Container(
+                  width: AppSize.headerPill,
+                  height: AppSize.headerPill,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.surfaceRaised.withValues(alpha: 0.9),
+                    border: Border.all(
+                      color: palette.border.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  alignment: AlignmentDirectional.center,
+                  child: Icon(
+                    icon,
+                    size: AppIcon.md,
+                    color: iconColor ?? palette.textMuted,
+                  ),
                 ),
               ),
             ),
@@ -153,7 +438,8 @@ class AppHeaderIconAction extends StatelessWidget {
   }
 }
 
-/// Unified raised pill action/status chip (with >= 48dp touch area) used across headers.
+/// Unified raised pill action/status chip (with >= 48dp touch area when interactive)
+/// used across primary tab headers.
 class AppHeaderPillChip extends StatelessWidget {
   final IconData icon;
   final String? label;
@@ -185,9 +471,10 @@ class AppHeaderPillChip extends StatelessWidget {
     final resolvedBorder = borderColor ?? palette.border;
 
     final pill = Container(
-      constraints: const BoxConstraints(
+      constraints: BoxConstraints(
         minHeight: AppSize.headerPill,
         minWidth: AppSize.headerPill,
+        maxWidth: AppSize.navH + AppSpace.lg,
       ),
       padding: EdgeInsetsDirectional.symmetric(
         horizontal: label == null ? AppSpace.sm : AppSpace.md,
@@ -197,7 +484,6 @@ class AppHeaderPillChip extends StatelessWidget {
         color: resolvedBg,
         borderRadius: AppRadius.pillRadius,
         border: Border.all(color: resolvedBorder),
-        boxShadow: palette.shadow,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -207,11 +493,13 @@ class AppHeaderPillChip extends StatelessWidget {
           if (label != null) ...[
             const SizedBox(width: AppSpace.xs),
             Flexible(
-              child: Text(
-                label!,
-                style: context.text.captionBold.copyWith(color: resolvedFg),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label!,
+                  style: context.text.captionBold.copyWith(color: resolvedFg),
+                  maxLines: 1,
+                ),
               ),
             ),
           ],
@@ -252,7 +540,7 @@ class AppHeaderPillChip extends StatelessWidget {
   }
 }
 
-/// Consistent Title + calm 1-line Subtitle block shared by primary page headers.
+/// Consistent Title + calm 1-line/2-line Subtitle block shared by primary page headers.
 class AppHeaderTitleBlock extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -279,7 +567,7 @@ class AppHeaderTitleBlock extends StatelessWidget {
       title,
       style: baseStyle.copyWith(
         color: palette.text,
-        fontWeight: FontWeight.bold,
+        fontWeight: AppFontWeight.bold,
         letterSpacing: -0.3,
         height: 1.25,
       ),

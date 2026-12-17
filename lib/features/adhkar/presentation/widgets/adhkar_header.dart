@@ -125,162 +125,171 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
     return Container(
       color: palette.bg,
       padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpace.lg,
-        AppSpace.md,
-        AppSpace.lg,
+        AppSpace.xl,
         AppSpace.sm,
+        AppSpace.xl,
+        AppSpace.xs,
       ),
       child: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_isSearching) ...[
-              // Active Search Header Bar
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: AppSize.inputH,
-                      child: TextField(
-                        key: const ValueKey('adhkar_search_text_field'),
-                        controller: _searchController,
-                        autofocus: true,
-                        textInputAction: TextInputAction.search,
-                        textDirection: TextDirection.rtl,
-                        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-                        onChanged: (val) {
-                          _onSearchChanged(val);
-                          setState(() {});
-                        },
-                        style: context.text.body.copyWith(
-                          color: palette.text,
-                        ),
-                        cursorColor: palette.primary,
-                        decoration: InputDecoration(
-                          hintText: 'ابحث في الأذكار والأدعية...',
-                          hintStyle: context.text.bodySmall.copyWith(
-                            color: palette.textMuted,
-                          ),
-                          filled: true,
-                          fillColor: palette.surfaceMuted,
-                          isDense: true,
-                          contentPadding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpace.md,
-                            vertical: AppSpace.sm,
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search_rounded,
-                            size: AppIcon.md,
-                            color: palette.primary,
-                          ),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  icon: Icon(
-                                    Icons.close_rounded,
-                                    size: AppIcon.sm,
-                                    color: palette.textMuted,
+            AppHeaderShell(
+              child: _isSearching
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: AppSize.inputH,
+                            child: TextField(
+                              key: const ValueKey('adhkar_search_text_field'),
+                              controller: _searchController,
+                              autofocus: true,
+                              textInputAction: TextInputAction.search,
+                              textDirection: TextDirection.rtl,
+                              onTapOutside: (_) => FocusManager
+                                  .instance
+                                  .primaryFocus
+                                  ?.unfocus(),
+                              onChanged: (val) {
+                                _onSearchChanged(val);
+                                setState(() {});
+                              },
+                              style: context.text.body.copyWith(
+                                color: palette.text,
+                              ),
+                              cursorColor: palette.primary,
+                              decoration: InputDecoration(
+                                hintText: 'ابحث في الأذكار والأدعية...',
+                                hintStyle: context.text.bodySmall.copyWith(
+                                  color: palette.textMuted,
+                                ),
+                                filled: true,
+                                fillColor: palette.surfaceMuted,
+                                isDense: true,
+                                contentPadding:
+                                    const EdgeInsetsDirectional.symmetric(
+                                  horizontal: AppSpace.md,
+                                  vertical: AppSpace.sm,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: AppIcon.md,
+                                  color: palette.primary,
+                                ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: AppIcon.sm,
+                                          color: palette.textMuted,
+                                        ),
+                                        tooltip: 'مسح البحث',
+                                        splashColor: Colors.transparent,
+                                        highlightColor: Colors.transparent,
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _onSearchChanged('');
+                                          setState(() {});
+                                        },
+                                      )
+                                    : null,
+                                border: OutlineInputBorder(
+                                  borderRadius: AppRadius.pillRadius,
+                                  borderSide: BorderSide(color: palette.border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: AppRadius.pillRadius,
+                                  borderSide: BorderSide(color: palette.border),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: AppRadius.pillRadius,
+                                  borderSide: BorderSide(
+                                    color: palette.primary,
+                                    width: AppSpace.xxs * 0.75,
                                   ),
-                                  tooltip: 'مسح البحث',
-                                  splashColor: Colors.transparent,
-                                  highlightColor: Colors.transparent,
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    _onSearchChanged('');
-                                    setState(() {});
-                                  },
-                                )
-                              : null,
-                          border: OutlineInputBorder(
-                            borderRadius: AppRadius.pillRadius,
-                            borderSide: BorderSide(color: palette.border),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: AppRadius.pillRadius,
-                            borderSide: BorderSide(color: palette.border),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: AppRadius.pillRadius,
-                            borderSide: BorderSide(
-                              color: palette.primary,
-                              width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: AppSpace.xs),
+                        TextButton(
+                          onPressed: _stopSearching,
+                          style: TextButton.styleFrom(
+                            foregroundColor: palette.textMuted,
+                            minimumSize: const Size(
+                              AppSize.tap,
+                              AppSize.inputH,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.sm,
+                            ),
+                          ),
+                          child: Text(
+                            'إلغاء',
+                            style: context.text.labelMedium.copyWith(
+                              color: palette.textMuted,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (widget.showBack || Navigator.canPop(context)) ...[
+                          AppBackButton(onTap: widget.onBack),
+                          const SizedBox(width: AppSpace.xs),
+                        ],
+                        const AppHeaderBadge(
+                          icon: Icons.auto_awesome_rounded,
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        const Expanded(
+                          child: AppHeaderTitleBlock(
+                            title: 'الأذكار والأدعية',
+                            subtitle: 'احفظ أذكار اليوم والليلة من السنة',
+                            subtitleMaxLines: 2,
+                          ),
+                        ),
+                        if (widget.onNotifications != null)
+                          AppHeaderIconAction(
+                            icon: Icons.notifications_active_outlined,
+                            tooltip: 'تنبيهات الأذكار',
+                            iconColor: palette.gold,
+                            onPressed: widget.onNotifications!,
+                          ),
+                        if (widget.showSearchButton)
+                          AppHeaderIconAction(
+                            icon: Icons.search_rounded,
+                            tooltip: 'بحث في الأذكار',
+                            onPressed: () => setState(() => _isSearching = true),
+                          ),
+                        if (widget.onNotifications == null &&
+                            !widget.showSearchButton)
+                          const SizedBox(width: AppSpace.sm),
+                        AppHeaderPillChip(
+                          icon: Icons.local_fire_department_rounded,
+                          label: '${widget.streak}',
+                          tooltip: widget.streak > 0
+                              ? 'مواظبة ${widget.streak} أيام متتالية'
+                              : 'سجل التتابع يبدأ بأول ورد اليوم',
+                          bgColor: widget.streak > 0
+                              ? palette.goldSoft
+                              : palette.surfaceRaised,
+                          fgColor: widget.streak > 0
+                              ? palette.gold
+                              : palette.textMuted,
+                          borderColor: widget.streak > 0
+                              ? palette.gold.withValues(alpha: 0.35)
+                              : palette.border,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: AppSpace.xs),
-                  TextButton(
-                    onPressed: _stopSearching,
-                    style: TextButton.styleFrom(
-                      foregroundColor: palette.textMuted,
-                      minimumSize: const Size(AppSize.tap, AppSize.inputH),
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
-                    ),
-                    child: Text(
-                      'إلغاء',
-                      style: context.text.labelMedium.copyWith(
-                        color: palette.textMuted,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              // Standard Dashboard Header
-              Row(
-                children: [
-                  if (widget.showBack || Navigator.canPop(context)) ...[
-                    AppBackButton(onTap: widget.onBack),
-                    const SizedBox(width: AppSpace.xs),
-                  ],
-                  const AppHeaderBadge(
-                    icon: Icons.auto_awesome_rounded,
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  const Expanded(
-                    child: AppHeaderTitleBlock(
-                      title: 'الأذكار والأدعية',
-                      subtitle: 'احفظ أذكار اليوم والليلة من السنة',
-                      subtitleMaxLines: 2,
-                    ),
-                  ),
-                  if (widget.onNotifications != null)
-                    AppHeaderIconAction(
-                      icon: Icons.notifications_active_outlined,
-                      tooltip: 'تنبيهات الأذكار',
-                      iconColor: palette.gold,
-                      onPressed: widget.onNotifications!,
-                    ),
-                  if (widget.showSearchButton)
-                    AppHeaderIconAction(
-                      icon: Icons.search_rounded,
-                      tooltip: 'بحث في الأذكار',
-                      onPressed: () => setState(() => _isSearching = true),
-                    ),
-                  if (widget.onNotifications == null && !widget.showSearchButton)
-                    const SizedBox(width: AppSpace.sm),
-                  AppHeaderPillChip(
-                    icon: Icons.local_fire_department_rounded,
-                    label: '${widget.streak}',
-                    tooltip: widget.streak > 0
-                        ? 'مواظبة ${widget.streak} أيام متتالية'
-                        : 'سجل التتابع يبدأ بأول ورد اليوم',
-                    bgColor: widget.streak > 0
-                        ? palette.goldSoft
-                        : palette.surfaceRaised,
-                    fgColor: widget.streak > 0
-                        ? palette.gold
-                        : palette.textMuted,
-                    borderColor: widget.streak > 0
-                        ? palette.gold.withValues(alpha: 0.35)
-                        : palette.border,
-                  ),
-                ],
-              ),
-            ],
+            ),
             const SizedBox(height: AppSpace.sm),
             // Category tabs
             SingleChildScrollView(
