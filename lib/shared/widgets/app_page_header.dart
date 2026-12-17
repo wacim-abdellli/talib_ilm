@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hijri/hijri_calendar.dart';
 
 import '../../app/theme/app_palette.dart';
+import 'app_sheet.dart';
 
 /// Clean, open editorial header container shared across primary navigation tabs.
 ///
@@ -54,25 +56,181 @@ class AppHeaderContainer extends StatelessWidget {
   }
 }
 
-/// Compact inline tonal pill used sparingly (e.g. city selector on Home).
-class AppHeaderMetaChip extends StatelessWidget {
+/// Shared Hijri & Gregorian formatting and interactive calendar sheet used by
+/// both Home and Prayer headers without duplication.
+class AppHeaderDateHelper {
+  AppHeaderDateHelper._();
+
+  static int _cachedDay = -1;
+  static int _cachedMonth = -1;
+  static int _cachedYear = -1;
+  static String _cachedHijriStr = '';
+
+  static String formatHijri(DateTime date) {
+    if (_cachedDay == date.day &&
+        _cachedMonth == date.month &&
+        _cachedYear == date.year &&
+        _cachedHijriStr.isNotEmpty) {
+      return _cachedHijriStr;
+    }
+    try {
+      HijriCalendar.setLocal('ar');
+      final h = HijriCalendar.fromDate(date);
+      _cachedHijriStr = '${h.hDay} ${h.longMonthName} ${h.hYear} هـ';
+      _cachedDay = date.day;
+      _cachedMonth = date.month;
+      _cachedYear = date.year;
+    } catch (_) {
+      _cachedHijriStr = '';
+    }
+    return _cachedHijriStr;
+  }
+
+  static void showCalendarSheet(
+    BuildContext context, {
+    DateTime? date,
+    String? hijriOverride,
+    String? gregorianOverride,
+  }) {
+    final palette = context.palette;
+    final textTheme = context.text;
+    final now = date ?? DateTime.now();
+    final resolvedHijri =
+        (hijriOverride != null && hijriOverride.isNotEmpty)
+            ? hijriOverride
+            : formatHijri(now);
+    final resolvedGregorian =
+        (gregorianOverride != null && gregorianOverride.isNotEmpty)
+            ? gregorianOverride
+            : '${now.day}/${now.month}/${now.year}';
+
+    AppSheet.show<void>(
+      context: context,
+      builder: (ctx) => AppSheet(
+        showHandle: true,
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.calendar_month_rounded,
+              size: AppIcon.hero,
+              color: palette.gold,
+            ),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              'التاريخ اليوم',
+              style: textTheme.titleSmall.copyWith(
+                fontWeight: AppFontWeight.bold,
+                color: palette.text,
+              ),
+            ),
+            if (resolvedHijri.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                resolvedHijri,
+                style: textTheme.title.copyWith(
+                  fontWeight: AppFontWeight.bold,
+                  color: palette.gold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              'الموافق ميلادياً: $resolvedGregorian م',
+              style: textTheme.caption.copyWith(
+                color: palette.textMuted,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.md),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width 2-part horizontal strip grouping Location (Part 1) and Date
+/// (Part 2) on a single unified line for both Home and Prayer headers.
+class AppLocationDateStrip extends StatelessWidget {
+  final String city;
+  final String dateText;
+  final VoidCallback onLocationTap;
+  final VoidCallback? onDateTap;
+
+  const AppLocationDateStrip({
+    super.key,
+    required this.city,
+    required this.dateText,
+    required this.onLocationTap,
+    this.onDateTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surfaceRaised,
+        borderRadius: AppRadius.mdRadius,
+        border: Border.all(color: palette.border),
+      ),
+      child: ClipRRect(
+        borderRadius: AppRadius.mdRadius,
+        child: Row(
+          children: [
+            Expanded(
+              child: _StripSegment(
+                icon: Icons.location_on_rounded,
+                text: city,
+                trailingIcon: Icons.keyboard_arrow_down_rounded,
+                semanticLabel: 'موقع الصلاة: $city. اضغط لتغيير المدينة',
+                tooltip: 'مواقيت الصلاة في $city',
+                onTap: onLocationTap,
+              ),
+            ),
+            if (dateText.isNotEmpty) ...[
+              Container(
+                width: AppSpace.xxs / 2,
+                height: AppSpace.xl,
+                color: palette.border,
+              ),
+              Expanded(
+                child: _StripSegment(
+                  icon: Icons.calendar_today_rounded,
+                  text: dateText,
+                  tabularNumbers: true,
+                  semanticLabel: 'التاريخ: $dateText',
+                  tooltip: 'التاريخ اليوم',
+                  onTap: onDateTap,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StripSegment extends StatelessWidget {
   final IconData icon;
-  final Color? iconColor;
   final String text;
   final IconData? trailingIcon;
-  final String? semanticLabel;
-  final String? tooltip;
+  final String semanticLabel;
+  final String tooltip;
   final VoidCallback? onTap;
   final bool tabularNumbers;
 
-  const AppHeaderMetaChip({
-    super.key,
+  const _StripSegment({
     required this.icon,
-    this.iconColor,
     required this.text,
     this.trailingIcon,
-    this.semanticLabel,
-    this.tooltip,
+    required this.semanticLabel,
+    required this.tooltip,
     this.onTap,
     this.tabularNumbers = false,
   });
@@ -82,31 +240,24 @@ class AppHeaderMetaChip extends StatelessWidget {
     final palette = context.palette;
     final textTheme = context.text;
 
-    final chip = Container(
-      constraints: const BoxConstraints(
-        minHeight: AppSpace.xxxl,
-      ),
+    final inner = Container(
+      constraints: const BoxConstraints(minHeight: AppSize.tap),
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.sm,
+        horizontal: AppSpace.md,
         vertical: AppSpace.xs,
       ),
-      decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: AppRadius.pillRadius,
-      ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             icon,
             size: AppIcon.sm,
-            color: iconColor ?? palette.gold,
+            color: palette.gold,
           ),
           const SizedBox(width: AppSpace.xs),
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 text,
                 style: textTheme.captionBold.copyWith(
@@ -132,7 +283,7 @@ class AppHeaderMetaChip extends StatelessWidget {
     );
 
     final Widget wrapped = onTap == null
-        ? chip
+        ? inner
         : Material(
             color: Colors.transparent,
             child: InkWell(
@@ -140,28 +291,17 @@ class AppHeaderMetaChip extends StatelessWidget {
                 HapticFeedback.selectionClick();
                 onTap?.call();
               },
-              borderRadius: AppRadius.pillRadius,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: AppSize.tap),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: chip,
-                ),
-              ),
+              child: inner,
             ),
           );
 
-    if (tooltip == null && semanticLabel == null) {
-      return wrapped;
-    }
-
     return Semantics(
       button: onTap != null,
-      label: semanticLabel ?? tooltip ?? text,
-      child: tooltip != null
-          ? Tooltip(message: tooltip!, child: wrapped)
-          : wrapped,
+      label: semanticLabel,
+      child: Tooltip(
+        message: tooltip,
+        child: wrapped,
+      ),
     );
   }
 }

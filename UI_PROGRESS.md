@@ -1,3 +1,16 @@
+## Stage R140 — Unified Two-Part Location & Date Strip on Home & Prayer (17 December 2026)
+
+- **Branch / Tag**: `ui/r140-location-date-strip-unified` (`ui-r140-done`), fast-forward merged to `main`.
+- **Shared Two-Part Bar & Zero-Duplication Refactor (`app_page_header.dart`, `home_header.dart`, `prayer_header.dart`)**:
+  - Added `AppHeaderDateHelper` (shared Hijri formatting & dual-calendar sheet) and `AppLocationDateStrip` (`587` lines total in `lib/shared/widgets/app_page_header.dart`): a full-width, symmetric 2-part bar with a centered hairline divider grouping **Location** (Part 1, tappable `📍 city ▾`) and **Date** (Part 2, tappable tabular Hijri/Gregorian date) cleanly on a single line across both Home and Prayer.
+  - Updated `HomeHeader` (`143` lines) to pair the clean emblem + greeting lockup on Row 1 with `AppLocationDateStrip` (`city` | `hijriDate`) on Tier 2, eliminating the stacked second date line and duplicated calendar helpers.
+  - Updated `PrayerHeader` (`56` lines) to pair the mosque badge + title/subtitle on Row 1 (removing duplicate top Qibla & Tuning icons that already live in `PrayerHeroCard` directly below) with `AppLocationDateStrip` (`city` | `gregorianDate`).
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `dart analyze lib/shared/widgets/app_page_header.dart lib/features/home/presentation/widgets/home_header.dart lib/features/prayer/presentation/widgets/prayer_header.dart test/r98_unified_headers_and_maktaba_count_test.dart`: `No issues found!`.
+  - `flutter test --no-pub` across 13 suites ([r98_unified_headers_and_maktaba_count_test.dart](file:///d:/Projects/talib_ilm-main/test/r98_unified_headers_and_maktaba_count_test.dart), `home_page_hierarchy_test.dart`, `r112_ilm_visibility_mode_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `iphone_screen_dimensions_test.dart`, `r94_instant_home_startup_test.dart`, `salaf_gems_test.dart`, `first_run_permission_flow_test.dart`, `more_page_test.dart`, `r91_adhkar_audit_and_book_cards_test.dart`, `r97_ilm_cards_ux_test.dart`, `prayer_solar_stations_audit_test.dart`, `scholarly_cards_and_shimmer_test.dart`): `+75` passed, `0` failed.
+  - Mobile-only split APKs (`--target-platform android-arm64,android-arm --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols`): `app-arm64-v8a-release.apk` (`89.71 MB`), `app-armeabi-v7a-release.apk` (`90.60 MB`).
+
 ## Stage R139 — Crisp Single-Row 5-Tab Headers (Flush Alignment & Zero Half-Row Clutter) (17 December 2026)
 
 - **Branch / Tag**: `ui/r139-crisp-single-row-headers` (`ui-r139-done`), fast-forward merged to `main`.

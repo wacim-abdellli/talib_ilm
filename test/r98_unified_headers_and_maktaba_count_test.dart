@@ -278,11 +278,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // HomeHeader must not contain Search or Bookmark icons; renders compact city chip & Hijri date
+      // HomeHeader must not contain Search or Bookmark icons; renders unified 2-part strip
       expect(find.byIcon(Icons.search_rounded), findsNothing);
       expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
-      expect(find.byType(AppHeaderMetaChip), findsOneWidget);
+      expect(find.byType(AppLocationDateStrip), findsOneWidget);
       expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.calendar_today_rounded), findsOneWidget);
       expect(find.textContaining('هـ'), findsOneWidget);
 
       // Active Prayer tab shows filled mosque icon; inactive Home shows outlined icon
@@ -368,11 +369,12 @@ void main() {
       }
 
       expect(find.byType(AppHeaderContainer), findsNWidgets(3));
+      expect(find.byType(AppLocationDateStrip), findsNWidgets(2));
 
-      // All AppHeaderIconActions (Prayer 2 + Ilm 1 + Adhkar 2 = 5) render 20dp glyphs inside >= 48dp hit targets.
+      // Remaining AppHeaderIconActions (Ilm 1 + Adhkar 2 = 3) render 20dp glyphs inside >= 48dp hit targets.
       final actions = find.byType(AppHeaderIconAction);
       final actionCount = tester.widgetList(actions).length;
-      expect(actionCount, 5);
+      expect(actionCount, 3);
       for (var i = 0; i < actionCount; i++) {
         final target = actions.at(i);
         final tapSize = tester.getSize(target);
