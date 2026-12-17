@@ -100,6 +100,10 @@ android {
         versionName = flutter.versionName
     }
 
+    androidResources {
+        localeFilters += listOf("ar", "en")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
