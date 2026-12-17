@@ -1,3 +1,22 @@
+## Stage R138 — Clean Open Editorial 5-Tab Headers (Zoom-Out Redesign) (17 December 2026)
+
+- **Branch / Tag**: `ui/r138-clean-modern-headers` (`ui-r138-done`), fast-forward merged to `main`.
+- **Zoomed-Out Structural Fix (`app_page_header.dart`, `app_palette.dart`)**:
+  - Removed the R137 heavy boxed `AppHeaderShell`, corner halo circles, circular icon borders, and stretched dock strips so page headers breathe directly on `AppPalette.bg` above the content cards instead of stacking card-on-card boxes.
+  - Added `AppHeaderContainer` (uniform `AppSpace.xl` margins, top `SafeArea` support where needed, subtle bottom hairline border separator) and lightweight flat-tonal `AppHeaderMetaChip` (`451` lines total in `lib/shared/widgets/app_page_header.dart`).
+  - Removed unused R137 header gradient helpers from `lib/app/theme/app_palette.dart`.
+- **All 5 Tab Headers Unified cleanly (`home_header.dart`, `prayer_header.dart`, `ilm_header.dart`, `adhkar_header.dart`, `more_page_header.dart`)**:
+  - **Home** (`home_header.dart`, `228` lines): Clean emblem + greeting lockup with no bookmark button or artificial period pill, paired with compact inline tonal City (`▾`) and Hijri Date chips below.
+  - **Prayer** (`prayer_header.dart`, `80` lines): Open canvas header with borderless Qibla + Prayer Tuning actions and matching inline City (`▾`) and Gregorian Date chips above the hairline separator.
+  - **'Ilm** (`ilm_header.dart`, `72` lines): Clear `download_for_offline_outlined` downloads action, flat tonal library count pill, and crisp hairline separation before the pillar tabs.
+  - **Adhkar** (`adhkar_header.dart`, `362` lines): Open `AppHeaderContainer` framing standard/search modes and flat tonal category filter pills without drop-shadow clutter.
+  - **More** (`more_page_header.dart`, `161` lines): Flat tonal `ThemeSwitcher` chip and compact start-aligned streak & daily study chips matching Home and Prayer.
+- **Honest Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `python tool/contrast.py`: `#1C1917`/`#F4EFE6` (`15.27:1`), `#8C580B`/`#F4EFE6` (`5.22:1`), `#B45309`/`#F4EFE6` (`4.38:1` icons), `#FAF8F5`/`#1E1B17` (`16.18:1`), `#FBBF24`/`#1E1B17` (`10.27:1`), `#F59E0B`/`#1E1B17` (`7.99:1`).
+  - `flutter test --no-pub` across 13 suites (including updated [r98_unified_headers_and_maktaba_count_test.dart](file:///d:/Projects/talib_ilm-main/test/r98_unified_headers_and_maktaba_count_test.dart), `home_page_hierarchy_test.dart`, `r112_ilm_visibility_mode_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `iphone_screen_dimensions_test.dart`, `r94_instant_home_startup_test.dart`, `salaf_gems_test.dart`, `first_run_permission_flow_test.dart`, `more_page_test.dart`, `r91_adhkar_audit_and_book_cards_test.dart`, `r97_ilm_cards_ux_test.dart`, `prayer_solar_stations_audit_test.dart`, `scholarly_cards_and_shimmer_test.dart`): `+75` passed, `0` failed.
+
 ## Stage R137 — Unified 5-Tab Sanctuary Headers & Home Bookmark Removal (17 December 2026)
 
 - **Branch / Tag**: `ui/r137-five-pages-headers-redesign` (`ui-r137-done`), fast-forward merged to `main`.

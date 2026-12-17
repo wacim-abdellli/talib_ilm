@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
-/// Unified Calm Scholar header for the Prayer Times screen matching sibling tab
-/// headers inside [AppHeaderShell] and [AppHeaderDock].
+/// Clean, open Calm Scholar header for the Prayer Times screen matching
+/// sibling tab headers across Tier 1 title/actions and Tier 2 metadata chips.
 class PrayerHeader extends StatelessWidget {
   final String city;
   final String gregorianDate;
@@ -25,38 +25,12 @@ class PrayerHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return Container(
-      color: palette.bg,
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpace.xl,
-        AppSpace.sm,
-        AppSpace.xl,
-        AppSpace.xs,
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: AppHeaderShell(
-          bottomDock: AppHeaderDock(
-            startFlex: 3,
-            endFlex: 2,
-            start: AppHeaderDockSegment(
-              icon: Icons.location_on_rounded,
-              iconColor: palette.gold,
-              text: city,
-              trailingIcon: Icons.keyboard_arrow_down_rounded,
-              semanticLabel: 'موقع الصلاة: $city',
-              tooltip: 'تغيير موقع الصلاة',
-              onTap: onOpenLocationSettings,
-            ),
-            end: AppHeaderDockSegment(
-              icon: Icons.calendar_today_rounded,
-              iconColor: palette.gold,
-              text: gregorianDate,
-              centerContent: true,
-              tabularNumbers: true,
-            ),
-          ),
-          child: Row(
+    return AppHeaderContainer(
+      useSafeAreaTop: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const AppHeaderBadge(icon: Icons.mosque_rounded),
@@ -77,11 +51,34 @@ class PrayerHeader extends StatelessWidget {
               AppHeaderIconAction(
                 icon: Icons.tune_rounded,
                 tooltip: 'إعدادات الصلاة والتنبيهات',
+                iconColor: palette.textMuted,
                 onPressed: onOpenPrayerSettings ?? onOpenLocationSettings,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpace.sm),
+          Wrap(
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.xs,
+            children: [
+              AppHeaderMetaChip(
+                icon: Icons.location_on_rounded,
+                iconColor: palette.gold,
+                text: city,
+                trailingIcon: Icons.keyboard_arrow_down_rounded,
+                semanticLabel: 'موقع الصلاة: $city',
+                tooltip: 'تغيير موقع الصلاة',
+                onTap: onOpenLocationSettings,
+              ),
+              AppHeaderMetaChip(
+                icon: Icons.calendar_today_rounded,
+                iconColor: palette.gold,
+                text: gregorianDate,
+                tabularNumbers: true,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -204,11 +204,6 @@ void main() {
                 reason: '${h.name} overflowed at w=$width s=$scale dark=$isDark',
               );
               expect(
-                find.byType(AppHeaderShell),
-                findsOneWidget,
-                reason: '${h.name} must render unified AppHeaderShell',
-              );
-              expect(
                 find.byType(AppHeaderBadge),
                 findsOneWidget,
                 reason: '${h.name} must render unified AppHeaderBadge',
@@ -225,7 +220,7 @@ void main() {
     });
 
     testWidgets(
-        'HomeHeader removes Search & Bookmark icons cleanly, renders period pill inside AppHeaderShell; NavBar toggles dual-state icons cleanly',
+        'HomeHeader removes Search & Bookmark icons cleanly and uses compact tonal AppHeaderMetaChips; NavBar toggles dual-state icons cleanly',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -283,14 +278,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // HomeHeader must not contain Search or Bookmark icons; renders sculpted shell + period chip
+      // HomeHeader must not contain Search or Bookmark icons; renders compact tonal metadata chips
       expect(find.byIcon(Icons.search_rounded), findsNothing);
       expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
-      expect(find.byType(AppHeaderShell), findsOneWidget);
-      expect(find.byType(AppHeaderDock), findsOneWidget);
-      expect(find.text('الصباح'), findsOneWidget);
-      final periodPillBox = tester.getSize(find.byType(AppHeaderPillChip));
-      expect(periodPillBox.height, greaterThanOrEqualTo(48));
+      expect(find.byType(AppHeaderMetaChip), findsNWidgets(2));
+      expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.calendar_today_rounded), findsOneWidget);
 
       // Active Prayer tab shows filled mosque icon; inactive Home shows outlined icon
       expect(find.byIcon(Icons.mosque_rounded), findsOneWidget);
@@ -374,7 +367,7 @@ void main() {
         expect(featureBadgeSize.height, AppSize.headerBadge);
       }
 
-      expect(find.byType(AppHeaderShell), findsNWidgets(4));
+      expect(find.byType(AppHeaderContainer), findsNWidgets(3));
 
       // All AppHeaderIconActions (Prayer 2 + Ilm 1 + Adhkar 2 = 5) render 20dp glyphs inside >= 48dp hit targets.
       final actions = find.byType(AppHeaderIconAction);
@@ -391,12 +384,10 @@ void main() {
         expect(icon.size, AppIcon.md);
       }
 
-      // Pill chips keep compact 36dp visual height while clickable Home & Ilm pills retain 48dp tap height.
-      final homePillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
-      expect(homePillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
-      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
+      // Pill chips keep compact 36dp visual height while clickable Ilm pill retains 48dp tap height.
+      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
       expect(ilmPillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
-      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(2));
+      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
       expect(adhkarPillSize.height, lessThan(AppSize.tap));
       expect(tester.takeException(), isNull);
     });
