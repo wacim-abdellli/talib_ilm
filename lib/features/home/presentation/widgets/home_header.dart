@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hijri/hijri_calendar.dart';
 
 import '../../../../app/app.dart';
@@ -7,9 +8,9 @@ import '../../../../shared/navigation/app_shell.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 
-/// Clean, open Calm Scholar Home Header:
-/// Tier 1: Tappable brand emblem + time-of-day greeting & peaceful subtitle.
-/// Tier 2: Compact inline tonal metadata chips for prayer city & Hijri date.
+/// Clean, single-row Calm Scholar Home Header:
+/// Start: Tappable brand emblem + time-of-day greeting & peaceful subtitle.
+/// End: Tappable city selector chip + tabular Hijri date aligned flush to edge.
 class HomeHeader extends StatelessWidget {
   final String city;
   final String greeting;
@@ -175,65 +176,144 @@ class HomeHeader extends StatelessWidget {
     return _cachedHijriStr;
   }
 
+  Widget _buildDateLink(
+    BuildContext context,
+    AppPalette palette,
+    String hijriStr,
+  ) {
+    return Semantics(
+      button: true,
+      label: 'التاريخ الهجري: $hijriStr',
+      child: Tooltip(
+        message: 'التاريخ الهجري',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              (onDateTap ?? () => _defaultDateTap(context, hijriStr))();
+            },
+            borderRadius: AppRadius.smRadius,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.xs,
+                vertical: AppSpace.xxs,
+              ),
+              child: Text(
+                hijriStr,
+                style: context.text.caption.copyWith(
+                  color: palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final date = currentDate ?? DateTime.now();
     final hijriStr = _formatHijri(date);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    final badge = AppHeaderBadge(
+      assetPath: palette.logoSymbol,
+      tooltip: 'طالب العلم',
+      goldAccent: true,
+      onTap: onEmblemTap ?? () => _defaultEmblemTap(context),
+    );
+
+    final titleBlock = AppHeaderTitleBlock(
+      title: greeting,
+      subtitle: greetingSubtitle ?? 'حيّاك الله في رياض العلم والخير',
+      singleLineTitle: false,
+      subtitleMaxLines: 2,
+      compactTitle: true,
+    );
+
+    final cityChip = AppHeaderMetaChip(
+      icon: Icons.location_on_rounded,
+      iconColor: palette.gold,
+      text: city,
+      trailingIcon: Icons.keyboard_arrow_down_rounded,
+      semanticLabel: 'موقع الصلاة: $city. اضغط لتفاصيل مواقيت الصلاة',
+      tooltip: 'مواقيت الصلاة في $city',
+      onTap: onLocationTap ?? () => AppShell.switchToTab(context, 1),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useStackedLayout =
+            constraints.maxWidth < AppSize.navH * 5 || textScale >= 1.35;
+
+        if (useStackedLayout) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  badge,
+                  const SizedBox(width: AppSpace.sm),
+                  Expanded(child: titleBlock),
+                ],
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: cityChip),
+                  if (hijriStr.isNotEmpty) ...[
+                    const SizedBox(width: AppSpace.sm),
+                    Flexible(
+                      child: AppHeaderMetaChip(
+                        icon: Icons.calendar_today_rounded,
+                        iconColor: palette.gold,
+                        text: hijriStr,
+                        tabularNumbers: true,
+                        semanticLabel: 'التاريخ الهجري: $hijriStr',
+                        tooltip: 'التاريخ الهجري',
+                        onTap: onDateTap ??
+                            () => _defaultDateTap(context, hijriStr),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            AppHeaderBadge(
-              assetPath: palette.logoSymbol,
-              tooltip: 'طالب العلم',
-              goldAccent: true,
-              onTap: onEmblemTap ?? () => _defaultEmblemTap(context),
-            ),
-            const SizedBox(width: AppSpace.md),
-            Expanded(
-              child: AppHeaderTitleBlock(
-                title: greeting,
-                subtitle:
-                    greetingSubtitle ?? 'حيّاك الله في رياض العلم والخير',
-                singleLineTitle: false,
-                subtitleMaxLines: 2,
-                compactTitle: true,
+            badge,
+            const SizedBox(width: AppSpace.sm),
+            Expanded(child: titleBlock),
+            const SizedBox(width: AppSpace.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: AppSize.navH + AppSize.navH + AppSpace.xl,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  cityChip,
+                  if (hijriStr.isNotEmpty) _buildDateLink(context, palette, hijriStr),
+                ],
               ),
             ),
           ],
-        ),
-        const SizedBox(height: AppSpace.sm),
-        Wrap(
-          spacing: AppSpace.sm,
-          runSpacing: AppSpace.xs,
-          children: [
-            AppHeaderMetaChip(
-              icon: Icons.location_on_rounded,
-              iconColor: palette.gold,
-              text: city,
-              trailingIcon: Icons.keyboard_arrow_down_rounded,
-              semanticLabel: 'موقع الصلاة: $city. اضغط لتفاصيل مواقيت الصلاة',
-              tooltip: 'مواقيت الصلاة في $city',
-              onTap: onLocationTap ?? () => AppShell.switchToTab(context, 1),
-            ),
-            if (hijriStr.isNotEmpty)
-              AppHeaderMetaChip(
-                icon: Icons.calendar_today_rounded,
-                iconColor: palette.gold,
-                text: hijriStr,
-                tabularNumbers: true,
-                semanticLabel: 'التاريخ الهجري: $hijriStr',
-                tooltip: 'التاريخ الهجري',
-                onTap: onDateTap ?? () => _defaultDateTap(context, hijriStr),
-              ),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }

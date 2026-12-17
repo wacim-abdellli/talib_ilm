@@ -118,11 +118,16 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
 
     return AppHeaderContainer(
       useSafeAreaTop: true,
+      padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_isSearching)
-            Row(
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.xl,
+            ),
+            child: _isSearching
+                ? Row(
               children: [
                 Expanded(
                   child: SizedBox(
@@ -219,8 +224,7 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                 ),
               ],
             )
-          else
-            Row(
+          : Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (widget.showBack || Navigator.canPop(context)) ...[
@@ -271,12 +275,16 @@ class _AdhkarHeaderState extends State<AdhkarHeader> {
                 ),
               ],
             ),
+          ),
           const SizedBox(height: AppSpace.sm),
-          // Category tabs
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const ClampingScrollPhysics(),
-              child: Row(
+          // Edge-to-edge horizontal category tabs aligned cleanly with start margin
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpace.xl,
+            ),
+            child: Row(
                 children: widget.filterTabs != null
                     ? [
                         for (var i = 0; i < widget.filterTabs!.length; i++) ...[

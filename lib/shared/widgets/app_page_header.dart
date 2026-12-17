@@ -3,12 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme/app_palette.dart';
 
-/// Clean, open editorial header container shared across all 5 primary
-/// navigation tabs (Home, Prayer, 'Ilm, Adhkar, and More).
+/// Clean, open editorial header container shared across primary navigation tabs.
 ///
-/// Sits directly on [AppPalette.bg] so content cards below maintain crisp
-/// figure-ground separation without stacked box borders, anchored cleanly at
-/// the bottom with an optional hairline divider.
+/// Sits directly on [AppPalette.bg] with uniform [AppSpace.xl] horizontal alignment
+/// so cards below carry the visual weight without card-on-card boxiness.
 class AppHeaderContainer extends StatelessWidget {
   final Widget child;
   final bool useSafeAreaTop;
@@ -19,7 +17,7 @@ class AppHeaderContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.useSafeAreaTop = false,
-    this.showBottomDivider = true,
+    this.showBottomDivider = false,
     this.padding,
   });
 
@@ -31,7 +29,7 @@ class AppHeaderContainer extends StatelessWidget {
           AppSpace.xl,
           AppSpace.sm,
           AppSpace.xl,
-          AppSpace.sm,
+          AppSpace.xs,
         );
 
     final inner = Padding(
@@ -46,7 +44,7 @@ class AppHeaderContainer extends StatelessWidget {
         border: showBottomDivider
             ? Border(
                 bottom: BorderSide(
-                  color: palette.border.withValues(alpha: 0.45),
+                  color: palette.border.withValues(alpha: 0.4),
                 ),
               )
             : null,
@@ -56,8 +54,7 @@ class AppHeaderContainer extends StatelessWidget {
   }
 }
 
-/// Lightweight inline tonal metadata chip used for city selector, dates, and
-/// concise study/streak metrics without bulky shadowed card boxes.
+/// Compact inline tonal pill used sparingly (e.g. city selector on Home).
 class AppHeaderMetaChip extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
@@ -90,7 +87,7 @@ class AppHeaderMetaChip extends StatelessWidget {
         minHeight: AppSpace.xxxl,
       ),
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.md,
+        horizontal: AppSpace.sm,
         vertical: AppSpace.xs,
       ),
       decoration: BoxDecoration(
@@ -169,7 +166,8 @@ class AppHeaderMetaChip extends StatelessWidget {
   }
 }
 
-/// Clean 40x40 leading badge shared across all 5 primary navigation headers.
+/// Clean 40x40 leading badge aligned flush with the start screen margin
+/// while preserving a >= 48dp hit target when interactive.
 class AppHeaderBadge extends StatelessWidget {
   final IconData? icon;
   final String? assetPath;
@@ -199,7 +197,7 @@ class AppHeaderBadge extends StatelessWidget {
               color: palette.surfaceMuted,
               borderRadius: AppRadius.mdRadius,
               border: Border.all(
-                color: palette.border.withValues(alpha: 0.7),
+                color: palette.border.withValues(alpha: 0.6),
               ),
             ),
             child: ClipRRect(
@@ -251,7 +249,8 @@ class AppHeaderBadge extends StatelessWidget {
                 minWidth: AppSize.tap,
                 minHeight: AppSize.tap,
               ),
-              child: Center(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
                 widthFactor: 1,
                 heightFactor: 1,
                 child: badgeBox,
@@ -419,10 +418,11 @@ class AppHeaderPillChip extends StatelessWidget {
   }
 }
 
-/// Consistent Title + calm 1-line/2-line Subtitle block shared by primary page headers.
+/// Consistent Title + calm Subtitle lockup shared by all 5 primary page headers.
 class AppHeaderTitleBlock extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final Widget? customSubtitle;
   final bool singleLineTitle;
   final int subtitleMaxLines;
   final bool compactTitle;
@@ -431,6 +431,7 @@ class AppHeaderTitleBlock extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.customSubtitle,
     this.singleLineTitle = true,
     this.subtitleMaxLines = 1,
     this.compactTitle = false,
@@ -466,7 +467,10 @@ class AppHeaderTitleBlock extends StatelessWidget {
           )
         else
           titleWidget,
-        if (subtitle != null && subtitle!.isNotEmpty) ...[
+        if (customSubtitle != null) ...[
+          const SizedBox(height: AppSpace.xxs),
+          customSubtitle!,
+        ] else if (subtitle != null && subtitle!.isNotEmpty) ...[
           const SizedBox(height: AppSpace.xxs),
           Text(
             subtitle!,

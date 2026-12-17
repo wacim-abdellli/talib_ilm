@@ -1,3 +1,20 @@
+## Stage R139 — Crisp Single-Row 5-Tab Headers (Flush Alignment & Zero Half-Row Clutter) (17 December 2026)
+
+- **Branch / Tag**: `ui/r139-crisp-single-row-headers` (`ui-r139-done`), fast-forward merged to `main`.
+- **Visual Fixes After Phone Screenshot Review (`app_page_header.dart`)**:
+  - Removed the beige header bottom divider line (`showBottomDivider = false` default) and flush-aligned interactive `AppHeaderBadge` (`AlignmentDirectional.centerStart`) so the `40×40` emblem aligns pixel-for-pixel with hero cards below while preserving the `48dp` interactive tap target.
+  - Added `customSubtitle` slot to `AppHeaderTitleBlock` (`455` lines in `lib/shared/widgets/app_page_header.dart`).
+- **Single-Row Balanced Edge-to-Edge Headers Across All 5 Tabs**:
+  - **Home** (`home_header.dart`, `302` lines): Moved City selector chip and tabular Hijri Date link onto the trailing end of Row 1 (no orphan half-empty second row, falling back to symmetric stacked row only below `320dp` or `>= 1.35x` scale).
+  - **Prayer** (`prayer_header.dart`, `118` lines): Single crisp row pairing `مواقيت الصلاة` + interactive `📍 $city ▾ · $gregorianDate` inline subtitle with borderless Qibla + Tuning icon buttons.
+  - **'Ilm** (`ilm_header.dart`, `72` lines): Crisp single row without harsh bottom divider above `OfflineStatusBanner`.
+  - **Adhkar** (`adhkar_header.dart`, `370` lines): Single top row + full-bleed horizontally scrolling category pills (`AppSpace.xl` horizontal scroll inset instead of outer clip).
+  - **More** (`more_page_header.dart`, `134` lines): Clean single row keeping exact privacy-mode subtitle (`ذكر الله وطمأنينة القلب 🌿` / `طالب علم • سائر في الطلب 🌿`) alongside flat tonal `ThemeSwitcher` pill.
+- **Honest Verification**:
+  - `flutter analyze --no-pub`: `No issues found!`.
+  - `python tool/ui_lint_v2.py --strict`: `OK` (`8` allow markers).
+  - `flutter test --no-pub` across 13 suites ([r98_unified_headers_and_maktaba_count_test.dart](file:///d:/Projects/talib_ilm-main/test/r98_unified_headers_and_maktaba_count_test.dart), `home_page_hierarchy_test.dart`, `r112_ilm_visibility_mode_test.dart`, `ilm_reading_tracker_and_theme_sync_test.dart`, `iphone_screen_dimensions_test.dart`, `r94_instant_home_startup_test.dart`, `salaf_gems_test.dart`, `first_run_permission_flow_test.dart`, `more_page_test.dart`, `r91_adhkar_audit_and_book_cards_test.dart`, `r97_ilm_cards_ux_test.dart`, `prayer_solar_stations_audit_test.dart`, `scholarly_cards_and_shimmer_test.dart`): `+75` passed, `0` failed.
+
 ## Stage R138 — Clean Open Editorial 5-Tab Headers (Zoom-Out Redesign) (17 December 2026)
 
 - **Branch / Tag**: `ui/r138-clean-modern-headers` (`ui-r138-done`), fast-forward merged to `main`.

@@ -278,12 +278,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // HomeHeader must not contain Search or Bookmark icons; renders compact tonal metadata chips
+      // HomeHeader must not contain Search or Bookmark icons; renders compact city chip & Hijri date
       expect(find.byIcon(Icons.search_rounded), findsNothing);
       expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
-      expect(find.byType(AppHeaderMetaChip), findsNWidgets(2));
+      expect(find.byType(AppHeaderMetaChip), findsOneWidget);
       expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.calendar_today_rounded), findsOneWidget);
+      expect(find.textContaining('هـ'), findsOneWidget);
 
       // Active Prayer tab shows filled mosque icon; inactive Home shows outlined icon
       expect(find.byIcon(Icons.mosque_rounded), findsOneWidget);
