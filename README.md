@@ -28,6 +28,7 @@
   </p>
 
   <p>
+    <img src="https://img.shields.io/badge/Version-2.0.2%2B2022-8C580B?style=flat" alt="Version 2.0.2+2022" />
     <img src="https://img.shields.io/badge/Flutter-3.38.7%20(Stable)-02569B?logo=flutter&logoColor=white" alt="Flutter" />
     <img src="https://img.shields.io/badge/Dart-%5E3.10.4-0175C2?logo=dart&logoColor=white" alt="Dart" />
     <img src="https://img.shields.io/badge/iOS-SwiftUI%20WidgetKit-F05138?logo=swift&logoColor=white" alt="SwiftUI WidgetKit" />
@@ -51,12 +52,12 @@
 ## 📌 وصف التطبيق | Description
 
 ### العربية
-**تطبيق «طالب العلم»** هو بيئة علمية وعبادية رقمية شاملة ومستقلة تعمل بمنهجية **العمل دون إنترنت أولاً (Offline-First)**، صُمّمت خصيصاً لطالب العلم الشرعي والقارئ المسلم باللغة العربية الكاملة (`RTL-First`). يجمع التطبيق بين التأصيل العلمي المنهجي — عبر سُلّم متون طالب العلم، والمكتبة الشاملة، وموسوعة **12,075+** درة من أقوال السلف وأئمة الإسلام، و**4,608+** أحاديث نبوية مخرّجة، وبنك **1,180** سؤالاً تأصيلياً — وبين مصحف المدينة النبوية المتكامل بالخط العثماني (QCF)، ومنظومة مواقيت الصلاة والأذان الدقيقة المزوّدة بودجات أصلية تفاعلية لنظامي **iOS (`WidgetKit`)** و**Android (`RemoteViews`)** في المظهرين الفاتح والداكن.
+**تطبيق «طالب العلم»** هو بيئة علمية وعبادية رقمية شاملة ومستقلة تعمل بمنهجية **العمل دون إنترنت أولاً (Offline-First)**، صُمّمت خصيصاً لطالب العلم الشرعي والقارئ المسلم باللغة العربية الكاملة (`RTL-First`). يجمع التطبيق بين التأصيل العلمي المنهجي — عبر سُلّم متون طالب العلم، والمكتبة الشاملة، وموسوعة **12,075+** درة من أقوال السلف وأئمة الإسلام، و**4,608+** أحاديث نبوية مخرّجة، وبنك **1,479** سؤالاً تأصيلياً — وبين مصحف المدينة النبوية المتكامل بالخط العثماني (QCF) وخطط الختمة المرنة، ومنظومة مواقيت الصلاة والأذان الدقيقة المزوّدة بودجات أصلية تفاعلية لنظامي **iOS (`WidgetKit`)** و**Android (`RemoteViews`)** في المظهرين الفاتح والداكن.
 
 تم بناء الواجهة بالكامل فوق نظام التصميم التراثي الهادئ **«Calm Scholar»**، الذي يوازن بين وضوح النصوص وتباينها المعياري الصارم (`WCAG AA ≥ 4.5:1`)، وبين أداء **60 إطاراً في الثانية** في تصفح المصحف والتنقل والبحث الصوتي والنصي دون تعقيد أو إعلانات أو تشتيت.
 
 ### English
-**Talib Ilm (طالب العلم)** is a production-grade, Arabic-first (`RTL`) Islamic scholarship and daily worship suite engineered with **Flutter**, native **SwiftUI (`WidgetKit`)**, and **Kotlin (`RemoteViews` & `WindowManager`)**. Built around an **Offline-First** architecture and the **Calm Scholar** design system, it unifies a 60fps 604-page Madinah Mushaf, Hifdh repetition tooling, a tiered Islamic curriculum (11 disciplines with 1,180 sourced questions), 12,075+ attributed Salaf scholarly quotes, 4,608+ verified Hadiths, 159 live Quran radio streams, an astrolabe Qibla compass, autonomous native iOS & Android home screen prayer widgets (full Light & Dark mode parity), and a transient active-usage Dhikr overlay engine with zero persistent notification clutter.
+**Talib Ilm (طالب العلم)** is a production-grade, Arabic-first (`RTL`) Islamic scholarship and daily worship suite engineered with **Flutter**, native **SwiftUI (`WidgetKit`)**, and **Kotlin (`RemoteViews` & `WindowManager`)**. Built around an **Offline-First** architecture and the **Calm Scholar** design system, it unifies a 60fps 604-page Madinah Mushaf with resilient multi-Khatmah tracking (safe jump detection, history & undo), Hifdh repetition tooling, a tiered Islamic curriculum (11 disciplines with 1,479 sourced questions), 12,075+ attributed Salaf scholarly quotes, 4,608+ verified Hadiths, 159 live Quran radio streams, an astrolabe Qibla compass, autonomous native iOS & Android home screen prayer widgets (full Light & Dark mode parity), and a fully customizable, window-aware floating Dhikr overlay engine with zero persistent notification clutter.
 
 > قال رسول الله ﷺ: **«مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»** — *رواه مسلم*
 
@@ -86,14 +87,15 @@
 
 | القسم | الوصف المنهجي والمعماري | أبرز الأرقام |
 | :--- | :--- | :--- |
-| **📖 القرآن الكريم ومصحف المدينة** | مصحف المدينة الأصيل بخطوط QCF المحمّلة مسبقاً، تلوين أحكام التجويد، التفاسير (الميسر، السعدي، ابن كثير)، تبويب **المتشابهات والضوابط الحفظية**، ومقاصد السور مع القفز الفوري للآيات. | `604` صفحة · `43+` قارئ · `3` ثيمات مصحف |
-| **🔁 محرك التحفيظ والتلاوة المستقل** | معمارية صوتية مفصولة بالكامل (`QuranAudioService`): تلاوة السور المحمّلة والمستمرة دون تشويش أو قطع لقراءة المصحف، تكرار كامل للسورة من البداية (`0:00`) مع منع الارتداد، وتكرار الآيات والمقاطع (`HifdhAudioRangeHelper`). | تلاوة كاملة ومفصلة · `Offline Hub` · حفظ الموضع |
+| **📖 القرآن الكريم ومصحف المدينة** | مصحف المدينة الأصيل بخطوط QCF المحمّلة عند الطلب، تلوين أحكام التجويد، التفاسير (الميسر، السعدي، ابن كثير)، تبويب **المتشابهات والضوابط الحفظية**، ومقاصد السور مع حفظ ذكي لآخر قراءة (قاعدة 5 ثوانٍ). | `604` صفحة · `43+` قارئ · `3` ثيمات مصحف |
+| **🎯 خطط ختم القرآن المرنة** | متابعة متعددة الخطط مثبّتة على `604` صفحات دائماً، كشف آمن للقفزات داخل المصحف (مثل الانتقال من `500` إلى `200`) دون فقدان التقدم، تسجيل مرن بالسورة أو الجزء، سجل حركات كامل، وتراجع فوري متعدد الخطوات. | `604` صفحة · سجل وتراجع · خطط متعددة |
+| **🔁 محرك التحفيظ والتلاوة المستقل** | معمارية صوتية مفصولة بالكامل (`QuranAudioService`): تلاوة السور المحمّلة والمستمرة والبث قبل التحميل دون تشويش أو قطع لقراءة المصحف، تكرار كامل للسورة من البداية (`0:00`)، وتكرار الآيات والمقاطع (`HifdhAudioRangeHelper`). | تلاوة كاملة ومفصلة · `Offline Hub` · حفظ الموضع |
 | **📚 المكتبة الشاملة وسُلّم المتون** | مكتبة تراثية تضم **257 كتاباً محققاً** عبر **12 فنّاً شرعياً** (منها كتاب *منهاج المسلم* كاملاً دون إنترنت في 439 صفحة)، بالإضافة إلى سُلّم متون متدرج (**18 متناً** عبر **6 مستويات**) بقارئ رقمي نقيّ بأرقام `0-9`، وحواشٍ قابلة للطي، ومشغّل صوتي مصغّر (`Mini Player`). | `257` كتاباً · `12` فنّاً · `18` متناً منهجياً |
 | **💎 موسوعة درر السلف** | قاعدة آثار وأقوال محققة ومعزوة لمصادرها (حلية الأولياء، سير أعلام النبلاء، وغيرها) عبر طبقات الصحابة والتابعين وأئمة السلف وعلماء العصر مع بطاقات مشاركة منسّقة. | `12,075` درة وأثر موثق |
 | **📜 واحة الحديث النبوي** | موسوعة أحاديث مصنّفة موضوعياً مع بيان الراوي والحكم والتخريج العلمي الدقيق وإمكانية البحث والنسخ والمشاركة. | `4,608` حديثاً مصنّفاً |
-| **🕌 مواقيت الصلاة والأذان والودجات** | حساب فلكي دقيق (`adhan` + `geolocator`) مع **12 صوت أذان مُحسّن هندسياً** وبدء تدريجي ناعم، وكتم الأذان فقط عند قلب الهاتف دون قطع القرآن، وودجات **SwiftUI** (`WidgetKit`) و**Kotlin** (`RemoteViews`) متجاوبة لشتى الشاشات. | `12` مؤذناً · ودجات `4×1` و`4×2` |
-| **🔔 لحظة ذكر الذكية (Android)** | بطاقة ذكر عائمة تظهر فقط أثناء الاستخدام الفعلي للهاتف أو بعد فتح القفل عبر خدمة عابرة (`Transient Foreground + AlarmManager`) دون تثبيت أي إشعار دائم مزعج. | `5` أقسام منوعة بتدوير غير متكرر |
-| **🏆 بنك الأسئلة والتحدي اليومي** | اختبارات علمية مؤصلة بمستويات متدرجة وتحدٍ يومي، مدعومة بالتعليل العلمي والشرح والدليل من الكتاب والسنة لكل مسألة. | `1,180` سؤالاً شرعياً (`v2.0.0`) |
+| **🕌 مواقيت الصلاة والأذان والودجات** | حساب فلكي دقيق (`adhan` + `geolocator`) مع تعديل أوقات الإقامة لكل مسجد، **12 صوت أذان مُحسّن هندسياً** وبدء تدريجي ناعم، وودجات **SwiftUI** (`WidgetKit`) و**Kotlin** (`RemoteViews`) متجاوبة لشتى الشاشات. | `12` مؤذناً · ودجات `4×1` و`4×2` |
+| **🔔 لحظة ذكر الذكية والقابلة للتخصيص (Android)** | بطاقة ذكر عائمة خارج التطبيق بتخصيص كامل ومباشر (**6** ألوان عالية التباين، **4** خطوط عربية، **4** أحجام، شفافية وموقع ومدة وشريط تقدّم)، التزام دقيق بالعدد اليومي وفترات الهدوء، وتوجيه مباشر لإعداد إذن الظهور. | `210` مواد موثقة · `5` أقسام · حتى `50` مرة/يوم |
+| **🏆 بنك الأسئلة والتحدي اليومي** | اختبارات علمية مؤصلة بمستويات متدرجة وتحدٍ يومي، مدعومة بالتعليل العلمي والشرح والدليل من الكتاب والسنة لكل مسألة. | `1,479` سؤالاً شرعياً (`11` فنّاً) |
 | **🧭 القبلة والأذكار والإذاعات** | بوصلة قبلة أسطرلابية فورية بالمدينة أو الموقع، أذكار الصباح والمساء وما بعد الصلاة، سبحة رقمية بحفظ التقدم، وبث حي لإذاعات القرآن الكريم. | `159` إذاعة قرآنية مباشرة |
 
 <details>
@@ -162,7 +164,7 @@ talib_ilm/
 
 | المعيار | التطبيق الفعلي في الكود |
 | :--- | :--- |
-| **لوحة الألوان المزدوجة** | **الوضع الفاتح**: رق عاجي دافئ (`#FAF8F5`) وأسطح نقية (`#FFFFFF` / `#F0ECE1`) مع كهرمان ذهبي عتيق.<br>**الوضع الداكن (AMOLED)**: أوبسيديان دافئ (`#090807`) في التطبيق و(`#070707`) في الودجات لراحة العين ليلاً. |
+| **لوحة الألوان المزدوجة** | **الوضع الفاتح**: رق عاجي دافئ (`#FAF8F5`) وأسطح نقية (`#FFFFFF` / `#F4EFE6`) مع كهرمان ذهبي عتيق (`#8C580B`).<br>**الوضع الداكن (AMOLED)**: أسود نقي (`#000000`) وأسطح داكنة دافئة (`#141210` / `#26221D`) مع ذهبي متوازن (`#F59E0B`). |
 | **التباين القياسي (WCAG AA)** | مُتحقّق آلياً عبر `tool/contrast.py`: تباين النصوص `≥ 4.5:1` والأيقونات/الحدود `≥ 3.0:1`. |
 | **انضباط التوكنز (UI Lint v2)** | فحص آلي صارم (`python tool/ui_lint_v2.py --strict`) يمنع الألوان أو الخطوط أو المسافات العشوائية خارج `lib/app/theme/`. |
 | **الخطوط والوصول** | خطوط `Cairo` و`Amiri` و`ScheherazadeNew`، حد أدنى للمس `48dp`، حجم خط أدنى `12sp`، واجتياز تكبير الخطوط حتى `2.0x` دون Overflow. |
@@ -172,12 +174,14 @@ talib_ilm/
 
 ## 📦 التحميل والتثبيت | Downloads & Installation
 
-| المنصة | نوع الحزمة | رابط التحميل المباشر (أحدث إصدار v1.3.17) |
+| المنصة | نوع الحزمة | رابط التحميل المباشر (GitHub Releases · أحدث وسم `v1.3.19`) |
 | :--- | :--- | :--- |
-| **🤖 Android (هواتف حديثة)** | `APK (arm64-v8a · R8 Compressed)` | 📥 **[تحميل talib_ilm_modern_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_modern_phones_release.apk)** (88.6 MB) |
-| **📱 Android (هواتف قديمة 32-bit)** | `APK (armeabi-v7a · R8 Compressed)` | 📥 **[تحميل talib_ilm_old_phones_release.apk](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_old_phones_release.apk)** (89.5 MB) |
-| **🍎 iOS (آيفون)** | `IPA (Sideload / AltStore)` | 📥 **[تحميل talib_ilm_ios.ipa](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/talib_ilm_ios.ipa)** |
-| **💻 iOS Simulator** | `Runner.app.zip` | 📥 **[تحميل Runner.app.zip](https://github.com/wacim-abdellli/talib_ilm/releases/download/v1.3.17/Runner.app.zip)** |
+| **🤖 Android (هواتف حديثة)** | `APK (arm64-v8a · R8 Compressed)` | 📥 **[تحميل من Releases (latest)](https://github.com/wacim-abdellli/talib_ilm/releases/latest)** |
+| **📱 Android (هواتف قديمة 32-bit)** | `APK (armeabi-v7a · R8 Compressed)` | 📥 **[تحميل من Releases (latest)](https://github.com/wacim-abdellli/talib_ilm/releases/latest)** |
+| **🍎 iOS (آيفون)** | `IPA (Sideload / AltStore)` | 📥 **[تحميل من Releases (latest)](https://github.com/wacim-abdellli/talib_ilm/releases/latest)** |
+| **💻 iOS Simulator** | `Runner.app.zip` | 📥 **[تحميل من Actions](https://github.com/wacim-abdellli/talib_ilm/actions/workflows/build_ios.yml)** |
+
+> **ملاحظة حول الإصدار الحالي (`2.0.2+2022`)**: يتضمن فرع `main` أحدث تحسينات الختمة، وتخصيص «لحظة ذكر»، وسلاسة المصحف؛ تُبنى حزمة iOS `.ipa` تلقائياً عبر GitHub Actions عند كل تحديث على `main`.
 
 ### 🍎 تثبيت حزمة iOS (`.ipa` لنظام آيفون — يدعم الودجات والأذان)
 تُبنى حزمة iOS تلقائياً عبر **GitHub Actions** (`build_ios.yml`) متضمنةً امتداد الودجت `TalibIlmWidgets.appex` وملفات الصوت `.caf` الجاهزة للإشعارات الحساسة للوقت:
@@ -224,6 +228,7 @@ flutter run
 
 ## 🤝 المساهمة والترخيص | Contributing & License
 
+- **الخصوصية والشفافية**: راجع [سياسة الخصوصية (`docs/PRIVACY_POLICY.md`)](docs/PRIVACY_POLICY.md) وتوثيق أمان البيانات (`docs/GOOGLE_PLAY_DATA_SAFETY_FACT_SHEET.md`).
 - **المساهمة**: نرحب بمساهمات المطورين والمصححين في التحسينات المنهجية أو البصرية مع الالتزام التام بقواعد `AGENTS.md` و`DESIGN_SYSTEM.md` واجتياز البوابات السبع في CI.
 - **الترخيص**: متاح كوقفٍ ومشروعٍ مفتوح المصدر لنفع طلاب العلم والمسلمين حول العالم.
 
