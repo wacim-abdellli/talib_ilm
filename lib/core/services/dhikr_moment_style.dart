@@ -37,7 +37,7 @@ class DhikrMomentStyle {
     this.durationSeconds = 6,
     this.showCategory = true,
     this.showMeaning = true,
-    this.centerText = false,
+    this.centerText = true,
     this.showProgressBar = true,
   });
 
@@ -180,7 +180,7 @@ class DhikrMomentStyle {
       durationSeconds: rawDuration.clamp(3, 20),
       showCategory: prefs.getBool(showCategoryPrefKey) ?? true,
       showMeaning: prefs.getBool(showMeaningPrefKey) ?? true,
-      centerText: prefs.getBool(centerTextPrefKey) ?? false,
+      centerText: prefs.getBool(centerTextPrefKey) ?? true,
       showProgressBar: prefs.getBool(showProgressPrefKey) ?? true,
     );
   }

@@ -136,9 +136,9 @@ object DhikrOverlayStyleResolver {
             prefs.getBoolean("flutter.dhikr_moment_show_meaning", true)
         }
         val centerText = if (intent?.hasExtra(EXTRA_CENTER_TEXT) == true) {
-            intent.getBooleanExtra(EXTRA_CENTER_TEXT, false)
+            intent.getBooleanExtra(EXTRA_CENTER_TEXT, true)
         } else {
-            prefs.getBoolean("flutter.dhikr_moment_center_text", false)
+            prefs.getBoolean("flutter.dhikr_moment_center_text", true)
         }
         val showProgress = if (intent?.hasExtra(EXTRA_SHOW_PROGRESS) == true) {
             intent.getBooleanExtra(EXTRA_SHOW_PROGRESS, true)

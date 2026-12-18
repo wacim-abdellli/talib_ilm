@@ -368,7 +368,56 @@ void main() {
       expect(receivedPayload!['colorTheme'], equals('emerald'));
       expect(receivedPayload!['fontFamily'], equals('cairo'));
       expect(receivedPayload!['fontSize'], equals('xlarge'));
-      expect(receivedPayload!['centerText'], isTrue);
+      expect(receivedPayload!['centerText'], isFalse);
+    });
+
+    testWidgets('Toggling header switch without overlay permission opens system settings directly', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var requestedOverlaySettings = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('com.talibilm.app/dhikr_overlay'),
+            (call) async {
+              if (call.method == 'hasOverlayPermission') return false;
+              if (call.method == 'requestOverlayPermission') {
+                requestedOverlaySettings = true;
+                return true;
+              }
+              return true;
+            },
+          );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => DhikrMomentSettingsSheet.show(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(const DhikrMomentStyle().centerText, isTrue);
+      expect(const DhikrMomentStyle().showCategory, isTrue);
+      expect(const DhikrMomentStyle().showMeaning, isTrue);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(requestedOverlaySettings, isTrue);
     });
 
     testWidgets('DhikrMomentSettingsSheet survives 2.0x text scale in Dark mode cleanly', (tester) async {

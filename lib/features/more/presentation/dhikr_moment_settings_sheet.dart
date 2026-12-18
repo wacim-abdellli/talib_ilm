@@ -92,6 +92,13 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
 
   Future<void> _onEnabledChanged(bool enabled) async {
     if (_saving || _waitingForSettings) return;
+    if (enabled &&
+        DhikrMomentService.supportsFloatingOverlay &&
+        !_overlayPermission) {
+      _showMessage('فعّل إذن الظهور فوق التطبيقات لإظهار بطاقة الذكر.');
+      await _requestFloatingOverlay();
+      return;
+    }
     await _saveEnabled(enabled);
   }
 
