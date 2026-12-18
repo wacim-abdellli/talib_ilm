@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:quran/quran.dart' as quran;
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
@@ -8,11 +7,23 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_progress.dart';
 import '../../data/models/khatmah_plan.dart';
 import 'khatmah_form_components.dart';
+import 'khatmah_record_models.dart';
 
-enum _PlanAction { record, edit, pause, resume, archive, restore, delete }
+enum _PlanAction {
+  record,
+  history,
+  edit,
+  pause,
+  resume,
+  reset,
+  archive,
+  restore,
+  delete,
+}
 
 /// Card representing an individual [KhatmahPlan] with pace status, streak,
-/// milestone motivator, and direct actions for reading or logging outside pages.
+/// milestone motivator, inline jump-confirmation banner, history access, and
+/// direct actions for reading or logging outside pages.
 class KhatmahPlanCard extends StatelessWidget {
   final KhatmahPlan plan;
   final VoidCallback onStartReading;
@@ -23,6 +34,12 @@ class KhatmahPlanCard extends StatelessWidget {
   final VoidCallback onArchive;
   final VoidCallback onRestore;
   final VoidCallback onDelete;
+  final VoidCallback? onOpenHistory;
+  final VoidCallback? onApplyJumpProgress;
+  final VoidCallback? onApplyJumpPointerOnly;
+  final VoidCallback? onDismissJump;
+  final VoidCallback? onResetProgress;
+  final VoidCallback? onStartNewPlan;
 
   const KhatmahPlanCard({
     super.key,
@@ -35,27 +52,15 @@ class KhatmahPlanCard extends StatelessWidget {
     required this.onArchive,
     required this.onRestore,
     required this.onDelete,
+    this.onOpenHistory,
+    this.onApplyJumpProgress,
+    this.onApplyJumpPointerOnly,
+    this.onDismissJump,
+    this.onResetProgress,
+    this.onStartNewPlan,
   });
 
-  static final Map<int, String> _surahNameCache = {};
-
-  String _nextSurahName(int page) {
-    final cached = _surahNameCache[page];
-    if (cached != null) return cached;
-    final pageData = quran.getPageData(page);
-    if (pageData.isEmpty) {
-      _surahNameCache[page] = '';
-      return '';
-    }
-    final surah = pageData.first['surah'] as int?;
-    if (surah == null) {
-      _surahNameCache[page] = '';
-      return '';
-    }
-    final name = quran.getSurahNameArabic(surah);
-    _surahNameCache[page] = name;
-    return name;
-  }
+  String _nextSurahName(int page) => KhatmahPageMetadata.surahNameForPage(page);
 
   @override
   Widget build(BuildContext context) {
@@ -120,12 +125,16 @@ class KhatmahPlanCard extends StatelessWidget {
                   switch (action) {
                     case _PlanAction.record:
                       onRecordPages();
+                    case _PlanAction.history:
+                      onOpenHistory?.call();
                     case _PlanAction.edit:
                       onEdit();
                     case _PlanAction.pause:
                       onPause();
                     case _PlanAction.resume:
                       onResume();
+                    case _PlanAction.reset:
+                      onResetProgress?.call();
                     case _PlanAction.archive:
                       onArchive();
                     case _PlanAction.restore:
@@ -135,10 +144,19 @@ class KhatmahPlanCard extends StatelessWidget {
                   }
                 },
                 itemBuilder: (context) => [
-                  if (isActionable)
-                    const PopupMenuItem(
+                  if (!plan.isArchived && !plan.isPaused)
+                    PopupMenuItem(
                       value: _PlanAction.record,
-                      child: Text('تسجيل قراءة خارج التطبيق'),
+                      child: Text(
+                        plan.isComplete
+                            ? 'تعديل الموضع أو إرجاع التقدم'
+                            : 'تسجيل قراءة أو تغيير الصفحة',
+                      ),
+                    ),
+                  if (onOpenHistory != null)
+                    const PopupMenuItem(
+                      value: _PlanAction.history,
+                      child: Text('سجل القراءة والتراجع'),
                     ),
                   if (!plan.isArchived && !plan.isComplete) ...[
                     const PopupMenuItem(
@@ -154,6 +172,13 @@ class KhatmahPlanCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (!plan.isArchived &&
+                      onResetProgress != null &&
+                      plan.completedPages > 0)
+                    const PopupMenuItem(
+                      value: _PlanAction.reset,
+                      child: Text('إعادة ضبط الختمة'),
+                    ),
                   PopupMenuItem(
                     value: plan.isArchived
                         ? _PlanAction.restore
@@ -267,6 +292,19 @@ class KhatmahPlanCard extends StatelessWidget {
             style: text.caption.copyWith(color: palette.textMuted),
           ),
 
+          if (plan.hasPendingJump &&
+              onApplyJumpProgress != null &&
+              onApplyJumpPointerOnly != null &&
+              onDismissJump != null) ...[
+            const SizedBox(height: AppSpace.md),
+            _PendingJumpBanner(
+              plan: plan,
+              onApplyProgress: onApplyJumpProgress!,
+              onPointerOnly: onApplyJumpPointerOnly!,
+              onDismiss: onDismissJump!,
+            ),
+          ],
+
           if (isActionable) ...[
             const SizedBox(height: AppSpace.md),
             LayoutBuilder(
@@ -302,7 +340,117 @@ class KhatmahPlanCard extends StatelessWidget {
                 );
               },
             ),
+          ] else if (plan.isComplete && !plan.isArchived) ...[
+            const SizedBox(height: AppSpace.md),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.xs,
+              children: [
+                if (onStartNewPlan != null)
+                  AppButton(
+                    label: 'ختمة جديدة',
+                    icon: Icons.add_rounded,
+                    size: AppButtonSize.sm,
+                    onPressed: onStartNewPlan!,
+                  ),
+                AppButton.tonal(
+                  label: 'تعديل الموضع',
+                  icon: Icons.replay_rounded,
+                  size: AppButtonSize.sm,
+                  onPressed: onRecordPages,
+                ),
+                if (onOpenHistory != null)
+                  AppButton.outline(
+                    label: 'سجل القراءة',
+                    icon: Icons.history_rounded,
+                    size: AppButtonSize.sm,
+                    onPressed: onOpenHistory!,
+                  ),
+              ],
+            ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PendingJumpBanner extends StatelessWidget {
+  final KhatmahPlan plan;
+  final VoidCallback onApplyProgress;
+  final VoidCallback onPointerOnly;
+  final VoidCallback onDismiss;
+
+  const _PendingJumpBanner({
+    required this.plan,
+    required this.onApplyProgress,
+    required this.onPointerOnly,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final text = context.text;
+    final targetPage = plan.pendingJumpPage!;
+    final reachedAfter = (targetPage - 1).clamp(0, KhatmahPlan.mushafPageCount);
+    final isBackward = targetPage < plan.nextPage;
+    final info = KhatmahPageMetadata.labelForPage(targetPage);
+
+    return Container(
+      padding: const EdgeInsetsDirectional.all(AppSpace.md),
+      decoration: BoxDecoration(
+        color: palette.goldSoft,
+        borderRadius: AppRadius.mdRadius,
+        border: Border.all(color: palette.gold.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.alt_route_rounded, size: AppIcon.sm, color: palette.gold),
+              const SizedBox(width: AppSpace.xs),
+              Expanded(
+                child: Text(
+                  'توقفتَ مؤخرًا عند $info — موضع خطتك المحفوظ ص ${plan.nextPage}.',
+                  style: text.captionBold.copyWith(color: palette.gold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.xxs),
+          Text(
+            isBackward
+                ? 'إرجاع التقدم يحدّث الشريط إلى $reachedAfter من ${KhatmahPlan.mushafPageCount} وتستأنف من ص $targetPage.'
+                : 'تحديث التقدم يحدّث الشريط إلى $reachedAfter من ${KhatmahPlan.mushafPageCount} وتستأنف من ص $targetPage.',
+            style: text.caption.copyWith(color: palette.textMuted),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          Wrap(
+            spacing: AppSpace.xs,
+            runSpacing: AppSpace.xs,
+            children: [
+              AppButton(
+                label: isBackward ? 'إرجاع التقدم' : 'تحديث التقدم',
+                icon: isBackward
+                    ? Icons.replay_rounded
+                    : Icons.trending_up_rounded,
+                size: AppButtonSize.sm,
+                onPressed: onApplyProgress,
+              ),
+              AppButton.outline(
+                label: 'نقل التوقف فقط',
+                size: AppButtonSize.sm,
+                onPressed: onPointerOnly,
+              ),
+              AppButton.text(
+                label: 'إبقاء ص ${plan.nextPage}',
+                size: AppButtonSize.sm,
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
         ],
       ),
     );

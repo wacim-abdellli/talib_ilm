@@ -1,3 +1,16 @@
+## Stage R145 — Resilient Khatmah Progress, Safe Jump Detection, Flexible Save Qira'ah, History & Undo (18 December 2026)
+
+- **Branch / Tag**: `ui/r145-khatmah-resilient-progress-history` (`ui-r145-done`), fast-forward merged to `main`.
+- **History, Undo Snapshots & Safe Jump Model (`khatmah_history_entry.dart`, `khatmah_plan.dart`, `khatmah_history_helper.dart`, `khatmah_session_sync.dart`, `khatmah_plan_service.dart`)**:
+  - Added run-length encoded `KhatmahUndoSnapshot` (`startPage`, `currentPage`, `completedRanges`, `dailyProgress`, `completedAt`) and capped `KhatmahHistoryEntry` timeline (`30` entries max, `5` undo snapshots, daily merged `autoRead` rollups).
+  - Replaced blind `currentPage` overwrites during Mushaf dives (e.g. `500 → 200`, `500 → 200..202`, `50 → 500`, or below `startPage`) with trailing contiguous segment detection: peek-and-return clears cleanly, unanchored first sessions adopt the starting page, and true jumps preserve saved progress while recording `pendingJumpPage` for 1-tap resolution.
+  - Added `setProgressToPage` (works forward, backward, below `startPage`, and even reopens completed `604/604` plans), `movePointerToPage` (pointer-only revision anywhere in `1..604` without altering progress bar), `resetProgress`, `dismissPendingJump`, and `undoLatest` with non-negative `dailyProgress` adjustment and wrap-aware `nextUnreadPages`.
+- **Flexible Save Qira'ah, Inline Banner, History Sheet & Toast Undo (`app_snackbar.dart`, `app_toast_overlay.dart`, `khatmah_record_models.dart`, `khatmah_shared_form_widgets.dart`, `khatmah_page_jump_picker.dart`, `khatmah_history_sheet.dart`, `khatmah_record_pages_sheet.dart`, `khatmah_overview_strip.dart`, `khatmah_plan_card.dart`, `quran_khatmah_entry.dart`, `khatmah_page.dart`)**:
+  - Added optional `actionLabel`/`onAction` pill button to `AppSnackbar` (default `AppMotion.toastLong` when actionable) for instant `تراجع` undo after saving, jumping, rewinding, or resetting.
+  - Upgraded `KhatmahRecordPagesSheet` into two modes (`إضافة صفحات` with gap-aware preview + smart overflow chips like `هل تقصد ص 299؟ انتقل إليها`, and `تحديد الصفحة` with searchable Surah/30-Juz pickers, live delta card, rewind vs pointer-only choices, and reset/complete presets).
+  - Added inline `_PendingJumpBanner` (`إرجاع/تحديث التقدم` · `نقل التوقف فقط` · `إبقاء ص X`), `تم رصد ص X` badge on `QuranKhatmahEntry`, `KhatmahHistorySheet`, and completed-plan actions (`ختمة جديدة` / `تعديل الموضع` / `سجل القراءة`), fixing `KhatmahJuzPickerSheet` `Flexible` parent data and `QuranKhatmahEntry` `2.0x` header wrapping.
+- **Verification**: `ui_lint_v2.py --strict` (`OK`, `8` allow markers), `flutter analyze --no-pub` (`No issues found!`), `+48` tests across `7` suites (`r145`, `r144`, `r142`, `r126`, `r125`, `r123`, `r107`), and `flutter build apk --debug --no-pub` succeeded.
+
 ## Stage R144 — Khatma 604-Page Anchor & App-Wide Toast Positioning/Dedup (18 December 2026)
 
 - **Branch / Tag**: `ui/r144-khatmah-604-and-toast-fixes` (`ui-r144-done`), fast-forward merged to `main`.
@@ -555,29 +568,4 @@
 - **Open issues**:
   - Earlier full `flutter test --no-pub --concurrency=2` run (before the final R90 fix) reported `+990 -21`: the `1` R90 flake was fixed and verified `5/5` above, while `20` pre-existing failures from `main` (`bcff0a2`) remain untouched (`18` golden pixel diffs and `2` assertions in `r92_fixed_font_scale_and_widgets_test.dart` expecting `0.8` vs `0.85`).
 
-## Stage R105 — Pillar 2 Rewrite (Quran, Tajweed & Arabic) + Ikhtibarat Calm Scholar UI/UX (14 December 2026)
-
-- **Branch / Tag**: `ui/r105-pillar2-quran-tajweed-arabic-and-ux` · `ui-r105-done`
-- **Summary**:
-  - Extended [tool/build_tiered_quiz_bank.py](file:///d:/Projects/talib_ilm-main/tool/build_tiered_quiz_bank.py) with `--pillar 2` and created Pillar 2 source banks ([bank_quran.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_quran.py), [bank_tajweed.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_tajweed.py), and [bank_arabic.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_arabic.py)).
-  - Rewrote all `514` questions across Pillar 2 with strict Ahl al-Sunnah wal-Jama'ah (Salafi) scholarship, calibrated difficulty (`1..5`), balanced correct-answer positions (`0..3`), `0%` answer-length giveaway bias across all `29` levels, Western Arabic digits (`0–9`), and migrated `tajweed_l1..3` / `arabic_l1..3` level IDs to match strict Manhaj routing:
-    - `quran` (`16` levels, `288` Qs: `30` Dart + `258` Dump) in [quiz_quran_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_quran_catalog.dart)
-    - `tajweed` (`6` levels, `104` Qs: `30` Dart + `74` Dump) in [quiz_tajweed_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_tajweed_catalog.dart)
-    - `arabic` (`7` levels, `122` Qs: `30` Dart + `92` Dump) in [quiz_arabic_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_arabic_catalog.dart)
-  - Merged Pillar 2 cleanly into [quiz_questions_dump.json](file:///d:/Projects/talib_ilm-main/assets/data/quiz_questions_dump.json) (`1,149` dump questions; `1,479` total unique verified questions repo-wide).
-  - Delivered the Calm Scholar Ikhtibarat UI/UX overhaul across `10` screens/widgets (keeping all `<= 597` lines and strict palette tokens): [islamic_quiz_hub_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/islamic_quiz_hub_page.dart), [quiz_hero_stats_banner.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_hero_stats_banner.dart), [quiz_fan_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_fan_card.dart), [ilm_quiz_banner_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/ilm_quiz_banner_card.dart), [fan_quiz_levels_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/fan_quiz_levels_page.dart), [fan_quiz_level_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/fan_quiz_level_card.dart), [quiz_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_session_page.dart), [quiz_lesson_explanation_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_lesson_explanation_card.dart), [custom_quiz_builder_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/custom_quiz_builder_sheet.dart), and [quiz_result_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_result_page.dart).
-  - Added regression & visual verification suites in [r105_pillar2_and_ikhtibarat_ux_test.dart](file:///d:/Projects/talib_ilm-main/test/r105_pillar2_and_ikhtibarat_ux_test.dart) and [ikhtibarat_golden_test.dart](file:///d:/Projects/talib_ilm-main/test/golden/ikhtibarat_golden_test.dart) (`4` golden PNGs visually inspected at Light `1.0x` and Dark `1.5x`; caught and fixed `QuizResultPage` button ellipsis, title centering, and Hub vertical rhythm so the first fan card remains visible above the fold).
-- **Verification**:
-  - `python tool/audit_quizzes.py` → `1,479` unique verified questions (`330` Dart + `1,149` Dump), `Errors found: 0`.
-  - `python tool/audit_quizzes.py --strict-difficulty --fan` on all `7` rewritten Funoon (`aqidah`, `fiqh`, `usul`, `hadith`, `quran`, `tajweed`, `arabic`) → `Errors found: 0`.
-  - `python -m unittest tool/test_audit_quizzes_gates.py` → `4` passed (`OK`).
-  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
-  - `flutter analyze --no-pub` → `No issues found!`.
-  - `14` Flutter quiz, Ilm, and Ikhtibarat golden suites → `71` passed, `0` failed.
-  - `flutter build apk --debug --no-pub` → built `build\app\outputs\flutter-apk\app-debug.apk`.
-- **Open issues**:
-  - Stage 4 Funoon (`seerah`, `sahaba`, `prophets_names`, `adab`) remain queued for the next stage (`R106`).
-  - Signed split release APKs (`arm64-v8a` / `armeabi-v7a`) and iOS `.ipa` release tag were intentionally skipped in Stage 3 until Stage 4 completes all `11` Funoon.
-  - Pre-existing pixel drift (`0.01%–0.55%`) in unrelated book/sharh cards under `test/golden/ilm_golden_test.dart` (untouched in R105) and unrelated non-quiz Flutter test suites were not run in this stage.
-
-> Older completed stages (`R0`–`R104`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).
+> Older completed stages (`R0`–`R105`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).

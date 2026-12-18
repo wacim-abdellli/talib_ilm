@@ -7,6 +7,8 @@ class _ToastWidget extends StatefulWidget {
   final double? explicitBottomMargin;
   final bool deferUntilKeyboardClosed;
   final Duration displayDuration;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   final ValueChanged<_ToastWidgetState> onStateCreated;
   final ValueChanged<_ToastWidgetState> onStateDisposed;
   final VoidCallback onDismissed;
@@ -19,6 +21,8 @@ class _ToastWidget extends StatefulWidget {
     this.explicitBottomMargin,
     required this.deferUntilKeyboardClosed,
     required this.displayDuration,
+    this.actionLabel,
+    this.onAction,
     required this.onStateCreated,
     required this.onStateDisposed,
     required this.onDismissed,
@@ -38,6 +42,8 @@ class _ToastWidgetState extends State<_ToastWidget>
   late bool _hasNavBar;
   double? _explicitBottomMargin;
   late Duration _displayDuration;
+  String? _actionLabel;
+  VoidCallback? _onAction;
 
   Timer? _timer;
   Timer? _keyboardWaitTimer;
@@ -53,6 +59,8 @@ class _ToastWidgetState extends State<_ToastWidget>
     _hasNavBar = widget.hasNavBar;
     _explicitBottomMargin = widget.explicitBottomMargin;
     _displayDuration = widget.displayDuration;
+    _actionLabel = widget.actionLabel;
+    _onAction = widget.onAction;
     _waitingForKeyboard = widget.deferUntilKeyboardClosed;
     widget.onStateCreated(this);
 
@@ -121,6 +129,8 @@ class _ToastWidgetState extends State<_ToastWidget>
     required bool hasNavBar,
     double? bottomMargin,
     required bool deferUntilKeyboardClosed,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     if (!mounted) return;
     _timer?.cancel();
@@ -137,6 +147,8 @@ class _ToastWidgetState extends State<_ToastWidget>
       _hasNavBar = hasNavBar;
       _explicitBottomMargin = bottomMargin;
       _waitingForKeyboard = waitNow;
+      _actionLabel = actionLabel;
+      _onAction = onAction;
     });
 
     if (waitNow) {
@@ -301,6 +313,54 @@ class _ToastWidgetState extends State<_ToastWidget>
                                             ),
                                           ),
                                         ),
+                                        if (_actionLabel != null &&
+                                            _onAction != null) ...[
+                                          const SizedBox(width: AppSpace.sm),
+                                          Semantics(
+                                            button: true,
+                                            label: _actionLabel,
+                                            child: Material(
+                                              color: palette.primarySoft,
+                                              borderRadius: AppRadius.pillRadius,
+                                              child: InkWell(
+                                                borderRadius:
+                                                    AppRadius.pillRadius,
+                                                onTap: () {
+                                                  if (_isDismissing) return;
+                                                  final callback = _onAction;
+                                                  _onAction = null;
+                                                  HapticFeedback
+                                                      .selectionClick();
+                                                  dismiss();
+                                                  callback?.call();
+                                                },
+                                                child: Container(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minHeight:
+                                                        AppSize.tagMinHeight,
+                                                    minWidth: AppSize.tap,
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsetsDirectional
+                                                          .symmetric(
+                                                    horizontal: AppSpace.md,
+                                                    vertical: AppSpace.xs,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    _actionLabel!,
+                                                    style: textTheme.captionBold
+                                                        .copyWith(
+                                                      color:
+                                                          palette.onPrimarySoft,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                         const SizedBox(width: AppSpace.xs),
                                       ],
                                     ),

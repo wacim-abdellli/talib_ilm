@@ -6,8 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/utils/async_lock.dart';
 import '../models/khatmah_plan.dart';
+import 'khatmah_history_helper.dart';
+import 'khatmah_session_sync.dart';
 
-/// Persists local Khatmah plans and page-completion records.
+/// Persists local Khatmah plans, page-completion records, safe jump detection,
+/// chronological reading history, and exact undo snapshots.
 class KhatmahPlanService {
   KhatmahPlanService._();
 
@@ -17,7 +20,7 @@ class KhatmahPlanService {
   static int _idCounter = 0;
 
   /// Broadcasts every Khatmah creation, edit, pause, archive, delete, or page
-  /// read so entry cards and managers stay synced in real time.
+  /// change so entry cards and managers stay synced in real time.
   static final ValueNotifier<int> plansUpdateNotifier = ValueNotifier<int>(0);
 
   static String _generateUniqueId(List<KhatmahPlan> existingPlans) {
@@ -105,6 +108,9 @@ class KhatmahPlanService {
     });
   }
 
+  /// Marks the next [pages] unread pages complete, advances `currentPage`
+  /// smoothly (wrapping to earlier gaps if needed), and records an undoable
+  /// entry in [KhatmahPlan.history].
   static Future<KhatmahPlan> recordPages({
     required String id,
     required int pages,
@@ -114,7 +120,8 @@ class KhatmahPlanService {
       throw ArgumentError('Pages to record must be between 1 and 604.');
     }
 
-    final recordedDate = _dateOnly(date ?? DateTime.now());
+    final timestamp = date ?? DateTime.now();
+    final recordedDate = _dateOnly(timestamp);
     return _transaction((plans) {
       final index = plans.indexWhere((plan) => plan.id == id);
       if (index < 0) throw StateError('Khatmah plan not found.');
@@ -124,35 +131,233 @@ class KhatmahPlanService {
       }
       final pagesToRecord = current.nextUnreadPages(pages);
       if (pagesToRecord.isEmpty) return current;
+
+      final snapshot = KhatmahHistoryHelper.captureSnapshot(current);
+      final fromPage = current.nextPage;
       var updated = _markPagesComplete(current, pagesToRecord, recordedDate);
-      if (updated.isComplete) {
-        updated = updated.copyWith(currentPage: KhatmahPlan.mushafPageCount);
-      } else {
-        final highestRecorded = pagesToRecord.reduce((a, b) => a > b ? a : b);
-        var nextStop = highestRecorded + 1;
-        while (nextStop <= KhatmahPlan.mushafPageCount &&
-            updated.completedPageNumbers.contains(nextStop)) {
-          nextStop++;
-        }
-        if (nextStop > KhatmahPlan.mushafPageCount) {
-          nextStop = KhatmahPlan.mushafPageCount;
-          for (var p = updated.startPage; p <= KhatmahPlan.mushafPageCount; p++) {
-            if (!updated.completedPageNumbers.contains(p)) {
-              nextStop = p;
-              break;
-            }
-          }
-        }
-        updated = updated.copyWith(currentPage: nextStop);
-      }
+      final nextStop = _resolveNextStopAfterRecord(updated, pagesToRecord);
+      final delta = updated.completedPages - current.completedPages;
+      final entry = KhatmahHistoryEntry(
+        id: KhatmahHistoryHelper.nextEntryId(timestamp),
+        timestamp: timestamp,
+        type: KhatmahHistoryType.manualAdd,
+        fromPage: fromPage,
+        toPage: updated.isComplete ? KhatmahPlan.mushafPageCount : nextStop,
+        pageDelta: delta,
+        undoSnapshot: snapshot,
+      );
+
+      updated = updated.copyWith(
+        currentPage: nextStop,
+        clearPendingJumpPage: true,
+        history: KhatmahHistoryHelper.prependEntry(updated.history, entry),
+      );
       plans[index] = updated;
       return updated;
     });
   }
 
-  /// Syncs active Khatmah plan progress to the exact [stoppedPage] reached in
-  /// the Mushaf, marking any forward-visited pages prior to [stoppedPage] done
-  /// so returning to Khatma always resumes on [stoppedPage].
+  /// Sets exact Mushaf progress so pages `1..targetPage` are treated as read,
+  /// updating the progress bar forward OR backward (e.g., `500 -> 200`),
+  /// adjusting today's count without negatives, and capturing an Undo snapshot.
+  /// Works even on completed plans so accidental completions can be rewound.
+  static Future<KhatmahPlan> setProgressToPage({
+    required String id,
+    required int targetPage,
+    DateTime? date,
+  }) {
+    if (targetPage < 1 || targetPage > KhatmahPlan.mushafPageCount) {
+      throw ArgumentError('Target page must be between 1 and 604.');
+    }
+
+    final timestamp = date ?? DateTime.now();
+    final recordedDate = _dateOnly(timestamp);
+    return _transaction((plans) {
+      final index = plans.indexWhere((plan) => plan.id == id);
+      if (index < 0) throw StateError('Khatmah plan not found.');
+      final current = plans[index];
+      if (current.isArchived) {
+        throw StateError('Archived Khatmah plans cannot be modified.');
+      }
+
+      final snapshot = KhatmahHistoryHelper.captureSnapshot(current);
+      final previousReached = current.mushafCompletedPages;
+      final newStartPage = targetPage < current.startPage
+          ? 1
+          : current.startPage;
+      final newCompleted = <int>{
+        for (var p = newStartPage; p <= targetPage; p++) p,
+      };
+      final delta = targetPage - previousReached;
+      final isDone = targetPage >= KhatmahPlan.mushafPageCount;
+      final nextStop = isDone ? KhatmahPlan.mushafPageCount : targetPage + 1;
+      final dailyProgress = KhatmahHistoryHelper.adjustDailyProgress(
+        current: current.dailyProgress,
+        date: recordedDate,
+        delta: delta,
+      );
+      final historyType = delta > 0
+          ? KhatmahHistoryType.jumpForward
+          : (delta < 0
+                ? KhatmahHistoryType.rewind
+                : KhatmahHistoryType.movePointer);
+      final entry = KhatmahHistoryEntry(
+        id: KhatmahHistoryHelper.nextEntryId(timestamp),
+        timestamp: timestamp,
+        type: historyType,
+        fromPage: previousReached,
+        toPage: targetPage,
+        pageDelta: delta,
+        undoSnapshot: snapshot,
+      );
+
+      final updated = current.copyWith(
+        startPage: newStartPage,
+        currentPage: nextStop,
+        completedPageNumbers: newCompleted,
+        dailyProgress: dailyProgress,
+        completedAt: isDone ? recordedDate : null,
+        clearCompletedAt: !isDone,
+        clearPendingJumpPage: true,
+        history: KhatmahHistoryHelper.prependEntry(current.history, entry),
+      );
+      plans[index] = updated;
+      return updated;
+    });
+  }
+
+  /// Moves only the "continue reading" pointer to [targetPage] (`1..604`)
+  /// without changing completed pages, `startPage`, or the progress bar.
+  static Future<KhatmahPlan> movePointerToPage({
+    required String id,
+    required int targetPage,
+    DateTime? date,
+  }) {
+    if (targetPage < 1 || targetPage > KhatmahPlan.mushafPageCount) {
+      throw ArgumentError('Target page must be between 1 and 604.');
+    }
+
+    final timestamp = date ?? DateTime.now();
+    return _transaction((plans) {
+      final index = plans.indexWhere((plan) => plan.id == id);
+      if (index < 0) throw StateError('Khatmah plan not found.');
+      final current = plans[index];
+      if (current.isArchived || current.isComplete) {
+        throw StateError('This Khatmah plan cannot move its pointer.');
+      }
+
+      final snapshot = KhatmahHistoryHelper.captureSnapshot(current);
+      final fromPage = current.nextPage;
+      final entry = KhatmahHistoryEntry(
+        id: KhatmahHistoryHelper.nextEntryId(timestamp),
+        timestamp: timestamp,
+        type: KhatmahHistoryType.movePointer,
+        fromPage: fromPage,
+        toPage: targetPage,
+        pageDelta: 0,
+        undoSnapshot: snapshot,
+      );
+      final updated = current.copyWith(
+        currentPage: targetPage,
+        clearPendingJumpPage: true,
+        history: KhatmahHistoryHelper.prependEntry(current.history, entry),
+      );
+      plans[index] = updated;
+      return updated;
+    });
+  }
+
+  /// Resets completed progress back to [startPage] (`0` read if `startPage=1`)
+  /// while keeping a reversible Undo snapshot in history.
+  static Future<KhatmahPlan> resetProgress({
+    required String id,
+    int startPage = 1,
+    DateTime? date,
+  }) {
+    if (startPage < 1 || startPage > KhatmahPlan.mushafPageCount) {
+      throw ArgumentError('Start page must be between 1 and 604.');
+    }
+    final timestamp = date ?? DateTime.now();
+    return _transaction((plans) {
+      final index = plans.indexWhere((plan) => plan.id == id);
+      if (index < 0) throw StateError('Khatmah plan not found.');
+      final current = plans[index];
+      if (current.isArchived) {
+        throw StateError('Archived Khatmah plans cannot be reset.');
+      }
+
+      final snapshot = KhatmahHistoryHelper.captureSnapshot(current);
+      final entry = KhatmahHistoryEntry(
+        id: KhatmahHistoryHelper.nextEntryId(timestamp),
+        timestamp: timestamp,
+        type: KhatmahHistoryType.reset,
+        fromPage: current.mushafCompletedPages,
+        toPage: startPage,
+        pageDelta: -current.completedPages,
+        undoSnapshot: snapshot,
+      );
+      final updated = current.copyWith(
+        startPage: startPage,
+        currentPage: startPage,
+        completedPageNumbers: const {},
+        dailyProgress: const {},
+        clearCompletedAt: true,
+        clearPendingJumpPage: true,
+        history: KhatmahHistoryHelper.prependEntry(current.history, entry),
+      );
+      plans[index] = updated;
+      return updated;
+    });
+  }
+
+  /// Clears a pending Mushaf jump prompt without changing saved progress.
+  static Future<KhatmahPlan> dismissPendingJump(String id) {
+    return _transaction((plans) {
+      final index = plans.indexWhere((plan) => plan.id == id);
+      if (index < 0) throw StateError('Khatmah plan not found.');
+      final updated = plans[index].copyWith(clearPendingJumpPage: true);
+      plans[index] = updated;
+      return updated;
+    });
+  }
+
+  /// Restores the exact pre-mutation snapshot for the latest undoable history
+  /// entry (optionally verified by [entryId]).
+  static Future<KhatmahPlan> undoLatest({
+    required String id,
+    String? entryId,
+  }) {
+    return _transaction((plans) {
+      final index = plans.indexWhere((plan) => plan.id == id);
+      if (index < 0) throw StateError('Khatmah plan not found.');
+      final current = plans[index];
+      final targetIndex = current.history.indexWhere((e) => e.canUndo);
+      if (targetIndex < 0) return current;
+      final entry = current.history[targetIndex];
+      if (entryId != null && entry.id != entryId) {
+        throw StateError('Only the latest reversible change can be undone.');
+      }
+      final remainingHistory = targetIndex + 1 < current.history.length
+          ? current.history.sublist(targetIndex + 1)
+          : <KhatmahHistoryEntry>[];
+      final restored = KhatmahHistoryHelper.restoreSnapshot(
+        current,
+        entry.undoSnapshot!,
+        remainingHistory,
+      );
+      plans[index] = restored;
+      return restored;
+    });
+  }
+
+  /// Syncs active Khatmah plan progress to [stoppedPage] reached in the Mushaf.
+  ///
+  /// Uses the trailing contiguous segment of [visitedPages]:
+  /// - Contiguous reading near the plan anchor advances progress cleanly.
+  /// - Large non-sequential jumps during a targeted Khatmah session (e.g.,
+  ///   `500 -> 200` or `50 -> 500`) NEVER silently overwrite `currentPage` or
+  ///   progress; instead they record [KhatmahPlan.pendingJumpPage] so the user
+  ///   can confirm rewind, pointer-only move, or dismiss in one tap.
   static Future<void> syncSessionPosition({
     required int stoppedPage,
     required List<int> visitedPages,
@@ -163,72 +368,26 @@ class KhatmahPlanService {
       throw ArgumentError('Stopped page must be between 1 and 604.');
     }
 
-    final recordedDate = _dateOnly(date ?? DateTime.now());
+    final timestamp = date ?? DateTime.now();
     return _lock.synchronized(() async {
       final prefs = await SharedPreferences.getInstance();
       final plans = _decodePlans(prefs.getString(_storageKey));
-      var changed = false;
-
-      for (var index = 0; index < plans.length; index++) {
-        final current = plans[index];
-        if (current.isArchived ||
-            current.isPaused ||
-            current.isComplete ||
-            !current.includesPage(stoppedPage)) {
-          continue;
-        }
-
-        final previousAnchor = current.nextPage;
-        final isExplicitTarget =
-            khatmahPlanId != null && current.id == khatmahPlanId;
-        final isMatchingTarget = khatmahPlanId != null
-            ? isExplicitTarget
-            : visitedPages.any(
-                (p) =>
-                    current.includesPage(p) && (p - previousAnchor).abs() <= 2,
-              );
-        if (!isMatchingTarget) continue;
-
-        final minTrackStart = isExplicitTarget
-            ? current.startPage
-            : (previousAnchor - 2).clamp(
-                current.startPage,
-                KhatmahPlan.mushafPageCount,
-              );
-        final forwardPassedPages = visitedPages
-            .where((p) => p >= minTrackStart && p < stoppedPage)
-            .toSet();
-
-        var updated = forwardPassedPages.isEmpty
-            ? current
-            : _markPagesComplete(current, forwardPassedPages, recordedDate);
-        final targetCurrentPage = stoppedPage.clamp(
-          updated.startPage,
-          KhatmahPlan.mushafPageCount,
-        );
-        if (updated.currentPage != targetCurrentPage ||
-            !identical(updated, current)) {
-          updated = updated.copyWith(currentPage: targetCurrentPage);
-          plans[index] = updated;
-          changed = true;
-        }
-      }
-
-      if (changed) {
-        await prefs.setString(
-          _storageKey,
-          jsonEncode({
-            'version': _schemaVersion,
-            'plans': plans.map((plan) => plan.toJson()).toList(),
-          }),
-        );
-        plansUpdateNotifier.value++;
+      final result = KhatmahSessionSync.applySessionPosition(
+        sourcePlans: plans,
+        stoppedPage: stoppedPage,
+        visitedPages: visitedPages,
+        khatmahPlanId: khatmahPlanId,
+        timestamp: timestamp,
+        markPagesComplete: _markPagesComplete,
+      );
+      if (result.changed) {
+        await _persist(prefs, result.plans);
       }
     });
   }
 
-  /// Automatically credits a page after the reader confirms it was actively viewed.
-  /// A page is credited to each active plan whose range includes that page.
+  /// Automatically credits a page after the reader confirms active viewing.
+  /// Credits every matching active plan and merges into that day's history row.
   static Future<void> recordPageRead({
     required int page,
     String? khatmahPlanId,
@@ -238,37 +397,43 @@ class KhatmahPlanService {
       throw ArgumentError('Page must be between 1 and 604.');
     }
 
-    final recordedDate = _dateOnly(date ?? DateTime.now());
+    final timestamp = date ?? DateTime.now();
     return _lock.synchronized(() async {
       final prefs = await SharedPreferences.getInstance();
       final plans = _decodePlans(prefs.getString(_storageKey));
-      var changed = false;
-      for (var index = 0; index < plans.length; index++) {
-        final current = plans[index];
-        if (khatmahPlanId != null && current.id != khatmahPlanId) {
-          continue;
-        }
-        if (current.isArchived ||
-            current.isPaused ||
-            current.isComplete ||
-            !current.includesPage(page) ||
-            current.completedPageNumbers.contains(page)) {
-          continue;
-        }
-        plans[index] = _markPagesComplete(current, [page], recordedDate);
-        changed = true;
-      }
-      if (changed) {
-        await prefs.setString(
-          _storageKey,
-          jsonEncode({
-            'version': _schemaVersion,
-            'plans': plans.map((plan) => plan.toJson()).toList(),
-          }),
-        );
-        plansUpdateNotifier.value++;
+      final result = KhatmahSessionSync.applyAutoPageRead(
+        sourcePlans: plans,
+        page: page,
+        khatmahPlanId: khatmahPlanId,
+        timestamp: timestamp,
+        markPagesComplete: _markPagesComplete,
+      );
+      if (result.changed) {
+        await _persist(prefs, result.plans);
       }
     });
+  }
+
+  static int _resolveNextStopAfterRecord(
+    KhatmahPlan updated,
+    List<int> recordedPages,
+  ) {
+    if (updated.isComplete) return KhatmahPlan.mushafPageCount;
+    final highestRecorded = recordedPages.reduce((a, b) => a > b ? a : b);
+    var nextStop = highestRecorded + 1;
+    while (nextStop <= KhatmahPlan.mushafPageCount &&
+        updated.completedPageNumbers.contains(nextStop)) {
+      nextStop++;
+    }
+    if (nextStop > KhatmahPlan.mushafPageCount) {
+      for (var p = updated.startPage; p <= KhatmahPlan.mushafPageCount; p++) {
+        if (!updated.completedPageNumbers.contains(p)) {
+          return p;
+        }
+      }
+      return KhatmahPlan.mushafPageCount;
+    }
+    return nextStop;
   }
 
   static KhatmahPlan _markPagesComplete(
@@ -285,9 +450,11 @@ class KhatmahPlanService {
     }
     if (newlyCompleted == 0) return current;
 
-    final dailyProgress = Map<String, int>.of(current.dailyProgress);
-    final key = _dateKey(date);
-    dailyProgress[key] = (dailyProgress[key] ?? 0) + newlyCompleted;
+    final dailyProgress = KhatmahHistoryHelper.adjustDailyProgress(
+      current: current.dailyProgress,
+      date: date,
+      delta: newlyCompleted,
+    );
     final completed = completedPageNumbers.length == current.planTotalPages;
     return current.copyWith(
       completedPageNumbers: completedPageNumbers,
@@ -351,6 +518,20 @@ class KhatmahPlanService {
     });
   }
 
+  static Future<void> _persist(
+    SharedPreferences prefs,
+    List<KhatmahPlan> plans,
+  ) async {
+    await prefs.setString(
+      _storageKey,
+      jsonEncode({
+        'version': _schemaVersion,
+        'plans': plans.map((plan) => plan.toJson()).toList(),
+      }),
+    );
+    plansUpdateNotifier.value++;
+  }
+
   static Future<T> _transaction<T>(
     FutureOr<T> Function(List<KhatmahPlan> plans) action,
   ) {
@@ -358,14 +539,7 @@ class KhatmahPlanService {
       final prefs = await SharedPreferences.getInstance();
       final plans = _decodePlans(prefs.getString(_storageKey));
       final result = await action(plans);
-      await prefs.setString(
-        _storageKey,
-        jsonEncode({
-          'version': _schemaVersion,
-          'plans': plans.map((plan) => plan.toJson()).toList(),
-        }),
-      );
-      plansUpdateNotifier.value++;
+      await _persist(prefs, plans);
       return result;
     });
   }
@@ -415,6 +589,3 @@ class KhatmahPlanService {
 }
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
-
-String _dateKey(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

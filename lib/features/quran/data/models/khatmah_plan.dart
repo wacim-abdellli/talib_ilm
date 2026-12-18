@@ -1,3 +1,7 @@
+import 'khatmah_history_entry.dart';
+
+export 'khatmah_history_entry.dart';
+
 /// A local Quran completion plan based on a continuous range of Hafs Mushaf pages.
 class KhatmahPlan {
   final String id;
@@ -12,6 +16,8 @@ class KhatmahPlan {
   final DateTime? completedAt;
   final bool isArchived;
   final Map<String, int> dailyProgress;
+  final int? pendingJumpPage;
+  final List<KhatmahHistoryEntry> history;
 
   const KhatmahPlan({
     required this.id,
@@ -26,6 +32,8 @@ class KhatmahPlan {
     this.completedAt,
     this.isArchived = false,
     this.dailyProgress = const {},
+    this.pendingJumpPage,
+    this.history = const [],
   });
 
   static const int mushafPageCount = 604;
@@ -67,11 +75,12 @@ class KhatmahPlan {
   }
 
   /// The exact page where the reader last stopped (or earliest unread page
-  /// when no stopped anchor has been saved yet).
+  /// when no stopped anchor has been saved yet). Allows pointer-only review
+  /// bookmarks anywhere in 1..604 without mutating [startPage] or progress.
   int get nextPage {
     if (isComplete) return mushafPageCount;
     final bookmark = currentPage;
-    if (bookmark != null && includesPage(bookmark)) {
+    if (bookmark != null && bookmark >= 1 && bookmark <= mushafPageCount) {
       return bookmark;
     }
     for (var page = startPage; page <= mushafPageCount; page++) {
@@ -80,16 +89,45 @@ class KhatmahPlan {
     return mushafPageCount;
   }
 
-  /// Returns the next [count] unread pages in reading order.
+  /// True when a targeted Khatmah session ended after a non-sequential jump
+  /// away from [nextPage] and awaits the user's decision.
+  bool get hasPendingJump =>
+      !isArchived &&
+      !isPaused &&
+      pendingJumpPage != null &&
+      pendingJumpPage! >= 1 &&
+      pendingJumpPage! <= mushafPageCount &&
+      pendingJumpPage != nextPage;
+
+  /// Latest reversible manual action recorded in [history], if any.
+  KhatmahHistoryEntry? get latestUndoableEntry {
+    for (final entry in history) {
+      if (entry.canUndo) return entry;
+    }
+    return null;
+  }
+
+  /// Returns the next [count] unread pages starting from `max(startPage, nextPage)`,
+  /// wrapping to earlier unread gaps in `startPage..604` so no remaining page is stranded.
   List<int> nextUnreadPages(int count) {
     if (count <= 0 || isComplete) return const [];
     final pages = <int>[];
+    final anchor = nextPage < startPage ? startPage : nextPage;
     for (
-      var page = nextPage;
+      var page = anchor;
       page <= mushafPageCount && pages.length < count;
       page++
     ) {
       if (!completedPageNumbers.contains(page)) pages.add(page);
+    }
+    if (pages.length < count && anchor > startPage) {
+      for (
+        var page = startPage;
+        page < anchor && pages.length < count;
+        page++
+      ) {
+        if (!completedPageNumbers.contains(page)) pages.add(page);
+      }
     }
     return pages;
   }
@@ -165,6 +203,7 @@ class KhatmahPlan {
 
   KhatmahPlan copyWith({
     String? title,
+    int? startPage,
     int? pagesPerDay,
     int? currentPage,
     bool clearCurrentPage = false,
@@ -177,11 +216,14 @@ class KhatmahPlan {
     bool clearCompletedAt = false,
     bool? isArchived,
     Map<String, int>? dailyProgress,
+    int? pendingJumpPage,
+    bool clearPendingJumpPage = false,
+    List<KhatmahHistoryEntry>? history,
   }) {
     return KhatmahPlan(
       id: id,
       title: title ?? this.title,
-      startPage: startPage,
+      startPage: startPage ?? this.startPage,
       pagesPerDay: pagesPerDay ?? this.pagesPerDay,
       currentPage: clearCurrentPage ? null : currentPage ?? this.currentPage,
       completedPageNumbers: completedPageNumbers ?? this.completedPageNumbers,
@@ -191,6 +233,10 @@ class KhatmahPlan {
       completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
       isArchived: isArchived ?? this.isArchived,
       dailyProgress: dailyProgress ?? this.dailyProgress,
+      pendingJumpPage: clearPendingJumpPage
+          ? null
+          : pendingJumpPage ?? this.pendingJumpPage,
+      history: history ?? this.history,
     );
   }
 
@@ -207,6 +253,9 @@ class KhatmahPlan {
     'completedAt': completedAt == null ? null : _dateKey(completedAt!),
     'isArchived': isArchived,
     'dailyProgress': dailyProgress,
+    if (pendingJumpPage != null) 'pendingJumpPage': pendingJumpPage,
+    if (history.isNotEmpty)
+      'history': history.map((entry) => entry.toJson()).toList(),
   };
 
   factory KhatmahPlan.fromJson(Map<String, dynamic> json) {
@@ -286,9 +335,26 @@ class KhatmahPlan {
     final rawCurrentPage = json['currentPage'];
     if (rawCurrentPage != null &&
         (rawCurrentPage is! int ||
-            rawCurrentPage < startPage ||
+            rawCurrentPage < 1 ||
             rawCurrentPage > mushafPageCount)) {
       throw const FormatException('Invalid Khatmah current page');
+    }
+
+    final rawPendingJump = json['pendingJumpPage'];
+    final pendingJumpPage =
+        rawPendingJump is int &&
+            rawPendingJump >= 1 &&
+            rawPendingJump <= mushafPageCount
+        ? rawPendingJump
+        : null;
+
+    final rawHistory = json['history'];
+    final history = <KhatmahHistoryEntry>[];
+    if (rawHistory is List) {
+      for (final item in rawHistory) {
+        final parsed = KhatmahHistoryEntry.tryFromJson(item);
+        if (parsed != null) history.add(parsed);
+      }
     }
 
     return KhatmahPlan(
@@ -304,6 +370,8 @@ class KhatmahPlan {
       completedAt: _parseOptionalDate(json['completedAt'], 'completedAt'),
       isArchived: rawArchived as bool? ?? false,
       dailyProgress: dailyProgress,
+      pendingJumpPage: pendingJumpPage,
+      history: history,
     );
   }
 }

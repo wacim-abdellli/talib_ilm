@@ -6,12 +6,13 @@ import 'package:flutter/services.dart';
 import '../../../app/theme/app_palette.dart';
 import '../../../app/theme/app_ui.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/primary_app_bar.dart';
 import '../data/models/khatmah_plan.dart';
 import '../data/services/khatmah_plan_service.dart';
+import 'widgets/khatmah_history_sheet.dart';
+import 'widgets/khatmah_overview_strip.dart';
 import 'widgets/khatmah_plan_card.dart';
 import 'widgets/khatmah_plan_editor_sheet.dart';
 import 'widgets/khatmah_record_pages_sheet.dart';
@@ -123,35 +124,189 @@ class _KhatmahPageState extends State<KhatmahPage> {
     }
   }
 
-  Future<void> _recordPages(KhatmahPlan plan) async {
-    final pages = await KhatmahRecordPagesSheet.show(context, plan: plan);
-    if (pages == null || !mounted) return;
+  Future<void> _recordPages(
+    KhatmahPlan plan, {
+    bool startInSetPageMode = false,
+  }) async {
+    final action = await KhatmahRecordPagesSheet.show(
+      context,
+      plan: plan,
+      startInSetPageMode: startInSetPageMode,
+    );
+    if (action == null || !mounted) return;
 
     try {
-      final updated = await KhatmahPlanService.recordPages(
-        id: plan.id,
-        pages: pages,
-      );
-      final recordedPages = updated.completedPages - plan.completedPages;
-      if (!mounted) return;
-      AppSnackbar.success(
-        context,
-        updated.isComplete
-            ? 'تقبل الله، أتممت هذه الختمة.'
-            : 'تم تسجيل ${_formatRecordedPagesCount(recordedPages)} في خطتك.',
-      );
+      switch (action) {
+        case KhatmahAddPages(:final pages):
+          final updated = await KhatmahPlanService.recordPages(
+            id: plan.id,
+            pages: pages,
+          );
+          final recordedPages = updated.completedPages - plan.completedPages;
+          if (!mounted) return;
+          _showUndoableSuccess(
+            plan.id,
+            updated.isComplete
+                ? 'تقبل الله، أتممت هذه الختمة.'
+                : 'تم تسجيل ${KhatmahPageMetadata.formatPagesCount(recordedPages)} في خطتك.',
+          );
+        case KhatmahSetProgressPage(:final targetPage):
+          final updated = await KhatmahPlanService.setProgressToPage(
+            id: plan.id,
+            targetPage: targetPage,
+          );
+          if (!mounted) return;
+          final isRewind = targetPage < plan.mushafCompletedPages;
+          final msg = updated.isComplete
+              ? 'تقبل الله، أتممت هذه الختمة (604 من 604).'
+              : isRewind
+              ? 'تم إرجاع التقدم إلى ص $targetPage من 604.'
+              : 'تم تحديث التقدم إلى ص $targetPage من 604.';
+          _showUndoableSuccess(plan.id, msg);
+        case KhatmahMovePointerPage(:final targetPage):
+          await KhatmahPlanService.movePointerToPage(
+            id: plan.id,
+            targetPage: targetPage,
+          );
+          if (!mounted) return;
+          _showUndoableSuccess(
+            plan.id,
+            'تم نقل موضع التوقف إلى ص $targetPage دون تغيير التقدم.',
+          );
+        case KhatmahResetPlan(:final startPage):
+          await KhatmahPlanService.resetProgress(
+            id: plan.id,
+            startPage: startPage,
+          );
+          if (!mounted) return;
+          _showUndoableSuccess(
+            plan.id,
+            'تمت إعادة ضبط الختمة إلى الصفحة $startPage.',
+          );
+      }
     } catch (_) {
       if (mounted) {
-        AppSnackbar.error(context, 'تعذر تسجيل الصفحات في هذه الخطة.');
+        AppSnackbar.error(context, 'تعذر حفظ التقدم في هذه الخطة.');
       }
     }
   }
 
-  String _formatRecordedPagesCount(int count) {
-    if (count == 1) return 'صفحة واحدة';
-    if (count == 2) return 'صفحتين';
-    if (count >= 3 && count <= 10) return '$count صفحات';
-    return '$count صفحة';
+  void _showUndoableSuccess(String planId, String message) {
+    AppSnackbar.success(
+      context,
+      message,
+      actionLabel: 'تراجع',
+      onAction: () => _undoLatest(planId),
+    );
+  }
+
+  Future<void> _undoLatest(String planId, {String? entryId}) async {
+    try {
+      final restored = await KhatmahPlanService.undoLatest(
+        id: planId,
+        entryId: entryId,
+      );
+      if (!mounted) return;
+      AppSnackbar.info(
+        context,
+        'تم التراجع — التقدم الآن ${restored.mushafCompletedPages} من ${KhatmahPlan.mushafPageCount}.',
+      );
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.error(context, 'تعذر التراجع عن هذا التعديل.');
+      }
+    }
+  }
+
+  Future<void> _openHistory(KhatmahPlan plan) async {
+    final undoEntryId = await KhatmahHistorySheet.show(context, plan: plan);
+    if (undoEntryId == null || !mounted) return;
+    await _undoLatest(plan.id, entryId: undoEntryId);
+  }
+
+  Future<void> _applyJumpProgress(KhatmahPlan plan) async {
+    final target = plan.pendingJumpPage;
+    if (target == null) return;
+    try {
+      if (target <= 1) {
+        await KhatmahPlanService.resetProgress(id: plan.id, startPage: 1);
+        if (!mounted) return;
+        _showUndoableSuccess(plan.id, 'تمت إعادة التقدم إلى بداية المصحف (ص 1).');
+      } else {
+        final reached = target - 1;
+        await KhatmahPlanService.setProgressToPage(
+          id: plan.id,
+          targetPage: reached,
+        );
+        if (!mounted) return;
+        final isRewind = reached < plan.mushafCompletedPages;
+        _showUndoableSuccess(
+          plan.id,
+          isRewind
+              ? 'تم إرجاع التقدم إلى ص $reached — القراءة القادمة ص $target.'
+              : 'تم تحديث التقدم إلى ص $reached — القراءة القادمة ص $target.',
+        );
+      }
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'تعذر تحديث موضع الختمة.');
+    }
+  }
+
+  Future<void> _applyJumpPointerOnly(KhatmahPlan plan) async {
+    final target = plan.pendingJumpPage;
+    if (target == null) return;
+    try {
+      await KhatmahPlanService.movePointerToPage(
+        id: plan.id,
+        targetPage: target,
+      );
+      if (!mounted) return;
+      _showUndoableSuccess(
+        plan.id,
+        'تم نقل موضع التوقف إلى ص $target مع حفظ تقدمك.',
+      );
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'تعذر نقل موضع التوقف.');
+    }
+  }
+
+  Future<void> _dismissJump(KhatmahPlan plan) async {
+    try {
+      await KhatmahPlanService.dismissPendingJump(plan.id);
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'تعذر إخفاء التنبيه.');
+    }
+  }
+
+  Future<void> _confirmReset(KhatmahPlan plan) async {
+    final shouldReset = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إعادة ضبط الختمة؟'),
+        content: Text(
+          'سيُعاد تقدم «${plan.title}» إلى 0 من ${KhatmahPlan.mushafPageCount} وتبدأ من الصفحة 1. يمكنك التراجع من السجل.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إعادة الضبط'),
+          ),
+        ],
+      ),
+    );
+    if (shouldReset != true || !mounted) return;
+    try {
+      await KhatmahPlanService.resetProgress(id: plan.id, startPage: 1);
+      if (mounted) {
+        _showUndoableSuccess(plan.id, 'تمت إعادة ضبط الختمة إلى الصفحة 1.');
+      }
+    } catch (_) {
+      if (mounted) AppSnackbar.error(context, 'تعذر إعادة ضبط الخطة.');
+    }
   }
 
   Future<void> _togglePause(KhatmahPlan plan, {required bool paused}) async {
@@ -271,7 +426,7 @@ class _KhatmahPageState extends State<KhatmahPage> {
                   ),
                   if (_plans.isNotEmpty) ...[
                     const SizedBox(height: AppSpace.md),
-                    _KhatmahOverviewStrip(
+                    KhatmahOverviewStrip(
                       activeCount: activePlans.length,
                       bestStreak: bestStreak,
                       totalCompletedPages: totalCompletedPages,
@@ -337,6 +492,13 @@ class _KhatmahPageState extends State<KhatmahPage> {
                           onArchive: () => _toggleArchive(plan, archived: true),
                           onRestore: () => _toggleArchive(plan, archived: false),
                           onDelete: () => _deletePlan(plan),
+                          onOpenHistory: () => _openHistory(plan),
+                          onApplyJumpProgress: () => _applyJumpProgress(plan),
+                          onApplyJumpPointerOnly: () =>
+                              _applyJumpPointerOnly(plan),
+                          onDismissJump: () => _dismissJump(plan),
+                          onResetProgress: () => _confirmReset(plan),
+                          onStartNewPlan: _createPlan,
                         ),
                       ),
                       const SizedBox(height: AppSpace.md),
@@ -356,101 +518,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
                 ],
               ),
             ),
-    );
-  }
-}
-
-class _KhatmahOverviewStrip extends StatelessWidget {
-  final int activeCount;
-  final int bestStreak;
-  final int totalCompletedPages;
-
-  const _KhatmahOverviewStrip({
-    required this.activeCount,
-    required this.bestStreak,
-    required this.totalCompletedPages,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return AppCard(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpace.md,
-        vertical: AppSpace.md,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _MetricCell(
-              icon: Icons.flag_rounded,
-              color: palette.primary,
-              value: '$activeCount',
-              label: 'نشطة',
-            ),
-          ),
-          Expanded(
-            child: _MetricCell(
-              icon: Icons.local_fire_department_rounded,
-              color: palette.gold,
-              value: '$bestStreak ي',
-              label: 'أطول التزام',
-            ),
-          ),
-          Expanded(
-            child: _MetricCell(
-              icon: Icons.auto_stories_rounded,
-              color: palette.success,
-              value: '$totalCompletedPages',
-              label: 'صفحة منجزة',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetricCell extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-
-  const _MetricCell({
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final text = context.text;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: AppIcon.sm, color: color),
-        const SizedBox(height: AppSpace.xxs),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: text.titleSmall.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: text.caption.copyWith(color: palette.textMuted),
-          ),
-        ),
-      ],
     );
   }
 }

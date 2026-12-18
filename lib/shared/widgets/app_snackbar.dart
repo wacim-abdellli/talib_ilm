@@ -72,6 +72,8 @@ class AppSnackbar {
     bool haptic = true,
     bool? hasNavBar,
     double? bottomMargin,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     if (haptic) {
       HapticFeedback.lightImpact();
@@ -80,7 +82,9 @@ class AppSnackbar {
     // Clear any native Material SnackBar so two toasts can never overlap.
     ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
 
-    final displayDuration = duration ?? AppMotion.toastShort;
+    final hasAction = actionLabel != null && onAction != null;
+    final displayDuration =
+        duration ?? (hasAction ? AppMotion.toastLong : AppMotion.toastShort);
     final effectiveHasNavBar =
         hasNavBar ?? AppNavBarScope.hasNavBarOf(context);
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
@@ -107,6 +111,8 @@ class AppSnackbar {
         hasNavBar: effectiveHasNavBar,
         bottomMargin: bottomMargin,
         deferUntilKeyboardClosed: deferForKeyboard,
+        actionLabel: actionLabel,
+        onAction: onAction,
       );
       return;
     }
@@ -123,6 +129,8 @@ class AppSnackbar {
         displayDuration,
         hasNavBar: effectiveHasNavBar,
         bottomMargin: bottomMargin,
+        actionLabel: actionLabel,
+        onAction: onAction,
       );
       return;
     }
@@ -138,6 +146,8 @@ class AppSnackbar {
         explicitBottomMargin: bottomMargin,
         deferUntilKeyboardClosed: deferForKeyboard,
         displayDuration: displayDuration,
+        actionLabel: actionLabel,
+        onAction: onAction,
         onStateCreated: (state) {
           if (_entryToken == token && identical(_currentEntry, entry)) {
             _currentState = state;
@@ -183,6 +193,8 @@ class AppSnackbar {
     Duration? duration,
     bool? hasNavBar,
     double? bottomMargin,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) => show(
     context,
     message: message,
@@ -190,6 +202,8 @@ class AppSnackbar {
     duration: duration,
     hasNavBar: hasNavBar,
     bottomMargin: bottomMargin,
+    actionLabel: actionLabel,
+    onAction: onAction,
   );
 
   static void info(
@@ -198,6 +212,8 @@ class AppSnackbar {
     Duration? duration,
     bool? hasNavBar,
     double? bottomMargin,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) => show(
     context,
     message: message,
@@ -205,6 +221,8 @@ class AppSnackbar {
     duration: duration,
     hasNavBar: hasNavBar,
     bottomMargin: bottomMargin,
+    actionLabel: actionLabel,
+    onAction: onAction,
   );
 
   static void error(
@@ -287,6 +305,8 @@ class AppSnackbar {
     Duration duration, {
     required bool hasNavBar,
     double? bottomMargin,
+    String? actionLabel,
+    VoidCallback? onAction,
   }) {
     final palette = context.palette;
     final textTheme = context.text;
@@ -338,6 +358,21 @@ class AppSnackbar {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (actionLabel != null && onAction != null) ...[
+                  const SizedBox(width: AppSpace.sm),
+                  TextButton(
+                    onPressed: () {
+                      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                      onAction();
+                    },
+                    child: Text(
+                      actionLabel,
+                      style: textTheme.captionBold.copyWith(
+                        color: palette.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

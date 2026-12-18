@@ -181,7 +181,10 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: AppSpace.sm,
+                            runSpacing: AppSpace.xxs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Container(
                                 padding: const EdgeInsetsDirectional.symmetric(
@@ -194,21 +197,20 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                                 ),
                                 child: Text(
                                   'خطة الختمة',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: text.captionHeavy.copyWith(
                                     color: palette.onPrimarySoft,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: AppSpace.sm),
-                              Expanded(
-                                child: Text(
-                                  featured.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.titleSmall.copyWith(
-                                    color: palette.text,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              Text(
+                                featured.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.titleSmall.copyWith(
+                                  color: palette.text,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
@@ -266,6 +268,38 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                             style: text.captionBold.copyWith(color: statusFg),
                           ),
                         ),
+                        if (featured.hasPendingJump)
+                          Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.sm,
+                              vertical: AppSpace.xxs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.goldSoft,
+                              borderRadius: AppRadius.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.alt_route_rounded,
+                                  size: AppIcon.xs,
+                                  color: palette.gold,
+                                ),
+                                const SizedBox(width: AppSpace.xxs),
+                                Flexible(
+                                  child: Text(
+                                    'تم رصد ص ${featured.pendingJumpPage}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.captionBold.copyWith(
+                                      color: palette.gold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         if (streak > 0)
                           Container(
                             padding: const EdgeInsetsDirectional.symmetric(
