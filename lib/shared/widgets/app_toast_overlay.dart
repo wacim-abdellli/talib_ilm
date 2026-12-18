@@ -347,9 +347,9 @@ class _ToastWidgetState extends State<_ToastWidget>
                                                     horizontal: AppSpace.md,
                                                     vertical: AppSpace.xs,
                                                   ),
-                                                  alignment: Alignment.center,
                                                   child: Text(
                                                     _actionLabel!,
+                                                    textAlign: TextAlign.center,
                                                     style: textTheme.captionBold
                                                         .copyWith(
                                                       color:

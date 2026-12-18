@@ -442,6 +442,8 @@ void main() {
       expect(find.text('200 من 604 صفحة'), findsOneWidget);
       final undoPill = find.text('تراجع');
       expect(undoPill, findsOneWidget);
+      final toastHeight = tester.getSize(find.byType(Dismissible)).height;
+      expect(toastHeight, lessThan(120.0));
       await tester.tap(undoPill);
       await tester.pumpAndSettle();
 
