@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../app/theme/app_palette.dart';
 import 'dhikr_moment_content_data.dart';
+import 'dhikr_moment_style.dart';
 import 'notification_service.dart';
+
+export 'dhikr_moment_overlay.dart';
+export 'dhikr_moment_style.dart';
 
 enum DhikrMomentContent { names, adhkar, mixed, duas, quran, hadith }
 
@@ -33,6 +36,7 @@ class DhikrMomentSettings {
   final int startMinutes;
   final int endMinutes;
   final DhikrMomentContent content;
+  final DhikrMomentStyle style;
 
   const DhikrMomentSettings({
     this.enabled = false,
@@ -40,8 +44,19 @@ class DhikrMomentSettings {
     this.startMinutes = 0,
     this.endMinutes = 24 * 60,
     this.content = DhikrMomentContent.mixed,
+    this.style = const DhikrMomentStyle(),
     int? intervalHours,
   });
+
+  bool get isAllDay => startMinutes == 0 && endMinutes >= 1440;
+
+  /// Active window span in minutes supporting 24h, daytime, and overnight windows.
+  int get windowSpanMinutes {
+    if (isAllDay) return 1440;
+    if (endMinutes > startMinutes) return endMinutes - startMinutes;
+    if (endMinutes < startMinutes) return (1440 - startMinutes) + endMinutes;
+    return 0;
+  }
 
   int get intervalHours =>
       timesPerDay > 0 ? (24 ~/ timesPerDay).clamp(1, 24) : 6;
@@ -53,16 +68,21 @@ class DhikrMomentSettings {
     int? startMinutes,
     int? endMinutes,
     DhikrMomentContent? content,
+    DhikrMomentStyle? style,
   }) => DhikrMomentSettings(
     enabled: enabled ?? this.enabled,
     timesPerDay:
         timesPerDay ??
         (intervalHours != null && intervalHours > 0
-            ? (24 ~/ intervalHours).clamp(1, DhikrMomentService.maxAppearancesPerDay)
+            ? (24 ~/ intervalHours).clamp(
+                1,
+                DhikrMomentService.maxAppearancesPerDay,
+              )
             : this.timesPerDay),
     startMinutes: startMinutes ?? this.startMinutes,
     endMinutes: endMinutes ?? this.endMinutes,
     content: content ?? this.content,
+    style: style ?? this.style,
   );
 }
 
@@ -86,6 +106,8 @@ class DhikrMomentService {
   static const _notificationBaseId = 8300;
   static const _lastCategoryKey = 'dhikr_moment_last_category_index';
   static const _lastItemTextKey = 'dhikr_moment_last_item_text';
+  static const _dayKeyPref = 'dhikr_moment_day_key';
+  static const _shownTodayPref = 'dhikr_moment_shown_today';
 
   static int? _lastCategoryIndex;
   static String? _lastItemText;
@@ -226,14 +248,47 @@ class DhikrMomentService {
       startMinutes: (prefs.getInt(_startKey) ?? 0).clamp(0, 1439),
       endMinutes: (prefs.getInt(_endKey) ?? 1440).clamp(1, 1440),
       content: content,
+      style: DhikrMomentStyle.loadFromPrefs(prefs),
     );
     settingsNotifier.value = settings;
     rotate(settings.content);
     return settings;
   }
 
+  /// Reads how many Dhikr moment cards were actually displayed today.
+  static Future<int> getShownTodayCount({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ref = now ?? DateTime.now();
+    final todayKey = ref.year * 10000 + ref.month * 100 + ref.day;
+    final savedKey = prefs.getInt(_dayKeyPref) ?? 0;
+    if (savedKey != todayKey) return 0;
+    return (prefs.getInt(_shownTodayPref) ?? 0).clamp(0, 500);
+  }
+
+  /// Exact average gap in minutes matching Android `DhikrOverlayScheduler.kt` 1:1.
+  static int computeIntervalMinutes(DhikrMomentSettings settings) {
+    final span = settings.windowSpanMinutes;
+    if (span <= 0 || settings.timesPerDay <= 0) return 0;
+    return (span / (settings.timesPerDay + 1)).round().clamp(1, span);
+  }
+
+  static bool isWithinWindow(DhikrMomentSettings settings, {DateTime? now}) {
+    if (settings.isAllDay) return true;
+    final ref = now ?? DateTime.now();
+    final nowMinute = ref.hour * 60 + ref.minute;
+    if (settings.endMinutes > settings.startMinutes) {
+      return nowMinute >= settings.startMinutes &&
+          nowMinute <= settings.endMinutes;
+    }
+    if (settings.endMinutes < settings.startMinutes) {
+      return nowMinute >= settings.startMinutes ||
+          nowMinute <= settings.endMinutes;
+    }
+    return false;
+  }
+
   static List<int> scheduledMinutes(DhikrMomentSettings settings) {
-    final span = settings.endMinutes - settings.startMinutes;
+    final span = settings.windowSpanMinutes;
     if (span <= 0) return const [];
     final maxAllowed = supportsFloatingOverlay
         ? span
@@ -241,8 +296,9 @@ class DhikrMomentService {
     final count = settings.timesPerDay.clamp(1, maxAllowed);
     final uniqueMinutes = <int>{};
     for (var i = 0; i < count; i++) {
-      final minute = settings.startMinutes +
-          (span * (i + 1) / (count + 1)).round();
+      final minute =
+          (settings.startMinutes + (span * (i + 1) / (count + 1)).round()) %
+          1440;
       uniqueMinutes.add(minute);
     }
     final list = uniqueMinutes.toList()..sort();
@@ -256,6 +312,7 @@ class DhikrMomentService {
     await prefs.setInt(_startKey, settings.startMinutes);
     await prefs.setInt(_endKey, settings.endMinutes);
     await prefs.setInt(_contentKey, settings.content.index);
+    await settings.style.saveToPrefs(prefs);
     settingsNotifier.value = settings;
 
     while (_inFlightSchedule != null) {
@@ -362,6 +419,7 @@ class DhikrMomentService {
     String? categoryLabel,
     String? text,
     String? meaning,
+    DhikrMomentStyle? style,
   }) async {
     if (!supportsFloatingOverlay || !await hasOverlayPermission()) return false;
     try {
@@ -369,6 +427,7 @@ class DhikrMomentService {
             if (categoryLabel != null) 'label': categoryLabel,
             if (text != null) 'text': text,
             if (meaning != null) 'meaning': meaning,
+            if (style != null) ...style.toChannelArgs(),
           }) ??
           false;
     } catch (_) {
@@ -394,123 +453,4 @@ class DhikrMomentService {
       await _overlayChannel.invokeMethod<bool>('stopOverlayService');
     } catch (_) {}
   }
-}
-
-class DhikrMomentOverlay extends StatefulWidget {
-  final Widget child;
-  const DhikrMomentOverlay({super.key, required this.child});
-
-  @override
-  State<DhikrMomentOverlay> createState() => _DhikrMomentOverlayState();
-}
-
-class _DhikrMomentOverlayState extends State<DhikrMomentOverlay>
-    with WidgetsBindingObserver {
-  Timer? _timer;
-  bool _visible = false;
-  int? _lastShownMinuteKey;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    DhikrMomentService.settingsNotifier.addListener(_configureTimer);
-    DhikrMomentService.load().then((_) {
-      _configureTimer();
-      unawaited(DhikrMomentService.syncOverlayService());
-    });
-  }
-
-  void _configureTimer() {
-    _timer?.cancel();
-    final settings = DhikrMomentService.settingsNotifier.value;
-    if (!settings.enabled) return;
-    if (DhikrMomentService.scheduledMinutes(settings).isEmpty) return;
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (!mounted ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        return;
-      }
-      final now = DateTime.now();
-      final minute = now.hour * 60 + now.minute;
-      final minuteKey =
-          now.year * 100000000 + now.month * 1000000 + now.day * 10000 + minute;
-      if (!DhikrMomentService.scheduledMinutes(settings).contains(minute) ||
-          _lastShownMinuteKey == minuteKey) {
-        return;
-      }
-      _lastShownMinuteKey = minuteKey;
-      DhikrMomentService.rotate(settings.content);
-      setState(() => _visible = true);
-      Future<void>.delayed(const Duration(seconds: 18), () { // ui-lint: allow auto-dismiss timer
-        if (mounted) setState(() => _visible = false);
-      });
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(DhikrMomentService.syncOverlayService());
-    }
-    if (state != AppLifecycleState.resumed && mounted) {
-      setState(() => _visible = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    DhikrMomentService.settingsNotifier.removeListener(_configureTimer);
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      widget.child,
-      if (!Platform.isAndroid &&
-          _visible &&
-          DhikrMomentService.settingsNotifier.value.enabled)
-        PositionedDirectional(
-          start: AppSpace.lg,
-          end: AppSpace.lg,
-          bottom: AppSpace.xl,
-          child: SafeArea(
-            child: Material(
-              elevation: 8,
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: AppRadius.lgRadius,
-              child: ListTile(
-                leading: const Icon(Icons.spa_rounded),
-                title: ValueListenableBuilder<DhikrMomentItem>(
-                  valueListenable: DhikrMomentService.cardItemNotifier,
-                  builder: (_, item, _) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(item.text, textAlign: TextAlign.center),
-                      if (item.meaning.isNotEmpty) ...[
-                        const SizedBox(height: AppSpace.xxs),
-                        Text(
-                          item.meaning,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                trailing: IconButton(
-                  tooltip: 'إخفاء',
-                  onPressed: () => setState(() => _visible = false),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
 }

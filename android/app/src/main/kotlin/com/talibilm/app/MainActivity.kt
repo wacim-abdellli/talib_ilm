@@ -186,6 +186,39 @@ class MainActivity : AudioServiceActivity() {
                                     putExtra(DhikrOverlayService.EXTRA_LABEL, label)
                                     putExtra(DhikrOverlayService.EXTRA_TEXT, text)
                                     putExtra(DhikrOverlayService.EXTRA_MEANING, meaning)
+                                    (args?.get("colorTheme") as? String)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_COLOR_THEME, it)
+                                    }
+                                    (args?.get("fontSize") as? String)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_FONT_SIZE, it)
+                                    }
+                                    (args?.get("fontFamily") as? String)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_FONT_FAMILY, it)
+                                    }
+                                    (args?.get("cardWidth") as? String)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_CARD_WIDTH, it)
+                                    }
+                                    (args?.get("opacityPct") as? Number)?.toInt()?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_OPACITY_PCT, it)
+                                    }
+                                    (args?.get("position") as? String)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_POSITION, it)
+                                    }
+                                    (args?.get("durationSec") as? Number)?.toInt()?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_DURATION_SEC, it)
+                                    }
+                                    (args?.get("showCategory") as? Boolean)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_SHOW_CATEGORY, it)
+                                    }
+                                    (args?.get("showMeaning") as? Boolean)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_SHOW_MEANING, it)
+                                    }
+                                    (args?.get("centerText") as? Boolean)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_CENTER_TEXT, it)
+                                    }
+                                    (args?.get("showProgress") as? Boolean)?.let {
+                                        putExtra(DhikrOverlayStyleResolver.EXTRA_SHOW_PROGRESS, it)
+                                    }
                                 }
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                     startForegroundService(intent)

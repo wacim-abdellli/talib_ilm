@@ -1,28 +1,40 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_palette.dart';
 import '../../../core/services/dhikr_moment_service.dart';
 import '../../../shared/widgets/app_snackbar.dart';
+import 'widgets/dhikr_appearance_section.dart';
 import 'widgets/dhikr_content_option_tile.dart';
+import 'widgets/dhikr_live_preview_card.dart';
+import 'widgets/dhikr_schedule_section.dart';
 
 class DhikrMomentSettingsSheet {
   static Future<void> show(BuildContext context) async {
     final settings = await DhikrMomentService.load();
+    final shownToday = await DhikrMomentService.getShownTodayCount();
     if (!context.mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _DhikrMomentSettingsForm(initialSettings: settings),
+      builder: (_) => _DhikrMomentSettingsForm(
+        initialSettings: settings,
+        initialShownToday: shownToday,
+      ),
     );
   }
 }
 
 class _DhikrMomentSettingsForm extends StatefulWidget {
   final DhikrMomentSettings initialSettings;
+  final int initialShownToday;
 
-  const _DhikrMomentSettingsForm({required this.initialSettings});
+  const _DhikrMomentSettingsForm({
+    required this.initialSettings,
+    required this.initialShownToday,
+  });
 
   @override
   State<_DhikrMomentSettingsForm> createState() =>
@@ -32,6 +44,7 @@ class _DhikrMomentSettingsForm extends StatefulWidget {
 class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     with WidgetsBindingObserver {
   late DhikrMomentSettings _settings = widget.initialSettings;
+  late int _shownToday = widget.initialShownToday;
   bool _overlayPermission = false;
   bool _checkingPermission = true;
   bool _waitingForSettings = false;
@@ -58,7 +71,14 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
       } else if (DhikrMomentService.supportsFloatingOverlay) {
         unawaited(_refreshOverlayPermission());
       }
+      unawaited(_refreshShownToday());
     }
+  }
+
+  Future<void> _refreshShownToday() async {
+    final count = await DhikrMomentService.getShownTodayCount();
+    if (!mounted) return;
+    setState(() => _shownToday = count);
   }
 
   Future<void> _refreshOverlayPermission() async {
@@ -140,23 +160,33 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
   }
 
   Future<void> _pickWindowTime(bool isStart) async {
-    final minutes = isStart ? _settings.startMinutes : _settings.endMinutes;
+    final rawMinutes = isStart ? _settings.startMinutes : _settings.endMinutes;
+    final safeMinutes = rawMinutes % 1440;
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      initialTime: TimeOfDay(
+        hour: safeMinutes ~/ 60,
+        minute: safeMinutes % 60,
+      ),
     );
     if (picked == null || !mounted) return;
     final value = picked.hour * 60 + picked.minute;
     setState(() {
-      _settings = isStart
-          ? _settings.copyWith(startMinutes: value)
-          : _settings.copyWith(endMinutes: value);
+      if (isStart) {
+        _settings = _settings.copyWith(startMinutes: value);
+      } else {
+        // Picking 12:00 AM as end of day when start is 0:00 means full 24h day.
+        final adjustedEnd = value == 0 && _settings.startMinutes == 0
+            ? 1440
+            : value;
+        _settings = _settings.copyWith(endMinutes: adjustedEnd);
+      }
     });
   }
 
   Future<void> _saveSettings() async {
-    if (_settings.endMinutes <= _settings.startMinutes) {
-      _showMessage('اختر وقت انتهاء بعد وقت البدء.');
+    if (_settings.windowSpanMinutes <= 0) {
+      _showMessage('اختر وقت انتهاء مختلفاً عن وقت البدء.');
       return;
     }
     setState(() => _saving = true);
@@ -169,7 +199,9 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     if (!mounted) return;
     setState(() => _saving = false);
     Navigator.pop(context);
-    if (!ready && mounted) {
+    if (ready) {
+      AppSnackbar.success(context, 'تم حفظ إعدادات لحظة الذكر ومظهرها.');
+    } else if (mounted) {
       _showMessage(
         'حُفظت الإعدادات، لكن تعذر تفعيل التذكيرات. تحقق من الأذونات.',
       );
@@ -190,9 +222,10 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
         categoryLabel: currentItem.categoryLabel,
         text: currentItem.text,
         meaning: currentItem.meaning,
+        style: _settings.style,
       );
       if (shown && mounted) {
-        _showMessage('تم إظهار بطاقة الذكر كتجربة على الشاشة');
+        _showMessage('تم إظهار بطاقة الذكر بمظهرك الحالي');
       }
     } else {
       _showMessage('تم تحديث الذكر التالي في المعاينة');
@@ -201,8 +234,10 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
 
   @override
   Widget build(BuildContext context) {
-    final preview = _previewFor(_settings.content);
+    final palette = context.palette;
+    final text = context.text;
     final colors = Theme.of(context).colorScheme;
+    final currentItem = DhikrMomentService.cardItemNotifier.value;
     final helperText = _checkingPermission
         ? 'جارٍ التحقق من الإذن...'
         : DhikrMomentService.supportsFloatingOverlay
@@ -210,13 +245,13 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
               ? 'افتح إذن الظهور فوق التطبيقات ثم عُد إلى هنا'
               : !_overlayPermission
               ? 'يعمل كإشعارات مجدولة؛ يمكنك تفعيل البطاقة العائمة اختيارياً'
-              : 'اختر ما تحب أن يذكّرك به يومك'
+              : 'تظهر بعددها المحدد بدقة وتنسق كما تختار'
         : 'على iPhone تصل كتذكيرات مجدولة (بحد أقصى 8 يومياً لحفظ تنبيهات الصلاة).';
 
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .88,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.90,
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
@@ -231,13 +266,17 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
               Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: AppSize.headerBadge,
+                    height: AppSize.headerBadge,
                     decoration: BoxDecoration(
-                      color: colors.primaryContainer,
+                      color: palette.primarySoft,
                       borderRadius: AppRadius.mdRadius,
                     ),
-                    child: Icon(Icons.spa_rounded, color: colors.primary),
+                    child: Icon(
+                      Icons.spa_rounded,
+                      color: palette.onPrimarySoft,
+                      size: AppIcon.md,
+                    ),
                   ),
                   const SizedBox(width: AppSpace.md),
                   Expanded(
@@ -246,11 +285,16 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
                       children: [
                         Text(
                           'لحظة ذكر',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: text.titleSmall.copyWith(
+                            color: palette.text,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         Text(
                           helperText,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: text.caption.copyWith(
+                            color: palette.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -264,96 +308,87 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpace.sm),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.28,
+                ),
+                child: SingleChildScrollView(
+                  child: DhikrLivePreviewCard(
+                    item: currentItem,
+                    style: _settings.style,
+                    onTestOverlay: _testDhikrMoment,
+                    onShuffleSample: () {
+                      DhikrMomentService.rotate(_settings.content);
+                      setState(() {});
+                    },
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpace.md),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildPreview(context, colors, preview),
-                      const SizedBox(height: AppSpace.lg),
                       Text(
                         'ماذا تريد أن يظهر؟',
-                        style: Theme.of(context).textTheme.titleSmall,
+                        style: text.titleSmall.copyWith(
+                          color: palette.text,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: AppSpace.xs),
                       Text(
                         'اختر نوعاً واحداً أو اترك المحتوى متنوعاً تلقائياً.',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      _buildContentOptions(context),
-                      const SizedBox(height: AppSpace.lg),
-                      Text(
-                        'متى تحب أن تراها؟',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        _frequencyDescription,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      _buildFrequencyPresets(context, colors),
-                      const SizedBox(height: AppSpace.xs),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Slider(
-                          value: _settings.timesPerDay.toDouble(),
-                          min: 1,
-                          max: DhikrMomentService.maxAppearancesPerDay
-                              .toDouble(),
-                          divisions:
-                              DhikrMomentService.maxAppearancesPerDay - 1,
-                          label: '${_settings.timesPerDay}',
-                          onChanged: (value) => setState(
-                            () => _settings = _settings.copyWith(
-                              timesPerDay: value.round(),
-                            ),
-                          ),
+                        style: text.bodySmall.copyWith(
+                          color: palette.textMuted,
                         ),
                       ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _pickWindowTime(true),
-                              icon: const Icon(Icons.wb_sunny_outlined),
-                              label: Text(
-                                'من ${_formatMomentTime(_settings.startMinutes)}',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpace.sm),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _pickWindowTime(false),
-                              icon: const Icon(Icons.nights_stay_outlined),
-                              label: Text(
-                                'إلى ${_formatMomentTime(_settings.endMinutes)}',
-                              ),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: AppSpace.sm),
+                      _buildContentOptions(colors),
+                      const SizedBox(height: AppSpace.lg),
+                      Divider(height: 1, color: palette.border),
+                      const SizedBox(height: AppSpace.lg),
+                      DhikrScheduleSection(
+                        settings: _settings,
+                        shownToday: _shownToday,
+                        onChanged: (updated) =>
+                            setState(() => _settings = updated),
+                        onPickTime: _pickWindowTime,
+                      ),
+                      const SizedBox(height: AppSpace.lg),
+                      Divider(height: 1, color: palette.border),
+                      const SizedBox(height: AppSpace.lg),
+                      DhikrAppearanceSection(
+                        style: _settings.style,
+                        onChanged: (nextStyle) => setState(
+                          () => _settings = _settings.copyWith(style: nextStyle),
+                        ),
                       ),
                       if (DhikrMomentService.supportsFloatingOverlay &&
                           !_overlayPermission) ...[
-                        const SizedBox(height: AppSpace.sm),
+                        const SizedBox(height: AppSpace.md),
                         OutlinedButton.icon(
                           onPressed: _waitingForSettings
                               ? null
                               : _requestFloatingOverlay,
                           icon: const Icon(Icons.layers_rounded),
-                          label: const Text('تفعيل البطاقة العائمة فوق التطبيقات'),
+                          label: const Text(
+                            'تفعيل البطاقة العائمة فوق التطبيقات',
+                          ),
                         ),
                       ],
                       if (!DhikrMomentService.supportsFloatingOverlay) ...[
                         const SizedBox(height: AppSpace.md),
                         Text(
                           'ستصل التذكيرات حسب أوقاتك المختارة (بحد أقصى ${DhikrMomentService.iosMaxScheduledNotifications} تنبيهات يومياً على iPhone).',
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: text.bodySmall.copyWith(
+                            color: palette.textMuted,
+                          ),
                         ),
                       ],
+                      const SizedBox(height: AppSpace.md),
                     ],
                   ),
                 ),
@@ -378,68 +413,7 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     );
   }
 
-  Widget _buildPreview(
-    BuildContext context,
-    ColorScheme colors,
-    (String, String) preview,
-  ) => Container(
-    padding: const EdgeInsetsDirectional.all(AppSpace.lg),
-    decoration: BoxDecoration(
-      color: colors.primary,
-      borderRadius: AppRadius.lgRadius,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              _settings.content == DhikrMomentContent.mixed
-                  ? 'لَحْظَةٌ لِقَلْبِكَ'
-                  : 'مِثَالٌ عَلَى الْبِطَاقَة',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: colors.onPrimary.withValues(alpha: .78),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: _testDhikrMoment,
-              style: TextButton.styleFrom(
-                foregroundColor: colors.onPrimary,
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpace.sm,
-                  vertical: AppSpace.xs,
-                ),
-              ),
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('تجربة الظهور'),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.xs),
-        Text(
-          preview.$1,
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: colors.onPrimary,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: AppSpace.xxs),
-        Text(
-          preview.$2,
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: colors.onPrimary.withValues(alpha: .82),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _buildContentOptions(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+  Widget _buildContentOptions(ColorScheme colors) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth = (constraints.maxWidth - AppSpace.sm) / 2;
@@ -469,66 +443,6 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     );
   }
 
-  String get _frequencyDescription {
-    final span = _settings.endMinutes - _settings.startMinutes;
-    final interval = span > 0 && _settings.timesPerDay > 0
-        ? (span / (_settings.timesPerDay + 1)).round()
-        : 0;
-    final intervalText = interval > 0 ? ' (تذكير كل $interval دقيقة تقريباً)' : '';
-    final timesLabel = _settings.timesPerDay == 1
-        ? 'مرة واحدة'
-        : _settings.timesPerDay == 2
-            ? 'مرتان'
-            : _settings.timesPerDay <= 10
-                ? '${_settings.timesPerDay} مرات'
-                : '${_settings.timesPerDay} مرة';
-    return '$timesLabel يومياً$intervalText خلال الفترة المحددة';
-  }
-
-  Widget _buildFrequencyPresets(BuildContext context, ColorScheme colors) {
-    const presets = [5, 10, 15, 20, 30, 40, 50];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final count in presets) ...[
-            ChoiceChip(
-              label: Text('$count'),
-              selected: _settings.timesPerDay == count,
-              onSelected: (selected) {
-                if (selected) {
-                  setState(() {
-                    _settings = _settings.copyWith(timesPerDay: count);
-                  });
-                }
-              },
-              selectedColor: colors.primaryContainer,
-              labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: _settings.timesPerDay == count
-                    ? colors.onPrimaryContainer
-                    : colors.onSurface,
-                fontWeight: _settings.timesPerDay == count
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-              ),
-            ),
-            const SizedBox(width: AppSpace.xs),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static (String, String) _previewFor(
-    DhikrMomentContent content,
-  ) {
-    final item = DhikrMomentService.cardItemNotifier.value;
-    return (
-      item.text,
-      item.meaning.isNotEmpty ? item.meaning : item.categoryLabel,
-    );
-  }
-
   static IconData _iconFor(DhikrMomentContent content) => switch (content) {
     DhikrMomentContent.names => Icons.auto_awesome_rounded,
     DhikrMomentContent.adhkar => Icons.favorite_rounded,
@@ -546,12 +460,4 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
     DhikrMomentContent.quran => 'آيات قرآنية',
     DhikrMomentContent.hadith => 'من السنة',
   };
-
-  static String _formatMomentTime(int minutes) {
-    final hour = (minutes ~/ 60) % 24;
-    final minute = minutes % 60;
-    final period = hour < 12 ? 'ص' : 'م';
-    final displayHour = hour % 12 == 0 ? 12 : hour % 12;
-    return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
-  }
 }

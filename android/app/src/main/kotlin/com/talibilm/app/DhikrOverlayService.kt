@@ -12,7 +12,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -20,21 +19,24 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Smart Active-Usage Dhikr Moment Service for Android.
+ * Window-aware, user-customizable floating Dhikr Moment service for Android.
  *
- * Tracks when the user is actually using their phone (unlocked + interactive screen):
- * 1. Never renders while the screen is off or locked; if a slot becomes due while locked,
- *    it marks `pending_on_unlock` and displays 2.5s after the user unlocks their phone.
- * 2. While the user continues actively using their phone across any app, paces reminders
- *    at `computeActiveIntervalMs` (~5 min for 50/day) and rotates categories without consecutive repeats.
+ * 1. Never renders while the screen is off or locked; if a slot arrives while locked
+ *    inside the user's chosen window, sets `pending_on_unlock` and displays 1.2s after unlock.
+ * 2. Strictly enforces exact `timesPerDay` cap and quiet hours via [DhikrOverlayScheduler].
+ * 3. Renders colors, font family (Cairo/Amiri/Scheherazade/System), font size, width,
+ *    opacity, position, duration, alignment, and structure toggles via [DhikrOverlayStyleResolver].
  */
 class DhikrOverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -139,18 +141,20 @@ class DhikrOverlayService : Service() {
             val extraLabel = intent?.getStringExtra(EXTRA_LABEL)
             val extraText = intent?.getStringExtra(EXTRA_TEXT) ?: ""
             val extraMeaning = intent?.getStringExtra(EXTRA_MEANING) ?: ""
+            val style = DhikrOverlayStyleResolver.resolve(
+                DhikrOverlayScheduler.prefs(this),
+                intent,
+            )
             showCard(
                 DhikrCardEntry(
                     label = if (!extraLabel.isNullOrBlank()) extraLabel else "لَحْظَةُ ذِكْر",
                     text = extraText,
                     meaning = extraMeaning,
                 ),
+                style = style,
                 isTestRun = true,
             )
-            if (isEnabled()) {
-                scheduleNextActiveCheck(delayMs = DhikrOverlayScheduler.computeNextDelayMs(DhikrOverlayScheduler.prefs(this)))
-            }
-            return START_STICKY
+            return START_NOT_STICKY
         }
 
         if (!isEnabled()) {
@@ -160,11 +164,16 @@ class DhikrOverlayService : Service() {
 
         when (action) {
             ACTION_START -> {
+                val prefs = DhikrOverlayScheduler.prefs(this)
                 val kickOffFast = intent?.getBooleanExtra(EXTRA_KICKOFF_FAST, false) == true
-                if (kickOffFast && isDeviceActivelyUsed()) {
+                if (kickOffFast &&
+                    isDeviceActivelyUsed() &&
+                    DhikrOverlayScheduler.isWithinTimeWindow(prefs) &&
+                    DhikrOverlayScheduler.canShowMoreToday(prefs)
+                ) {
                     DhikrOverlayScheduler.scheduleNext(this, delayMsOverride = 6_000L)
                 } else {
-                    val nextDelay = DhikrOverlayScheduler.computeNextDelayMs(DhikrOverlayScheduler.prefs(this))
+                    val nextDelay = DhikrOverlayScheduler.computeNextDelayMs(prefs)
                     DhikrOverlayScheduler.scheduleNext(this, delayMsOverride = nextDelay)
                 }
                 clearForegroundNotification()
@@ -231,10 +240,11 @@ class DhikrOverlayService : Service() {
             return
         }
 
-        if (DhikrOverlayScheduler.isDueNow(prefs, isUnlockEvent = isUnlockEvent, isInteractiveActiveUse = true)) {
+        if (DhikrOverlayScheduler.isDueNow(prefs, isUnlockEvent = isUnlockEvent)) {
             val entry = currentContent()
+            val style = DhikrOverlayStyleResolver.resolve(prefs)
             DhikrOverlayScheduler.recordShownNow(prefs)
-            showCard(entry, isTestRun = false)
+            showCard(entry, style = style, isTestRun = false)
         } else {
             // Cooldown active: schedule next check and shut down immediately so no notification lingers!
             val nextDelay = DhikrOverlayScheduler.computeNextDelayMs(prefs)
@@ -358,90 +368,161 @@ class DhikrOverlayService : Service() {
         return selected
     }
 
-    private fun showCard(entry: DhikrCardEntry, isTestRun: Boolean) {
+    private fun showCard(
+        entry: DhikrCardEntry,
+        style: DhikrOverlayStyleConfig,
+        isTestRun: Boolean,
+    ) {
         cleanupCardView()
 
-        val label = TextView(this).apply {
-            text = entry.label
-            textSize = 11f
-            setTextColor(Color.rgb(255, 215, 137))
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.END
-            textDirection = TextView.TEXT_DIRECTION_RTL
-            maxWidth = dp(320)
-        }
-        val body = TextView(this).apply {
-            text = entry.text
-            textSize = 16.5f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.END
-            textDirection = TextView.TEXT_DIRECTION_RTL
-            maxLines = 4
-            maxWidth = dp(320)
-        }
-        val meaning = TextView(this).apply {
-            text = entry.meaning
+        val colors = style.colors
+        val screenWidth = resources.displayMetrics.widthPixels
+        val safeMaxWidth = (screenWidth - dp(24)).coerceAtLeast(dp(200))
+        val targetWidth = (screenWidth * style.widthFraction).toInt()
+            .coerceIn(dp(style.minWidthDp).coerceAtMost(safeMaxWidth), dp(style.maxWidthDp).coerceAtMost(safeMaxWidth))
+        val textGravity = if (style.centerText) Gravity.CENTER_HORIZONTAL else Gravity.END
+        val bodyTypeface = DhikrOverlayStyleResolver.loadTypeface(this, style.fontFamily, bold = true)
+        val regularTypeface = DhikrOverlayStyleResolver.loadTypeface(this, style.fontFamily, bold = false)
+
+        val closeButton = TextView(this).apply {
+            text = "✕"
             textSize = 12f
-            setTextColor(Color.rgb(246, 230, 195))
-            gravity = Gravity.END
+            setTextColor(colors.accent)
+            gravity = Gravity.CENTER
+            contentDescription = "إخفاء"
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(colors.closeBg)
+            }
+            val size = dp(28)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+            setOnClickListener { finishCardDisplay() }
+        }
+
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            if (style.showCategory) {
+                val labelView = TextView(this@DhikrOverlayService).apply {
+                    text = entry.label
+                    textSize = style.labelSp
+                    setTextColor(colors.accent)
+                    typeface = bodyTypeface
+                    gravity = if (style.centerText) Gravity.CENTER else Gravity.START
+                    textDirection = TextView.TEXT_DIRECTION_RTL
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+                addView(
+                    labelView,
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+                )
+            } else {
+                addView(View(this@DhikrOverlayService), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            addView(closeButton)
+        }
+
+        val bodyView = TextView(this).apply {
+            text = entry.text
+            textSize = style.bodySp
+            setTextColor(colors.text)
+            typeface = bodyTypeface
+            gravity = textGravity
             textDirection = TextView.TEXT_DIRECTION_RTL
-            maxLines = 2
-            maxWidth = dp(320)
+            setLineSpacing(dp(2).toFloat(), 1.18f)
+            maxLines = 8
+            ellipsize = TextUtils.TruncateAt.END
+        }
+
+        val meaningView = TextView(this).apply {
+            text = entry.meaning
+            textSize = style.meaningSp
+            setTextColor(colors.meaning)
+            typeface = regularTypeface
+            gravity = textGravity
+            textDirection = TextView.TEXT_DIRECTION_RTL
+            setLineSpacing(dp(1).toFloat(), 1.12f)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
         }
 
         val contentLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            addView(label)
+            setPadding(dp(16), dp(12), dp(16), dp(if (style.showProgress) 10 else 14))
             addView(
-                body,
+                headerRow,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(4) },
+                ),
             )
-            if (entry.meaning.isNotBlank()) {
+            addView(
+                bodyView,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(6) },
+            )
+            if (style.showMeaning && entry.meaning.isNotBlank()) {
                 addView(
-                    meaning,
+                    meaningView,
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { topMargin = dp(4) },
+                    ).apply { topMargin = dp(6) },
                 )
             }
         }
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val progressBar = View(this).apply {
+            setBackgroundColor(colors.accent)
+            pivotX = 0f
+            alpha = 0.72f
+        }
+
+        val cardContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(92, 58, 14), Color.rgb(132, 84, 18)),
+                intArrayOf(
+                    DhikrOverlayStyleResolver.applyOpacity(colors.bgStart, style.opacity),
+                    DhikrOverlayStyleResolver.applyOpacity(colors.bgEnd, style.opacity),
+                ),
             ).apply {
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Color.rgb(218, 174, 92))
+                setStroke(dp(1), colors.border)
             }
+            clipToOutline = true
             addView(
                 contentLayout,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ),
+                LinearLayout.LayoutParams(targetWidth, LinearLayout.LayoutParams.WRAP_CONTENT),
             )
+            if (style.showProgress) {
+                addView(
+                    FrameLayout(this@DhikrOverlayService).apply {
+                        setBackgroundColor(Color.argb(0x22, 0xFF, 0xFF, 0xFF))
+                        addView(
+                            progressBar,
+                            FrameLayout.LayoutParams(targetWidth, dp(3)),
+                        )
+                    },
+                    LinearLayout.LayoutParams(targetWidth, dp(3)),
+                )
+            }
             isClickable = true
             isFocusable = false
-            setOnClickListener {
-                finishCardDisplay()
-            }
+            setOnClickListener { finishCardDisplay() }
         }
-        row.elevation = dp(8).toFloat()
-        row.alpha = 0f
-        row.translationY = -dp(14).toFloat()
+        cardContainer.elevation = dp(8).toFloat()
+        cardContainer.alpha = 0f
+        cardContainer.translationY = -dp(14).toFloat()
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            targetWidth,
             WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -454,24 +535,33 @@ class DhikrOverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(52)
+            gravity = style.gravity
+            y = dp(style.yOffsetDp)
         }
 
         try {
-            windowManager?.addView(row, params)
-            card = row
-            row.animate()
+            windowManager?.addView(cardContainer, params)
+            card = cardContainer
+            cardContainer.animate()
                 .alpha(1f)
                 .translationY(0f)
                 .setDuration(220L)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
 
+            val displayDuration = if (isTestRun) style.durationMs.coerceAtMost(8000L) else style.durationMs
+            if (style.showProgress) {
+                progressBar.scaleX = 1f
+                progressBar.animate()
+                    .scaleX(0f)
+                    .setDuration(displayDuration)
+                    .setInterpolator(LinearInterpolator())
+                    .start()
+            }
+
             handler.removeCallbacks(fadeOutRunnable)
             handler.removeCallbacks(autoRemoveRunnable)
-            val displayDuration = if (isTestRun) 4800L else 5800L
-            handler.postDelayed(fadeOutRunnable, displayDuration - 300L)
+            handler.postDelayed(fadeOutRunnable, (displayDuration - 300L).coerceAtLeast(300L))
             handler.postDelayed(autoRemoveRunnable, displayDuration)
         } catch (_: Exception) {
             finishCardDisplay()
