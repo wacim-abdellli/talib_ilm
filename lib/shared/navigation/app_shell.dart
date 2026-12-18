@@ -28,6 +28,7 @@ import '../../features/ilm/presentation/ilm_page.dart';
 import '../../features/ilm/presentation/widgets/book_audio_mini_player.dart';
 import '../../features/more/presentation/more_page.dart';
 import 'fade_page_route.dart';
+import 'post_route_transition_runner.dart';
 
 enum AppShellTab {
   home,
@@ -84,6 +85,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Timer? _prewarmDelayTimer;
   Timer? _prewarmTimer;
   Timer? _startupDeferTimer;
+  final PostRouteTransitionRunner _transitionRunner =
+      PostRouteTransitionRunner();
 
   @override
   void initState() {
@@ -98,14 +101,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _currentIndex = AppShellTab.home.index;
     }
     _loadedTabs.add(_currentIndex);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _transitionRunner.attach(context, _activatePostTransitionStartup);
+  }
+
+  void _activatePostTransitionStartup() {
+    if (!mounted) return;
     unawaited(_initPrayerNotifications());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        NotificationOnboardingDialog.checkAndShow(context);
-        NotificationRouter.consumePendingPayload(context);
-        _scheduleIdleTabPrewarm();
-      }
-    });
+    NotificationOnboardingDialog.checkAndShow(context);
+    NotificationRouter.consumePendingPayload(context);
+    _scheduleIdleTabPrewarm();
   }
 
   /// Waits for the first 2 seconds of interactive Home scrolling before
@@ -225,6 +234,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _transitionRunner.dispose();
     _prewarmDelayTimer?.cancel();
     _prewarmTimer?.cancel();
     _startupDeferTimer?.cancel();

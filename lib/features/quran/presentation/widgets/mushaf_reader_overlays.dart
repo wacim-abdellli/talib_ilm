@@ -309,6 +309,7 @@ class MushafPageScrollView extends StatelessWidget {
   final int? lastReadAyah;
   final double lastReadOpacity;
   final Set<String> bookmarkedAyahs;
+  final bool allowImplicitScrolling;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleOverlays;
   final void Function(int surah, int ayah, int wordIndex, String word)
@@ -328,6 +329,7 @@ class MushafPageScrollView extends StatelessWidget {
     required this.lastReadAyah,
     required this.lastReadOpacity,
     required this.bookmarkedAyahs,
+    this.allowImplicitScrolling = true,
     required this.onPageChanged,
     required this.onToggleOverlays,
     required this.onWordTap,
@@ -351,7 +353,7 @@ class MushafPageScrollView extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: PageView.builder(
             controller: controller,
-            allowImplicitScrolling: true,
+            allowImplicitScrolling: allowImplicitScrolling,
             physics: const ClampingScrollPhysics(parent: PageScrollPhysics()),
             itemCount: 604,
             onPageChanged: (index) => onPageChanged(index + 1),

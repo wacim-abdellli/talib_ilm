@@ -257,15 +257,29 @@ class _MushafSinglePageState extends State<MushafSinglePage> {
 
   Widget _buildQcfPlusPage(BuildContext context, AppPalette palette) {
     final pageNumber = widget.pageNumber;
+    final isDark = widget.themeMode == MushafThemeMode.dark;
+    final isTajweed = widget.isTajweedEnabled;
     final isReady = QuranRepository.instance.isReady &&
-        QcfFontLoader.isFontLoaded(pageNumber);
+        QcfFontLoader.isVariantLoaded(
+          pageNumber,
+          isTajweed: isTajweed,
+          isDark: isDark,
+        );
 
     if (!isReady) {
       return FutureBuilder<void>(
-        future: _ensurePageReady(pageNumber),
+        future: _ensurePageReady(
+          pageNumber,
+          isTajweed: isTajweed,
+          isDark: isDark,
+        ),
         builder: (context, snapshot) {
           if (!QuranRepository.instance.isReady ||
-              !QcfFontLoader.isFontLoaded(pageNumber)) {
+              !QcfFontLoader.isVariantLoaded(
+                pageNumber,
+                isTajweed: isTajweed,
+                isDark: isDark,
+              )) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -297,12 +311,27 @@ class _MushafSinglePageState extends State<MushafSinglePage> {
     return _buildPageWidget(context, palette);
   }
 
-  static Future<void> _ensurePageReady(int pageNumber) async {
-    if (!QuranRepository.instance.isReady) {
-      await QuranRepository.instance.ensureLoaded(604);
-    }
-    if (!QcfFontLoader.isFontLoaded(pageNumber)) {
-      await QcfFontLoader.ensureFontLoaded(pageNumber);
+  static Future<void> _ensurePageReady(
+    int pageNumber, {
+    required bool isTajweed,
+    required bool isDark,
+  }) async {
+    final tasks = <Future<void>>[
+      if (!QuranRepository.instance.isReady)
+        QuranRepository.instance.ensureLoaded(604),
+      if (!QcfFontLoader.isVariantLoaded(
+        pageNumber,
+        isTajweed: isTajweed,
+        isDark: isDark,
+      ))
+        QcfFontLoader.ensureVariantLoaded(
+          pageNumber,
+          isTajweed: isTajweed,
+          isDark: isDark,
+        ),
+    ];
+    if (tasks.isNotEmpty) {
+      await Future.wait(tasks);
     }
   }
 

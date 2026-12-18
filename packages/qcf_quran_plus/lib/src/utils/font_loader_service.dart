@@ -16,8 +16,8 @@ enum FontStorageMode { permanentDisk, memoryOnly }
 /// cached on disk or kept in memory depending on the configured storage mode.
 class QcfFontLoader {
   QcfFontLoader._();
-
   static final Map<int, Future<void>> _loadingTasks = {};
+  static final Map<String, Future<void>> _variantTasks = {};
   static final Set<int> _loadedPages = {};
   static final Map<int, Future<Map<int, Uint8List>>> _chunkTasks = {};
   static final Map<int, Map<int, Uint8List>> _memoryChunkCache = {};
@@ -193,11 +193,55 @@ class QcfFontLoader {
     return _loadedPages.contains(pageNumber);
   }
 
+  /// Returns true when the specific font variant ([isTajweed], [isDark]) for
+  /// [pageNumber] is registered and ready for rendering.
+  static bool isVariantLoaded(
+    int pageNumber, {
+    required bool isTajweed,
+    required bool isDark,
+  }) {
+    if (!_loadedPages.contains(pageNumber)) return false;
+    if (!isTajweed) {
+      final family = isDark
+          ? getNoTajweedDarkFamily(pageNumber)
+          : getNoTajweedLightFamily(pageNumber);
+      return _registeredFamilies.contains(family);
+    }
+    if (isDark) {
+      return _registeredFamilies.contains(getTajweedDarkFamily(pageNumber));
+    }
+    return true;
+  }
+
+  /// Ensures both the base page font and the active render variant
+  /// ([isTajweed], [isDark]) are registered for [pageNumber].
+  static Future<void> ensureVariantLoaded(
+    int pageNumber, {
+    required bool isTajweed,
+    required bool isDark,
+  }) async {
+    await ensureFontLoaded(pageNumber);
+    if (!isTajweed) {
+      await ensureNonTajweedLoaded(
+        pageNumber,
+        includeLight: !isDark,
+        includeDark: isDark,
+      );
+    } else if (isDark) {
+      await ensureTajweedDarkLoaded(pageNumber);
+    }
+  }
+
   /// Prefetches the current page and nearby pages for a smoother reading experience.
   ///
   /// The generation token guards against stale preloading calls when the user moves
   /// to another page while asynchronous loads are still running.
-  static Future<void> preloadPages(int currentPage, {int radius = 5}) async {
+  static Future<void> preloadPages(
+    int currentPage, {
+    int radius = 5,
+    bool isTajweed = true,
+    bool isDark = false,
+  }) async {
     if (currentPage < 1) {
       currentPage = 1;
     }
@@ -208,7 +252,11 @@ class QcfFontLoader {
 
     final myGeneration = ++_generation;
 
-    await ensureFontLoaded(currentPage);
+    await ensureVariantLoaded(
+      currentPage,
+      isTajweed: isTajweed,
+      isDark: isDark,
+    );
 
     if (myGeneration != _generation) {
       return;
@@ -234,23 +282,27 @@ class QcfFontLoader {
         return;
       }
 
-      if (_loadedPages.contains(page) || _loadingTasks.containsKey(page)) {
+      if (isVariantLoaded(page, isTajweed: isTajweed, isDark: isDark) ||
+          _loadingTasks.containsKey(page)) {
         continue;
       }
 
-      await Future<void>.delayed(Duration.zero);
+      // Yield across UI frames so swipe and transition animations stay at 60fps.
+      await Future<void>.delayed(const Duration(milliseconds: 24));
 
       if (myGeneration != _generation) {
         return;
       }
 
-      await ensureFontLoaded(page);
+      await ensureVariantLoaded(page, isTajweed: isTajweed, isDark: isDark);
     }
   }
 
   static final Set<String> _registeredFamilies = {};
 
-  /// Loads and registers the authentic Medina Mushaf fonts for a single page.
+  /// Loads and registers the authentic Light/Sepia Medina Mushaf font for a single page.
+  /// Dark and non-Tajweed CPAL variants are registered lazily via
+  /// [ensureVariantLoaded] so Surah entry does 1 font parse instead of 5.
   static Future<void> _loadFontInternal(int pageNumber) async {
     Uint8List? fontBytes;
     try {
@@ -262,68 +314,74 @@ class QcfFontLoader {
     final rawBytes = fontBytes;
     if (rawBytes == null) return;
 
-    // 1. Register authentic Light/Sepia Tajweed Medina font
     await _registerFont(rawBytes, getTajweedLightFamily(pageNumber));
+  }
 
-    // 2. Register Dark Mode Tajweed Medina font
-    final darkBytes = _modifyCpalBaseColor(
-      Uint8List.fromList(rawBytes),
-      const Color(0xFFFFFFFF),
-    );
-    await _registerFont(darkBytes, getTajweedDarkFamily(pageNumber));
+  /// Registers the Dark Mode Tajweed variant on demand for [pageNumber].
+  static Future<void> ensureTajweedDarkLoaded(int pageNumber) {
+    if (pageNumber < 1 || pageNumber > totalPages) return Future.value();
+    final darkFam = getTajweedDarkFamily(pageNumber);
+    if (_registeredFamilies.contains(darkFam)) return Future.value();
+    return _variantTasks[darkFam] ??= () async {
+      try {
+        final fontBytes = await _loadRawFontForPage(pageNumber);
+        if (fontBytes == null) return;
+        final darkBytes = _modifyCpalBaseColor(
+          Uint8List.fromList(fontBytes),
+          const Color(0xFFFFFFFF),
+        );
+        await _registerFont(darkBytes, darkFam);
+      } finally {
+        _variantTasks.remove(darkFam);
+      }
+    }();
+  }
 
-    // 3. Register Non-Tajweed Light variant
-    final noTajweedLightBytes = _modifyCpalAllColors(
-      Uint8List.fromList(rawBytes),
-      const Color(0xFF000000),
-    );
-    await _registerFont(
-      noTajweedLightBytes,
-      getNoTajweedLightFamily(pageNumber),
-    );
-
-    // 4. Register Non-Tajweed Dark Mode variant
-    final noTajweedDarkBytes = _modifyCpalAllColors(
-      Uint8List.fromList(rawBytes),
-      const Color(0xFFFFFFFF),
-    );
-    await _registerFont(
-      noTajweedDarkBytes,
-      getNoTajweedDarkFamily(pageNumber),
-    );
-
-    // 5. Register Red highlight variant
-    final redBytes = _modifyCpalAllColors(
-      Uint8List.fromList(rawBytes),
-      const Color(0xFFFF0000),
-    );
-    await _registerFont(redBytes, getRedFamily(pageNumber));
+  /// Cancels any in-flight [preloadPages] background loop.
+  static void cancelPreload() {
+    _generation++;
   }
 
   /// Registers non-tajweed font variants on demand when the user disables Tajweed.
-  static Future<void> ensureNonTajweedLoaded(int pageNumber) async {
-    if (pageNumber < 1 || pageNumber > totalPages) return;
+  static Future<void> ensureNonTajweedLoaded(
+    int pageNumber, {
+    bool includeLight = true,
+    bool includeDark = true,
+  }) {
+    if (pageNumber < 1 || pageNumber > totalPages) return Future.value();
     final lightFam = getNoTajweedLightFamily(pageNumber);
     final darkFam = getNoTajweedDarkFamily(pageNumber);
-    if (_registeredFamilies.contains(lightFam) &&
-        _registeredFamilies.contains(darkFam)) {
-      return;
+    final needLight = includeLight && !_registeredFamilies.contains(lightFam);
+    final needDark = includeDark && !_registeredFamilies.contains(darkFam);
+    if (!needLight && !needDark) {
+      return Future.value();
     }
 
-    final fontBytes = await _loadRawFontForPage(pageNumber);
-    if (fontBytes == null) return;
+    final taskKey = 'nt_${pageNumber}_${needLight ? 1 : 0}_${needDark ? 1 : 0}';
+    return _variantTasks[taskKey] ??= () async {
+      try {
+        final fontBytes = await _loadRawFontForPage(pageNumber);
+        if (fontBytes == null) return;
 
-    final noTajweedLightBytes = _modifyCpalAllColors(
-      Uint8List.fromList(fontBytes),
-      const Color(0xFF000000),
-    );
-    await _registerFont(noTajweedLightBytes, lightFam);
+        if (needLight) {
+          final noTajweedLightBytes = _modifyCpalAllColors(
+            Uint8List.fromList(fontBytes),
+            const Color(0xFF000000),
+          );
+          await _registerFont(noTajweedLightBytes, lightFam);
+        }
 
-    final noTajweedDarkBytes = _modifyCpalAllColors(
-      Uint8List.fromList(fontBytes),
-      const Color(0xFFFFFFFF),
-    );
-    await _registerFont(noTajweedDarkBytes, darkFam);
+        if (needDark) {
+          final noTajweedDarkBytes = _modifyCpalAllColors(
+            Uint8List.fromList(fontBytes),
+            const Color(0xFFFFFFFF),
+          );
+          await _registerFont(noTajweedDarkBytes, darkFam);
+        }
+      } finally {
+        _variantTasks.remove(taskKey);
+      }
+    }();
   }
 
   /// Registers a font blob under the provided family name for Flutter text rendering.
@@ -629,6 +687,7 @@ class QcfFontLoader {
     _fontDirCache = null;
     _loadedPages.clear();
     _loadingTasks.clear();
+    _variantTasks.clear();
     _chunkTasks.clear();
     _memoryChunkCache.clear();
   }

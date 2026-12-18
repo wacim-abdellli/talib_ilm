@@ -1,3 +1,12 @@
+## Stage R143 — Smooth App Entry, Surah Entry & Surah Exit Performance (18 December 2026)
+
+- **Branch / Tag**: `ui/r143-smooth-app-and-surah-transitions` (`ui-r143-done`), fast-forward merged to `main`.
+- **Snappy Route Transitions & App Startup (`fade_page_route.dart`, `app_page_transitions.dart`, `post_route_transition_runner.dart`, `app_palette.dart`, `splash_page.dart`, `app_shell.dart`)**:
+  - Removed triple-nested per-frame `ScaleTransition` bilinear raster scaling on full-screen routes, tightened `buildFadeRoute` & `AppRtlPageTransitionsBuilder` defaults to `AppMotion.fast` (`140ms`), and reduced `AppMotion.splashTimeline` to `1050ms` with synchronous post-onboarding push and `PostRouteTransitionRunner` deferring `AppShell` notification/tab warmups until after crossfade completion.
+- **Off-Thread Quran Indexing & On-Demand QCF Variants (`quran_repository.dart`, `font_loader_service.dart`, `mushaf_single_page.dart`, `mushaf_page_viewer.dart`, `mushaf_reader_overlays.dart`, `quran_page.dart`, `surah_card.dart`)**:
+  - Moved `QuranRepository._load` into background `compute(...)`, trimmed initial per-page font loading to the active Light Tajweed family with lazy `ensureVariantLoaded` on Dark/non-Tajweed toggles + `24ms` swipe yield + `cancelPreload()` on exit, deferred neighbor `PageView` `allowImplicitScrolling` and Wakelock until post-transition settle, skipped redundant Surah-exit font preloads/no-op rebuilds, and cached `_RubElHizbMedallionPainter` octagram geometry by size.
+- **Verification**: `ui_lint_v2.py --strict` (`OK`), `flutter analyze --no-pub` (`No issues found!`), `+93` tests across `19` suites ([r143_smooth_transitions_and_font_variants_test.dart](file:///d:/Projects/talib_ilm-main/test/r143_smooth_transitions_and_font_variants_test.dart), `r142`, `r126`, `r107`, `r94`, `r98`, transition/performance/Mushaf/Quran/Golden), and `flutter build apk --debug --no-pub` succeeded.
+
 ## Stage R142 — Canonical 5s Quran Last-Read, Khatma Separation & Illuminated Suwar UI (18 December 2026)
 
 - **Branch / Tag**: `ui/r142-quran-last-read-khatma-and-suwar-ui` (`ui-r142-done`), fast-forward merged to `main`.

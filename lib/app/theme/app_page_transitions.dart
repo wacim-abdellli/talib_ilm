@@ -14,21 +14,11 @@ class AppRtlPageTransitionsBuilder extends PageTransitionsBuilder {
   const AppRtlPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => AppMotion.base;
+  Duration get transitionDuration => AppMotion.fast;
 
   static final Animatable<Offset> _slideTween = Tween<Offset>(
-    begin: const Offset(0.0, 0.024),
+    begin: const Offset(0.0, 0.016),
     end: Offset.zero,
-  );
-
-  static final Animatable<double> _scaleTween = Tween<double>(
-    begin: 0.988,
-    end: 1.0,
-  );
-
-  static final Animatable<double> _secondaryScaleTween = Tween<double>(
-    begin: 1.0,
-    end: 0.988,
   );
 
   @override
@@ -45,23 +35,11 @@ class AppRtlPageTransitionsBuilder extends PageTransitionsBuilder {
       reverseCurve: AppMotion.easeIn,
     );
 
-    final secondaryCurved = CurvedAnimation(
-      parent: secondaryAnimation,
-      curve: AppMotion.easeOut,
-      reverseCurve: AppMotion.easeIn,
-    );
-
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
         position: _slideTween.animate(curved),
-        child: ScaleTransition(
-          scale: _scaleTween.animate(curved),
-          child: ScaleTransition(
-            scale: _secondaryScaleTween.animate(secondaryCurved),
-            child: RepaintBoundary(child: child),
-          ),
-        ),
+        child: RepaintBoundary(child: child),
       ),
     );
   }

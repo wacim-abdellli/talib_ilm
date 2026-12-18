@@ -6,5 +6,7 @@ Future<void> loadMushafTestAssets() async {
   await QuranRepository.instance.ensureLoaded(totalPagesCount);
   for (var page = 1; page <= 7; page++) {
     await QcfFontLoader.ensureFontLoaded(page);
+    await QcfFontLoader.ensureTajweedDarkLoaded(page);
+    await QcfFontLoader.ensureNonTajweedLoaded(page);
   }
 }

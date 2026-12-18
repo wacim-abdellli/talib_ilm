@@ -41,6 +41,7 @@ class _SplashPageState extends State<SplashPage>
   late final Animation<double> _footerFade;
 
   Future<bool>? _onboardingFuture;
+  bool? _resolvedOnboarding;
   Timer? _timer;
   Timer? _prewarmTimer;
   bool _navigated = false;
@@ -138,7 +139,10 @@ class _SplashPageState extends State<SplashPage>
         }
       });
 
-      _onboardingFuture = _resolveOnboardingCompleted();
+      _onboardingFuture = _resolveOnboardingCompleted().then((value) {
+        _resolvedOnboarding = value;
+        return value;
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _navigated || _timelineStarted) return;
         _timelineStarted = true;
@@ -197,23 +201,31 @@ class _SplashPageState extends State<SplashPage>
     _timer = null;
     _prewarmTimer?.cancel();
     _prewarmTimer = null;
+    final resolved = _resolvedOnboarding;
+    if (resolved != null) {
+      _pushNextRoute(resolved);
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final hasCompletedOnboarding =
           await (_onboardingFuture ?? _resolveOnboardingCompleted());
       if (!mounted) return;
-
-      final targetPage = hasCompletedOnboarding
-          ? const AppShell()
-          : const OnboardingPage();
-
-      Navigator.of(context).pushReplacement(
-        buildFadeRoute(
-          page: targetPage,
-          duration: AppMotion.sectionSwitch,
-        ),
-      );
+      _pushNextRoute(hasCompletedOnboarding);
     });
+  }
+
+  void _pushNextRoute(bool hasCompletedOnboarding) {
+    final targetPage = hasCompletedOnboarding
+        ? const AppShell()
+        : const OnboardingPage();
+
+    Navigator.of(context).pushReplacement(
+      buildFadeRoute(
+        page: targetPage,
+        duration: AppMotion.fast,
+      ),
+    );
   }
 
   @override

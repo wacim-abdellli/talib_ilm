@@ -49,11 +49,16 @@ class QuranRepository {
     return _loadingFuture ??= _load(quranPagesCount);
   }
 
-  /// Loads the Quran data and stores the resulting page and offset maps.
+  /// Loads the Quran data off the UI isolate and stores the resulting maps.
   Future<void> _load(int quranPagesCount) async {
-    final result = _loadAndComputeOffsets(quranPagesCount);
-    _pages = result.pages;
-    _wordOffsets = result.offsets;
+    try {
+      final result = await compute(_loadAndComputeOffsets, quranPagesCount);
+      _pages = result.pages;
+      _wordOffsets = result.offsets;
+    } catch (_) {
+      _loadingFuture = null;
+      rethrow;
+    }
   }
 
   /// Clears the repository state for tests and explicit reinitialization.

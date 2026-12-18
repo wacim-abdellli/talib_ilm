@@ -21,7 +21,7 @@ void main() {
       expect(builders[TargetPlatform.macOS], isA<CupertinoPageTransitionsBuilder>());
     });
 
-    testWidgets('AppRtlPageTransitionsBuilder builds Fade, Slide, and Scale transitions',
+    testWidgets('AppRtlPageTransitionsBuilder builds crisp Fade and Slide transitions without scale rasterization',
         (tester) async {
       const builder = AppRtlPageTransitionsBuilder();
 
@@ -55,11 +55,11 @@ void main() {
 
       expect(find.byType(FadeTransition), findsWidgets);
       expect(find.byType(SlideTransition), findsWidgets);
-      expect(find.byType(ScaleTransition), findsWidgets);
+      expect(find.byType(ScaleTransition), findsNothing);
       expect(find.text('Animated Content'), findsOneWidget);
     });
 
-    testWidgets('AppFadePageRoute builds transitions with scale and slide on Android',
+    testWidgets('AppFadePageRoute builds crisp Fade and Slide transitions on Android without scale rasterization',
         (tester) async {
       final route = AppFadePageRoute<void>(
         builder: (_) => const Text('Fade Route Target'),
@@ -92,7 +92,7 @@ void main() {
 
       expect(find.byType(FadeTransition), findsWidgets);
       expect(find.byType(SlideTransition), findsWidgets);
-      expect(find.byType(ScaleTransition), findsWidgets);
+      expect(find.byType(ScaleTransition), findsNothing);
       expect(find.text('Fade Route Child'), findsOneWidget);
     });
 

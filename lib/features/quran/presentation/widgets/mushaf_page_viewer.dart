@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -8,6 +7,7 @@ import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
+import '../../../../shared/navigation/post_route_transition_runner.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../data/models/quran_index_search_helper.dart';
 import '../../data/models/quran_reader_index.dart';
@@ -78,11 +78,12 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   bool _keepScreenAwake = true;
   bool _showOverlays = true;
   TafsirScholar _defaultTafsir = TafsirScholar.muyassar;
+  final _transitionRunner = PostRouteTransitionRunner();
+  bool _postTransitionReady = false;
 
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addObserver(this);
 
     _lastReadFadeController = AnimationController(
@@ -149,14 +150,26 @@ class _MushafPageViewerState extends State<MushafPageViewer>
 
     _loadSavedSettings();
     _reloadLastReadAndBookmarks();
-    // Defer wakelock and font preload to after the route transition finishes
-    // so the entrance animation runs at full framerate.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _applyWakelock(_keepScreenAwake);
-      QcfFontLoader.preloadPages(_currentPage, radius: 3);
-    });
     _audioService.errorNotifier.addListener(_onAudioError);
     _audioService.activeAyahNotifier.addListener(_onAudioAyahChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _transitionRunner.attach(context, _activatePostTransition);
+  }
+
+  void _activatePostTransition() {
+    if (!mounted || _postTransitionReady) return;
+    setState(() => _postTransitionReady = true);
+    _applyWakelock(_keepScreenAwake);
+    QcfFontLoader.preloadPages(
+      _currentPage,
+      radius: 2,
+      isTajweed: _isTajweedEnabled,
+      isDark: _themeMode == MushafThemeMode.dark,
+    );
   }
 
   void _syncPosition({bool updateTracker = true}) {
@@ -201,11 +214,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-  }
-
-  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _lastReadFadeTimer?.cancel();
@@ -220,7 +228,9 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     );
     _audioService.activeAyahNotifier.removeListener(_onAudioAyahChanged);
     _audioService.errorNotifier.removeListener(_onAudioError);
+    _transitionRunner.dispose();
     _preloadDebounceTimer?.cancel();
+    QcfFontLoader.cancelPreload();
 
     _positionNotifier.dispose();
     _pageController.dispose();
@@ -266,18 +276,25 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     final snapshot = await QuranReaderPreferences.load();
 
     if (!mounted) return;
-    setState(() {
-      _isTajweedEnabled = snapshot.isTajweedEnabled;
-      _themeMode = snapshot.themeMode;
-      _keepScreenAwake = snapshot.keepScreenAwake;
-      _defaultTafsir = snapshot.defaultTafsir;
-    });
+    final settingsChanged =
+        _isTajweedEnabled != snapshot.isTajweedEnabled ||
+        _themeMode != snapshot.themeMode ||
+        _keepScreenAwake != snapshot.keepScreenAwake ||
+        _defaultTafsir != snapshot.defaultTafsir;
+    if (settingsChanged) {
+      setState(() {
+        _isTajweedEnabled = snapshot.isTajweedEnabled;
+        _themeMode = snapshot.themeMode;
+        _keepScreenAwake = snapshot.keepScreenAwake;
+        _defaultTafsir = snapshot.defaultTafsir;
+      });
+    }
 
     if (!_audioService.isPlayingNotifier.value &&
         _audioService.activeSurahNotifier.value == null) {
       _audioService.setSelectedReciter(snapshot.reciter);
     }
-    _applyWakelock(snapshot.keepScreenAwake);
+    if (_postTransitionReady) _applyWakelock(snapshot.keepScreenAwake);
   }
 
   Future<void> _reloadLastReadAndBookmarks() async {
@@ -365,7 +382,12 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _syncPosition(updateTracker: false);
     _preloadDebounceTimer?.cancel();
     _preloadDebounceTimer = Timer(AppMotion.searchDebounce, () {
-      QcfFontLoader.preloadPages(page, radius: 2);
+      QcfFontLoader.preloadPages(
+        page,
+        radius: 2,
+        isTajweed: _isTajweedEnabled,
+        isDark: _themeMode == MushafThemeMode.dark,
+      );
     });
   }
 
@@ -389,7 +411,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
   void _resumePageTracking() => _sessionTracker.resumePageCover();
 
   void _jumpToPage(int page) {
-    QcfFontLoader.ensureFontLoaded(page);
+    QcfFontLoader.ensureVariantLoaded(page, isTajweed: _isTajweedEnabled, isDark: _themeMode == MushafThemeMode.dark);
     _onPageChanged(page);
     if (_pageController.hasClients) {
       _pageController.jumpToPage(page - 1);
@@ -560,6 +582,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
               lastReadAyah: _lastReadAyah,
               lastReadOpacity: _lastReadOpacity,
               bookmarkedAyahs: _bookmarkedAyahs,
+              allowImplicitScrolling: _postTransitionReady,
               onPageChanged: _onPageChanged,
               onToggleOverlays: _toggleOverlays,
               onWordTap: _handleWordTap,

@@ -6,7 +6,7 @@ import '../../app/theme/app_palette.dart';
 /// and smooth fade/slide transitions on Android and other platforms.
 PageRoute<T> buildFadeRoute<T>({
   required Widget page,
-  Duration duration = AppMotion.base,
+  Duration duration = AppMotion.fast,
   RouteSettings? settings,
 }) {
   return AppFadePageRoute<T>(
@@ -23,7 +23,7 @@ class AppFadePageRoute<T> extends PageRoute<T>
     with CupertinoRouteTransitionMixin<T> {
   AppFadePageRoute({
     required this.builder,
-    this.duration = AppMotion.base,
+    this.duration = AppMotion.fast,
     super.settings,
   });
 
@@ -34,16 +34,11 @@ class AppFadePageRoute<T> extends PageRoute<T>
   Duration get transitionDuration => duration;
 
   @override
-  Duration get reverseTransitionDuration => AppMotion.sectionSwitch;
+  Duration get reverseTransitionDuration => AppMotion.fast;
 
   static final Animatable<Offset> _offsetTween = Tween<Offset>(
-    begin: const Offset(0.0, 0.024),
+    begin: const Offset(0.0, 0.016),
     end: Offset.zero,
-  );
-
-  static final Animatable<double> _scaleTween = Tween<double>(
-    begin: 0.988,
-    end: 1.0,
   );
 
   @override
@@ -81,10 +76,7 @@ class AppFadePageRoute<T> extends PageRoute<T>
       opacity: curved,
       child: SlideTransition(
         position: _offsetTween.animate(curved),
-        child: ScaleTransition(
-          scale: _scaleTween.animate(curved),
-          child: RepaintBoundary(child: child),
-        ),
+        child: RepaintBoundary(child: child),
       ),
     );
   }

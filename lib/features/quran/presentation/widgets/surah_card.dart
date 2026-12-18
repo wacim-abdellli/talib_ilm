@@ -66,35 +66,43 @@ class _RubElHizbMedallionPainter extends CustomPainter {
   final Color strokeColor;
   final Color innerRingColor;
 
+  static final Map<double, Path> _starPathCache = {};
+
   const _RubElHizbMedallionPainter({
     required this.fillColor,
     required this.strokeColor,
     required this.innerRingColor,
   });
 
+  static Path _starPathForDim(double dim) {
+    return _starPathCache.putIfAbsent(dim, () {
+      // Inscribed square side so the 45-degree rotated square stays inside bounds.
+      final squareSide = dim * 0.67;
+      final corner = Radius.circular(dim * 0.08);
+      final rect = Rect.fromCenter(
+        center: Offset.zero,
+        width: squareSide,
+        height: squareSide,
+      );
+      final rrect = RRect.fromRectAndRadius(rect, corner);
+      final squarePath = Path()..addRRect(rrect);
+
+      final rotate45 = Matrix4.identity()..rotateZ(math.pi / 4);
+      final rotatedSquarePath = squarePath.transform(rotate45.storage);
+      return Path.combine(
+        PathOperation.union,
+        squarePath,
+        rotatedSquarePath,
+      );
+    });
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final dim = math.min(size.width, size.height);
-    // Inscribed square side so the 45-degree rotated square stays inside bounds.
-    final squareSide = dim * 0.67;
-    final half = squareSide / 2;
-    final corner = Radius.circular(dim * 0.08);
-    final rect = Rect.fromCenter(
-      center: Offset.zero,
-      width: squareSide,
-      height: squareSide,
-    );
-    final rrect = RRect.fromRectAndRadius(rect, corner);
-    final squarePath = Path()..addRRect(rrect);
-
-    final rotate45 = Matrix4.identity()..rotateZ(math.pi / 4);
-    final rotatedSquarePath = squarePath.transform(rotate45.storage);
-    final starPath = Path.combine(
-      PathOperation.union,
-      squarePath,
-      rotatedSquarePath,
-    );
+    final half = (dim * 0.67) / 2;
+    final starPath = _starPathForDim(dim);
 
     canvas.save();
     canvas.translate(center.dx, center.dy);

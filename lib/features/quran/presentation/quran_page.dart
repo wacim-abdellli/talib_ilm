@@ -63,7 +63,7 @@ class _QuranPageState extends State<QuranPage> {
   void initState() {
     super.initState();
     unawaited(QuranRepository.instance.ensureLoaded(604));
-    _loadData();
+    _loadData(prewarmLastRead: true);
     ReadingStatsService.statsUpdateNotifier.addListener(_loadData);
     QuranReaderPreferences.lastReadNotifier.addListener(_onLastReadChanged);
     _searchController.addListener(_onSearchChanged);
@@ -100,7 +100,30 @@ class _QuranPageState extends State<QuranPage> {
     return _lastRead ?? liveLastRead;
   }
 
-  Future<void> _loadData() async {
+  bool _sameLastRead(LastRead? a, LastRead? b) =>
+      identical(a, b) ||
+      (a != null &&
+          b != null &&
+          a.surah == b.surah &&
+          a.ayah == b.ayah &&
+          a.page == b.page &&
+          a.timestamp == b.timestamp);
+
+  bool _sameBookmarks(List<Bookmark> a, List<Bookmark> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].surah != b[i].surah ||
+          a[i].ayah != b[i].ayah ||
+          a[i].page != b[i].page ||
+          a[i].isSurah != b[i].isSurah) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _loadData({bool prewarmLastRead = false}) async {
     try {
       // Fire all independent I/O concurrently — total wait = slowest, not sum.
       final dailyFuture = _statsService.getDailyQuranStats();
@@ -125,22 +148,28 @@ class _QuranPageState extends State<QuranPage> {
       final bookmarks = await bookmarksFuture;
 
       if (mounted) {
-        setState(() {
-          _minutesToday = daily['minutes'] ?? 0;
-          _streak = streak;
-          _lastRead = lastRead;
-          _bookmarks = bookmarks;
-          _isLoading = false;
-        });
-        if (lastRead != null) {
-          QcfFontLoader.preloadPages(lastRead.page, radius: 2);
+        final nextMinutes = daily['minutes'] ?? 0;
+        final changed = _isLoading ||
+            _minutesToday != nextMinutes ||
+            _streak != streak ||
+            !_sameLastRead(_lastRead, lastRead) ||
+            !_sameBookmarks(_bookmarks, bookmarks);
+        if (changed) {
+          setState(() {
+            _minutesToday = nextMinutes;
+            _streak = streak;
+            _lastRead = lastRead;
+            _bookmarks = bookmarks;
+            _isLoading = false;
+          });
+        }
+        if (prewarmLastRead && lastRead != null) {
+          unawaited(QcfFontLoader.ensureFontLoaded(lastRead.page));
         }
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+      if (mounted && _isLoading) {
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -279,57 +308,52 @@ class _QuranPageState extends State<QuranPage> {
     _loadData();
   }
 
-  Future<void> _openSurah(int surahNum, {int? ayah}) async {
-    final effectiveAyah = ayah ?? 1;
-    final targetPage = quran.getPageNumber(surahNum, effectiveAyah);
-    // Ensure target page font and Quran page dataset are ready BEFORE pushing
-    // the route so the first frame renders instantly without jank or spinners.
-    await Future.wait([
-      QuranRepository.instance.ensureLoaded(604),
-      QcfFontLoader.ensureFontLoaded(targetPage),
-    ]);
-    // Fire-and-forget: preload neighbours in the background.
-    QcfFontLoader.preloadPages(targetPage, radius: 2);
-
+  Future<void> _pushReaderRoute({
+    required int targetPage,
+    int? surah,
+    int? ayah,
+    String? khatmahPlanId,
+  }) async {
+    final repoFuture = QuranRepository.instance.ensureLoaded(604);
+    final fontFuture = QcfFontLoader.ensureFontLoaded(targetPage);
+    final prefsFuture = QuranReaderPreferences.load();
+    await Future.wait<void>([repoFuture, fontFuture]);
+    final prefs = await prefsFuture;
+    final isDark = prefs.themeMode == MushafThemeMode.dark;
+    if (!prefs.isTajweedEnabled || isDark) {
+      await QcfFontLoader.ensureVariantLoaded(
+        targetPage,
+        isTajweed: prefs.isTajweedEnabled,
+        isDark: isDark,
+      );
+    }
     if (!mounted) return;
-
     await Navigator.push(
       context,
       buildFadeRoute(
         page: MushafPageViewer(
           initialPage: targetPage,
-          initialSurah: surahNum,
+          initialSurah: surah,
           initialAyah: ayah,
-          clock: widget.sessionClock,
-        ),
-      ),
-    );
-
-    _loadData();
-  }
-
-  Future<void> _openPage(int pageNumber, {String? khatmahPlanId}) async {
-    await Future.wait([
-      QuranRepository.instance.ensureLoaded(604),
-      QcfFontLoader.ensureFontLoaded(pageNumber),
-    ]);
-    QcfFontLoader.preloadPages(pageNumber, radius: 2);
-
-    if (!mounted) return;
-
-    await Navigator.push(
-      context,
-      buildFadeRoute(
-        page: MushafPageViewer(
-          initialPage: pageNumber,
           khatmahPlanId: khatmahPlanId,
           clock: widget.sessionClock,
         ),
       ),
     );
-
-    _loadData();
+    if (mounted) _loadData();
   }
+
+  Future<void> _openSurah(int surahNum, {int? ayah}) {
+    final targetPage = quran.getPageNumber(surahNum, ayah ?? 1);
+    return _pushReaderRoute(
+      targetPage: targetPage,
+      surah: surahNum,
+      ayah: ayah,
+    );
+  }
+
+  Future<void> _openPage(int pageNumber, {String? khatmahPlanId}) =>
+      _pushReaderRoute(targetPage: pageNumber, khatmahPlanId: khatmahPlanId);
 
   Future<void> _openJuz(int juzNumber) async {
     final location = quran.getSurahAndVersesFromJuz(juzNumber);
@@ -338,29 +362,13 @@ class _QuranPageState extends State<QuranPage> {
     await _openPage(quran.getPageNumber(surah, ayah));
   }
 
-  Future<void> _openAyahMatch(QuranAyahMatch match) async {
+  Future<void> _openAyahMatch(QuranAyahMatch match) {
     final targetPage = quran.getPageNumber(match.surahNumber, match.ayahNumber);
-    await Future.wait([
-      QuranRepository.instance.ensureLoaded(604),
-      QcfFontLoader.ensureFontLoaded(targetPage),
-    ]);
-    QcfFontLoader.preloadPages(targetPage, radius: 2);
-
-    if (!mounted) return;
-
-    await Navigator.push(
-      context,
-      buildFadeRoute(
-        page: MushafPageViewer(
-          initialPage: targetPage,
-          initialSurah: match.surahNumber,
-          initialAyah: match.ayahNumber,
-          clock: widget.sessionClock,
-        ),
-      ),
+    return _pushReaderRoute(
+      targetPage: targetPage,
+      surah: match.surahNumber,
+      ayah: match.ayahNumber,
     );
-
-    _loadData();
   }
 
   void _openQuickJump(BuildContext context) {
