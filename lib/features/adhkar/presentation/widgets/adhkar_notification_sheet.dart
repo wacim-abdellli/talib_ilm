@@ -60,7 +60,6 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
           AppSnackbar.info(
             context,
             'يرجى السماح بالإشعارات من إعدادات الجهاز ليصلك تذكير الأذكار',
-            hasNavBar: true,
           );
         }
         return;
@@ -94,7 +93,6 @@ class _AdhkarNotificationSheetState extends State<AdhkarNotificationSheet> {
           context,
           'تم تحديث موعد التنبيه إلى ${_formatTime(picked)}',
           duration: AppMotion.toastShort,
-          hasNavBar: true,
         );
       }
     }

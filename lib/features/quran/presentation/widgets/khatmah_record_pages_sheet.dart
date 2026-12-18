@@ -316,6 +316,7 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
       });
       return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).pop(parsed);
   }
 
@@ -349,7 +350,7 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'الصفحات التالية في خطتك تبدأ من الصفحة ${widget.plan.nextPage}.',
+                    'الصفحات التالية في خطتك تبدأ من الصفحة ${widget.plan.nextPage} من ${KhatmahPlan.mushafPageCount}.',
                     style: text.bodySmall.copyWith(color: palette.textMuted),
                   ),
                   const SizedBox(height: AppSpace.md),
@@ -366,7 +367,9 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                     ],
                   ),
                   const SizedBox(height: AppSpace.md),
-                  KhatmahFieldLabel(text: 'عدد الصفحات (من 1 إلى $maxRem)'),
+                  KhatmahFieldLabel(
+                    text: 'عدد الصفحات المقروءة (متبقي حتى ص ${KhatmahPlan.mushafPageCount}: $maxRem)',
+                  ),
                   const SizedBox(height: AppSpace.xs),
                   KhatmahNumberStepperField(
                     controller: _controller,
@@ -377,6 +380,29 @@ class _KhatmahRecordPagesSheetState extends State<KhatmahRecordPagesSheet> {
                     errorText: _error,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _controller,
+                    builder: (context, value, _) {
+                      final entered = int.tryParse(
+                        toWesternDigits(value.text.trim()),
+                      );
+                      if (entered == null || entered < 1 || entered > maxRem) {
+                        return const SizedBox.shrink();
+                      }
+                      final unread = widget.plan.nextUnreadPages(entered);
+                      final targetPage = unread.isEmpty
+                          ? KhatmahPlan.mushafPageCount
+                          : unread.last;
+                      final preview = targetPage >= KhatmahPlan.mushafPageCount
+                          ? 'ستُتم بهذه التلاوة آخر صفحة في المصحف (${KhatmahPlan.mushafPageCount}).'
+                          : 'ستصل بهذه القراءة إلى الصفحة $targetPage من ${KhatmahPlan.mushafPageCount}.';
+                      return Text(
+                        preview,
+                        style: text.caption.copyWith(color: palette.primary),
+                      );
+                    },
                   ),
                 ],
               ),

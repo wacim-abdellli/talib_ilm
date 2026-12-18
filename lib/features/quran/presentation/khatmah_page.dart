@@ -138,13 +138,20 @@ class _KhatmahPageState extends State<KhatmahPage> {
         context,
         updated.isComplete
             ? 'تقبل الله، أتممت هذه الختمة.'
-            : 'تم تسجيل $recordedPages صفحة في خطتك.',
+            : 'تم تسجيل ${_formatRecordedPagesCount(recordedPages)} في خطتك.',
       );
     } catch (_) {
       if (mounted) {
         AppSnackbar.error(context, 'تعذر تسجيل الصفحات في هذه الخطة.');
       }
     }
+  }
+
+  String _formatRecordedPagesCount(int count) {
+    if (count == 1) return 'صفحة واحدة';
+    if (count == 2) return 'صفحتين';
+    if (count >= 3 && count <= 10) return '$count صفحات';
+    return '$count صفحة';
   }
 
   Future<void> _togglePause(KhatmahPlan plan, {required bool paused}) async {

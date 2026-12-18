@@ -14,6 +14,30 @@ class NavBarItem {
   });
 }
 
+/// Announces whether the active widget subtree renders behind a persistent
+/// bottom [NavBar], allowing [AppSnackbar] to place toasts cleanly without
+/// mis-spacing pushed routes or modal bottom sheets.
+class AppNavBarScope extends InheritedWidget {
+  final bool hasNavBar;
+
+  const AppNavBarScope({
+    super.key,
+    required this.hasNavBar,
+    required super.child,
+  });
+
+  static bool hasNavBarOf(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<AppNavBarScope>()
+            ?.hasNavBar ??
+        false;
+  }
+
+  @override
+  bool updateShouldNotify(AppNavBarScope oldWidget) =>
+      hasNavBar != oldWidget.hasNavBar;
+}
+
 class NavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;

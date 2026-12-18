@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/utils/app_share.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../shared/widgets/app_snackbar.dart';
 import '../../data/models/salaf_gem.dart';
 
 class SalafGemShareSheet extends StatelessWidget {
@@ -24,18 +25,11 @@ class SalafGemShareSheet extends StatelessWidget {
 
   void _copyToClipboard(BuildContext context) {
     Clipboard.setData(ClipboardData(text: gem.shareableText));
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم نسخ الأثر والمصدر إلى الحافظة',
-          style: context.text.body.copyWith(
-            color: context.palette.onPrimary,
-          ),
-        ),
-        backgroundColor: context.palette.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
+    AppSnackbar.success(
+      rootNavigator.context,
+      'تم نسخ الأثر والمصدر إلى الحافظة',
     );
   }
 

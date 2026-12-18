@@ -187,6 +187,7 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
       pagesPerDay = enteredPages;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).pop(
       KhatmahPlanDraft(
         title: title,
@@ -465,8 +466,11 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                     1,
                     KhatmahPlan.mushafPageCount,
                   );
+                  final remainingQualifier = (start > 1 || _isEditing)
+                      ? 'متبقية حتى ص ${KhatmahPlan.mushafPageCount}'
+                      : 'من ${KhatmahPlan.mushafPageCount}';
                   summary =
-                      'المطلوب قراءة $perDay صفحة يوميًا لإتمام $remainingPages صفحة خلال $days يومًا.';
+                      'المطلوب قراءة $perDay صفحة يوميًا لإتمام $remainingPages صفحة $remainingQualifier خلال $days يومًا.';
                 } else {
                   final perDay =
                       (_parsePositiveInt(_dailyPagesController.text) ?? 0)
@@ -475,8 +479,11 @@ class _KhatmahPlanEditorSheetState extends State<KhatmahPlanEditorSheet> {
                     summary = 'أدخل عدد الصفحات اليومي لحساب مدة الختمة.';
                   } else {
                     final days = (remainingPages + perDay - 1) ~/ perDay;
+                    final remainingQualifier = (start > 1 || _isEditing)
+                        ? 'متبقية حتى ص ${KhatmahPlan.mushafPageCount}'
+                        : 'من ${KhatmahPlan.mushafPageCount}';
                     summary =
-                        'بهذا الورد ستُتم $remainingPages صفحة خلال $days يومًا تقريبًا.';
+                        'بهذا الورد ستُتم $remainingPages صفحة $remainingQualifier خلال $days يومًا تقريبًا.';
                   }
                 }
 

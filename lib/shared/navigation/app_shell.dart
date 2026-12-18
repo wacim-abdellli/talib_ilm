@@ -339,15 +339,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           : const SizedBox.shrink(),
     ];
 
-    return Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          AnimatedIndexedStack(
-            index: _currentIndex,
-            children: pages,
-          ),
-          SafeArea(
+    return AppNavBarScope(
+      hasNavBar: true,
+      child: Scaffold(
+        extendBody: true,
+        body: Stack(
+          children: [
+            AnimatedIndexedStack(
+              index: _currentIndex,
+              children: pages,
+            ),
+            SafeArea(
             child: ValueListenableBuilder<ActivePrayerAlert?>(
               valueListenable: ForegroundPrayerService().activeAlert,
               builder: (context, alert, _) {
@@ -362,15 +364,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!isIlmHidden) const BookAudioMiniPlayer(),
-          NavBar(
-            currentIndex: visualIndex,
-            onTap: (idx) => selectTab(visibleTabs[idx].index),
-            items: navItems,
+              NavBar(
+                currentIndex: visualIndex,
+                onTap: (idx) => selectTab(visibleTabs[idx].index),
+                items: navItems,
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+    }
 
   Widget _buildPrayerAlertBanner(
     BuildContext context,

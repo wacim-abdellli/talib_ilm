@@ -1,19 +1,68 @@
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme/app_palette.dart';
 import '../../app/theme/app_ui.dart';
+import 'nav_bar.dart';
+
+part 'app_toast_overlay.dart';
 
 enum AppSnackbarType { success, info, error }
 
+typedef _ToastVisualStyle = ({
+  Color iconColor,
+  Color badgeColor,
+  Color borderColor,
+  IconData icon,
+});
+
+_ToastVisualStyle _resolveToastStyle(AppSnackbarType type, AppPalette palette) {
+  return switch (type) {
+    AppSnackbarType.success => (
+      iconColor: palette.success,
+      badgeColor: palette.success.withValues(alpha: 0.15),
+      borderColor: palette.success.withValues(alpha: 0.35),
+      icon: Icons.check_circle_rounded,
+    ),
+    AppSnackbarType.info => (
+      iconColor: palette.primary,
+      badgeColor: palette.primary.withValues(alpha: 0.15),
+      borderColor: palette.gold.withValues(alpha: 0.35),
+      icon: Icons.info_rounded,
+    ),
+    AppSnackbarType.error => (
+      iconColor: palette.error,
+      badgeColor: palette.error.withValues(alpha: 0.15),
+      borderColor: palette.error.withValues(alpha: 0.35),
+      icon: Icons.error_rounded,
+    ),
+  };
+}
+
 /// Luxury, bottom-floating dynamic pill toast HUD.
-/// Positioned snugly down near the bottom edge/above the navigation bar,
-/// with instant in-place updates, zero bounce-back lag, and clean dismissals.
+///
+/// Auto-detects [AppNavBarScope] so toasts clear the persistent nav bar on root
+/// tabs while resting snugly at the bottom on pushed sub-pages/sheets, updates
+/// live with keyboard [MediaQuery.viewInsetsOf] (waiting silently when a form
+/// submits and closes the keyboard so it lands directly at the bottom rather than
+/// mid-screen), and enforces a strict single-toast overlay lifecycle.
 class AppSnackbar {
   static OverlayEntry? _currentEntry;
   static _ToastWidgetState? _currentState;
+  static int _entryToken = 0;
+
+  static bool _isKeyboardClosing() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null || focus is FocusScopeNode) return true;
+    final focusCtx = focus.context;
+    if (focusCtx == null || !focusCtx.mounted) return true;
+    // Only consider keyboard actively held open when an EditableText keeps focus.
+    return focusCtx.widget is! EditableText &&
+        focusCtx.findAncestorWidgetOfExactType<EditableText>() == null;
+  }
 
   static void show(
     BuildContext context, {
@@ -21,66 +70,86 @@ class AppSnackbar {
     AppSnackbarType type = AppSnackbarType.info,
     Duration? duration,
     bool haptic = true,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
   }) {
     if (haptic) {
       HapticFeedback.lightImpact();
     }
 
-    final displayDuration = duration ?? AppMotion.toastShort;
+    // Clear any native Material SnackBar so two toasts can never overlap.
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
 
-    // If an existing toast is currently active and mounted, update its content in-place.
-    // This gives an instant, lag-free response with ZERO flicker, double-popups, or delays.
-    if (_currentState != null && _currentState!.mounted) {
+    final displayDuration = duration ?? AppMotion.toastShort;
+    final effectiveHasNavBar =
+        hasNavBar ?? AppNavBarScope.hasNavBarOf(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final callerKeyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final overlayKeyboardInset =
+        overlay != null ? MediaQuery.viewInsetsOf(overlay.context).bottom : 0.0;
+    final initialKeyboardInset = callerKeyboardInset > overlayKeyboardInset
+        ? callerKeyboardInset
+        : overlayKeyboardInset;
+    final deferForKeyboard =
+        bottomMargin == null &&
+        initialKeyboardInset > 8.0 &&
+        _isKeyboardClosing();
+
+    // Update the active toast in-place when mounted and not already swiped off.
+    if (_currentEntry != null &&
+        _currentState != null &&
+        _currentState!.mounted &&
+        !_currentState!._swipedOut) {
       _currentState!.update(
         message: message,
         type: type,
         duration: displayDuration,
+        hasNavBar: effectiveHasNavBar,
+        bottomMargin: bottomMargin,
+        deferUntilKeyboardClosed: deferForKeyboard,
       );
       return;
     }
 
-    // Dismiss any previous entry cleanly and immediately
+    // Dismiss any pending/stale overlay immediately before inserting a new one
+    // so rapid same-frame triggers never create duplicate stacked entries.
     _dismissCurrent();
 
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) {
       _showFallback(
         context,
         message,
         type,
         displayDuration,
-        hasNavBar: hasNavBar,
+        hasNavBar: effectiveHasNavBar,
         bottomMargin: bottomMargin,
       );
       return;
     }
 
-    // Calculate ergonomic bottom placement down near the screen bottom
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final effectiveBottomMargin = bottomMargin ??
-        (keyboardInset > 0
-            ? keyboardInset + AppSpace.md
-            : (hasNavBar
-                ? (bottomInset > 0 ? bottomInset : AppSpace.xs) +
-                    AppSize.navH +
-                    AppSpace.xs
-                : (bottomInset > 0 ? bottomInset : AppSpace.md) +
-                    AppSpace.sm));
-
+    final token = ++_entryToken;
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (ctx) => _ToastWidget(
-        key: UniqueKey(),
+        key: ValueKey<int>(token),
         message: message,
         type: type,
-        bottomMargin: effectiveBottomMargin,
+        hasNavBar: effectiveHasNavBar,
+        explicitBottomMargin: bottomMargin,
+        deferUntilKeyboardClosed: deferForKeyboard,
         displayDuration: displayDuration,
-        onStateCreated: (state) => _currentState = state,
+        onStateCreated: (state) {
+          if (_entryToken == token && identical(_currentEntry, entry)) {
+            _currentState = state;
+          }
+        },
+        onStateDisposed: (state) {
+          if (identical(_currentState, state)) {
+            _currentState = null;
+          }
+        },
         onDismissed: () {
-          if (_currentEntry == entry) {
+          if (_entryToken == token && identical(_currentEntry, entry)) {
             _dismissCurrent();
           }
         },
@@ -92,15 +161,18 @@ class AppSnackbar {
   }
 
   static void _dismissCurrent() {
+    _entryToken++;
     try {
       _currentState?.dismissImmediate();
+    } catch (_) {}
+    try {
       _currentEntry?.remove();
     } catch (_) {}
     _currentEntry = null;
     _currentState = null;
   }
 
-  /// Immediately dismiss any currently active toast across the app
+  /// Immediately dismiss any currently active toast across the app.
   static void dismiss() {
     _dismissCurrent();
   }
@@ -109,134 +181,123 @@ class AppSnackbar {
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      show(
-        context,
-        message: message,
-        type: AppSnackbarType.success,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => show(
+    context,
+    message: message,
+    type: AppSnackbarType.success,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
 
   static void info(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      show(
-        context,
-        message: message,
-        type: AppSnackbarType.info,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => show(
+    context,
+    message: message,
+    type: AppSnackbarType.info,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
 
   static void error(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      show(
-        context,
-        message: message,
-        type: AppSnackbarType.error,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => show(
+    context,
+    message: message,
+    type: AppSnackbarType.error,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
 
   static void showSuccess(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      success(
-        context,
-        message,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => success(
+    context,
+    message,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
 
   static void showError(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      error(
-        context,
-        message,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => error(
+    context,
+    message,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
 
   static void showInfo(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool hasNavBar = true,
+    bool? hasNavBar,
     double? bottomMargin,
-  }) =>
-      info(
-        context,
-        message,
-        duration: duration,
-        hasNavBar: hasNavBar,
-        bottomMargin: bottomMargin,
-      );
+  }) => info(
+    context,
+    message,
+    duration: duration,
+    hasNavBar: hasNavBar,
+    bottomMargin: bottomMargin,
+  );
+
+  static double _computeBottomMargin({
+    required double? explicitBottomMargin,
+    required double keyboardInset,
+    required double bottomSafeInset,
+    required bool hasNavBar,
+  }) {
+    if (explicitBottomMargin != null) return explicitBottomMargin;
+    if (keyboardInset > 8.0) return keyboardInset + AppSpace.md;
+    if (hasNavBar) {
+      return (bottomSafeInset > 0 ? bottomSafeInset : AppSpace.xs) +
+          AppSize.navH +
+          AppSpace.xs;
+    }
+    return (bottomSafeInset > 0 ? bottomSafeInset : AppSpace.md) + AppSpace.sm;
+  }
 
   static void _showFallback(
     BuildContext context,
     String message,
     AppSnackbarType type,
     Duration duration, {
-    bool hasNavBar = true,
+    required bool hasNavBar,
     double? bottomMargin,
   }) {
     final palette = context.palette;
     final textTheme = context.text;
+    final style = _resolveToastStyle(type, palette);
 
-    Color iconColor;
-    IconData icon;
-    switch (type) {
-      case AppSnackbarType.success:
-        iconColor = palette.success;
-        icon = Icons.check_circle_rounded;
-        break;
-      case AppSnackbarType.info:
-        iconColor = palette.primary;
-        icon = Icons.info_rounded;
-        break;
-      case AppSnackbarType.error:
-        iconColor = palette.error;
-        icon = Icons.error_rounded;
-        break;
-    }
-
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final effectiveBottomMargin = bottomMargin ??
-        (keyboardInset > 0
-            ? keyboardInset + AppSpace.md
-            : (hasNavBar
-                ? (bottomInset > 0 ? bottomInset : AppSpace.xs) +
-                    AppSize.navH +
-                    AppSpace.xs
-                : (bottomInset > 0 ? bottomInset : AppSpace.md) +
-                    AppSpace.sm));
+    final effectiveBottomMargin = _computeBottomMargin(
+      explicitBottomMargin: bottomMargin,
+      keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+      bottomSafeInset: MediaQuery.paddingOf(context).bottom,
+      hasNavBar: hasNavBar,
+    );
 
     ScaffoldMessenger.maybeOf(context)
       ?..clearSnackBars()
@@ -265,7 +326,7 @@ class AppSnackbar {
             ),
             child: Row(
               children: [
-                Icon(icon, size: AppIcon.md, color: iconColor),
+                Icon(style.icon, size: AppIcon.md, color: style.iconColor),
                 const SizedBox(width: AppSpace.sm),
                 Expanded(
                   child: Text(
@@ -282,253 +343,5 @@ class AppSnackbar {
           ),
         ),
       );
-  }
-}
-
-class _ToastWidget extends StatefulWidget {
-  final String message;
-  final AppSnackbarType type;
-  final double bottomMargin;
-  final Duration displayDuration;
-  final ValueChanged<_ToastWidgetState> onStateCreated;
-  final VoidCallback onDismissed;
-
-  const _ToastWidget({
-    super.key,
-    required this.message,
-    required this.type,
-    required this.bottomMargin,
-    required this.displayDuration,
-    required this.onStateCreated,
-    required this.onDismissed,
-  });
-
-  @override
-  State<_ToastWidget> createState() => _ToastWidgetState();
-}
-
-class _ToastWidgetState extends State<_ToastWidget>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<Offset> _slideAnimation;
-  late final Animation<double> _fadeAnimation;
-  late String _message;
-  late AppSnackbarType _type;
-  Timer? _timer;
-  bool _isDismissing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _message = widget.message;
-    _type = widget.type;
-    widget.onStateCreated(this);
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: AppMotion.base,
-      reverseDuration: AppMotion.toastDismiss,
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.45),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-    );
-
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-
-    _controller.forward();
-
-    _timer = Timer(widget.displayDuration, dismiss);
-  }
-
-  void update({
-    required String message,
-    required AppSnackbarType type,
-    required Duration duration,
-  }) {
-    if (!mounted) return;
-    _timer?.cancel();
-    setState(() {
-      _message = message;
-      _type = type;
-    });
-
-    if (_isDismissing) {
-      _isDismissing = false;
-      _controller.forward();
-    }
-
-    _timer = Timer(duration, dismiss);
-  }
-
-  void dismissImmediate() {
-    _timer?.cancel();
-    _isDismissing = true;
-    _controller.stop();
-  }
-
-  void dismiss() {
-    if (_isDismissing) return;
-    _isDismissing = true;
-    _timer?.cancel();
-
-    _controller.reverse().then((_) {
-      if (mounted) {
-        widget.onDismissed();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final textTheme = context.text;
-
-    Color iconColor;
-    Color badgeColor;
-    Color borderColor;
-    IconData icon;
-
-    switch (_type) {
-      case AppSnackbarType.success:
-        iconColor = palette.success;
-        badgeColor = palette.success.withValues(alpha: 0.15);
-        borderColor = palette.success.withValues(alpha: 0.35);
-        icon = Icons.check_circle_rounded;
-        break;
-      case AppSnackbarType.info:
-        iconColor = palette.primary;
-        badgeColor = palette.primary.withValues(alpha: 0.15);
-        borderColor = palette.gold.withValues(alpha: 0.35);
-        icon = Icons.info_rounded;
-        break;
-      case AppSnackbarType.error:
-        iconColor = palette.error;
-        badgeColor = palette.error.withValues(alpha: 0.15);
-        borderColor = palette.error.withValues(alpha: 0.35);
-        icon = Icons.error_rounded;
-        break;
-    }
-
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(bottom: widget.bottomMargin),
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: Dismissible(
-                  key: const ValueKey('app_toast_dismissible'),
-                  direction: DismissDirection.down,
-                  onDismissed: (_) => dismiss(),
-                  child: Material(
-                    color: Colors.transparent,
-                    elevation: 0,
-                    child: Container(
-                      margin: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpace.lg,
-                      ),
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      decoration: BoxDecoration(
-                        borderRadius: AppRadius.lgRadius,
-                        boxShadow: palette.shadow,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: AppRadius.lgRadius,
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                          child: Material(
-                            color: palette.surfaceRaised.withValues(alpha: 0.94),
-                            child: InkWell(
-                              onTap: dismiss,
-                              child: Container(
-                                padding: const EdgeInsetsDirectional.fromSTEB(
-                                  AppSpace.md,
-                                  AppSpace.sm,
-                                  AppSpace.md,
-                                  AppSpace.sm,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: AppRadius.lgRadius,
-                                  border: Border.all(
-                                    color: borderColor,
-                                    width: 1.2,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 28,
-                                      height: 28,
-                                      decoration: BoxDecoration(
-                                        color: badgeColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Center(
-                                        child: Icon(
-                                          icon,
-                                          size: AppIcon.sm,
-                                          color: iconColor,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.sm),
-                                    Flexible(
-                                      child: AnimatedSwitcher(
-                                        duration: AppMotion.fast,
-                                        child: Text(
-                                          _message,
-                                          key: ValueKey<String>(_message),
-                                          style: textTheme.label.copyWith(
-                                            color: palette.text,
-                                          ),
-                                          softWrap: true,
-                                          maxLines: 4,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpace.xs),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

@@ -216,8 +216,8 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                           const SizedBox(height: AppSpace.xxs),
                           Text(
                             featured.isComplete
-                                ? 'تقبل الله، أتممت ${featured.totalPages} صفحة'
-                                : '$nextLocation • ${featured.completedPages} من ${featured.totalPages} ($pct%)',
+                                ? 'تقبل الله، أتممت ${KhatmahPlan.mushafPageCount} صفحة'
+                                : '$nextLocation • ${featured.mushafCompletedPages} من ${KhatmahPlan.mushafPageCount} ($pct%)',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: text.caption.copyWith(

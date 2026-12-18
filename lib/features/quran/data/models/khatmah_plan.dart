@@ -30,13 +30,24 @@ class KhatmahPlan {
 
   static const int mushafPageCount = 604;
 
-  int get totalPages => mushafPageCount - startPage + 1;
+  /// Number of pages spanned by this plan from [startPage] through page 604.
+  int get planTotalPages => mushafPageCount - startPage + 1;
 
+  /// Total Quran Mushaf pages — always anchored at 604 regardless of [startPage].
+  int get totalPages => mushafPageCount;
+
+  /// Number of pages completed inside this plan since [startPage].
   int get completedPages => completedPageNumbers.length;
 
-  int get remainingPages => (totalPages - completedPages).clamp(0, totalPages);
+  /// Cumulative Mushaf page progress including pages prior to [startPage].
+  int get mushafCompletedPages =>
+      (startPage - 1 + completedPages).clamp(0, mushafPageCount);
 
-  double get progress => totalPages == 0 ? 0 : completedPages / totalPages;
+  int get remainingPages =>
+      (planTotalPages - completedPages).clamp(0, planTotalPages);
+
+  double get progress =>
+      mushafPageCount == 0 ? 0 : mushafCompletedPages / mushafPageCount;
 
   bool get isPaused => pausedAt != null;
 
@@ -117,14 +128,15 @@ class KhatmahPlan {
     final todayDate = _dateOnly(today);
     final elapsedDays = (todayDate.difference(_dateOnly(createdAt)).inDays + 1)
         .clamp(1, 3650);
-    final expectedByNow = (elapsedDays * pagesPerDay).clamp(0, totalPages);
+    final expectedByNow = (elapsedDays * pagesPerDay).clamp(0, planTotalPages);
     return completedPages - expectedByNow;
   }
 
   /// Next major Quranic milestone remaining for this plan, or null when done.
   ({String title, int pagesLeft})? nextMilestone() {
-    if (isComplete || totalPages <= 0) return null;
-    final ratio = completedPages / totalPages;
+    if (isComplete) return null;
+    final reached = mushafCompletedPages;
+    final ratio = reached / mushafPageCount;
     const milestones = <({double fraction, String title})>[
       (fraction: 0.25, title: 'ربع الختمة'),
       (fraction: 0.50, title: 'نصف الختمة'),
@@ -133,11 +145,11 @@ class KhatmahPlan {
     ];
     for (final m in milestones) {
       if (ratio < m.fraction) {
-        final targetCount = (totalPages * m.fraction).ceil().clamp(
+        final targetCount = (mushafPageCount * m.fraction).ceil().clamp(
           1,
-          totalPages,
+          mushafPageCount,
         );
-        final left = (targetCount - completedPages).clamp(1, totalPages);
+        final left = (targetCount - reached).clamp(1, mushafPageCount);
         return (title: m.title, pagesLeft: left);
       }
     }

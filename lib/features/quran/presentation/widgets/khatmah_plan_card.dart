@@ -221,7 +221,7 @@ class KhatmahPlanCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${plan.completedPages} من ${plan.totalPages} صفحة',
+                  '${plan.mushafCompletedPages} من ${KhatmahPlan.mushafPageCount} صفحة',
                   style: text.bodySmall.copyWith(color: palette.textMuted),
                 ),
               ),

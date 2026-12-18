@@ -1,3 +1,12 @@
+## Stage R144 — Khatma 604-Page Anchor & App-Wide Toast Positioning/Dedup (18 December 2026)
+
+- **Branch / Tag**: `ui/r144-khatmah-604-and-toast-fixes` (`ui-r144-done`), fast-forward merged to `main`.
+- **Khatma 604 Denominator & Mushaf Position (`khatmah_plan.dart`, `khatmah_plan_service.dart`, `khatmah_plan_card.dart`, `quran_khatmah_entry.dart`, `khatmah_plan_editor_sheet.dart`, `khatmah_record_pages_sheet.dart`, `khatmah_page.dart`)**:
+  - Kept `KhatmahPlan.totalPages` permanently anchored at `604` (`planTotalPages` for internal span), introduced `mushafCompletedPages` (`(startPage - 1 + completedPages).clamp(0, 604)`) for progress bars/milestones/cards when starting at page `> 1` (e.g. page 200), added live target-page preview and explicit `604` context in `KhatmahRecordPagesSheet` & `KhatmahPlanEditorSheet`, and pluralized Khatma recorded-page toasts cleanly.
+- **App-Wide Toast Keyboard Handling, Placement & Single-Overlay Lock (`app_snackbar.dart`, `app_toast_overlay.dart`, `nav_bar.dart`, `app_shell.dart`, `app_sheet.dart`, `salaf_gem_share_sheet.dart`, `dhikr_moment_settings_sheet.dart`, `adhkar_notification_sheet.dart`, `battery_reliability_sheet.dart`)**:
+  - Split toast overlay into `app_toast_overlay.dart` (`<= 339` lines), added `AppNavBarScope` so pushed routes/sheets stay cleanly near the bottom without floating at nav height, unfocused keyboards cleanly on `AppSheet` / Khatma submits, tracked root `Overlay` `viewInsets` dynamically with post-keyboard deferral (`EditableText` focus check + `AnimatedPadding`), enforced a tokenized single-entry overlay (`_entryToken` + Material `clearSnackBars`), and migrated remaining raw `ScaffoldMessenger` sheets to `AppSnackbar`.
+- **Verification**: `ui_lint_v2.py --strict` (`OK`), `flutter analyze --no-pub` (`No issues found!`), `+78` tests across `13` suites ([r144_khatmah_604_and_snackbar_test.dart](file:///d:/Projects/talib_ilm-main/test/r144_khatmah_604_and_snackbar_test.dart), `app_snackbar_test`, `r143`, `r142`, `r126`, `r125`, `r123`, `r107`, `r98`, `dhikr_moment`, `salaf_gems`, `more_page`, `golden/quran_golden_test.dart`), and `flutter build apk --debug --no-pub` succeeded.
+
 ## Stage R143 — Smooth App Entry, Surah Entry & Surah Exit Performance (18 December 2026)
 
 - **Branch / Tag**: `ui/r143-smooth-app-and-surah-transitions` (`ui-r143-done`), fast-forward merged to `main`.
@@ -571,28 +580,4 @@
   - Signed split release APKs (`arm64-v8a` / `armeabi-v7a`) and iOS `.ipa` release tag were intentionally skipped in Stage 3 until Stage 4 completes all `11` Funoon.
   - Pre-existing pixel drift (`0.01%–0.55%`) in unrelated book/sharh cards under `test/golden/ilm_golden_test.dart` (untouched in R105) and unrelated non-quiz Flutter test suites were not run in this stage.
 
-## Stage R104 — Pillar 1 Complete Rewrite (Aqidah, Fiqh, Usul & Hadith) on 5-Tier Ahl al-Sunnah Scale (14 December 2026)
-
-- **Branch / Tag**: `ui/r104-tiered-pillar1-aqidah-fiqh-usul-hadith` · `ui-r104-done`
-- **Summary**:
-  - Created the reusable tiered quiz bank pipeline in [tool/quiz_banks/common.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/common.py), [tool/build_tiered_quiz_bank.py](file:///d:/Projects/talib_ilm-main/tool/build_tiered_quiz_bank.py), and Pillar 1 source modules ([bank_aqidah.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_aqidah.py), [bank_fiqh.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_fiqh.py), [bank_usul.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_usul.py), and [bank_hadith.py](file:///d:/Projects/talib_ilm-main/tool/quiz_banks/bank_hadith.py)).
-  - Rewrote all `487` questions across Pillar 1 with calibrated difficulty escalation (`1..5`), balanced option lengths & answer positions (`0..3`), `levelId`/`fanId`/`cognitiveType` annotations, and strict Ahl al-Sunnah wal-Jama'ah (Salafi) scholarship:
-    - `aqidah` (`7` levels, `123` Qs: `30` Dart + `93` Dump) in [quiz_aqidah_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_aqidah_catalog.dart)
-    - `fiqh` (`8` levels, `139` Qs: `30` Dart + `109` Dump) in [quiz_fiqh_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_fiqh_catalog.dart)
-    - `usul` (`6` levels, `104` Qs: `30` Dart + `74` Dump) in [quiz_usul_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_usul_catalog.dart)
-    - `hadith` (`7` levels, `121` Qs: `30` Dart + `91` Dump) in [quiz_hadith_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_hadith_catalog.dart)
-  - Merged Pillar 1 updates cleanly into [quiz_questions_dump.json](file:///d:/Projects/talib_ilm-main/assets/data/quiz_questions_dump.json) (`version: 2.2.0`, `1,149` dump questions; `1,479` total unique verified questions repo-wide) while preserving Stages 3–4 Funoon untouched for upcoming stages.
-  - Wrapped hero star-progress text and stage-header text in `Flexible` inside [fan_quiz_levels_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/fan_quiz_levels_page.dart) after catching a `59px` horizontal `RenderFlex` overflow at `1.5x` scale in Dark mode.
-  - Added regression coverage in [r104_pillar1_quiz_rigor_test.dart](file:///d:/Projects/talib_ilm-main/test/r104_pillar1_quiz_rigor_test.dart) (`1.0x`, `1.5x`, and `2.0x` scale verification plus strict syllabus/difficulty/Ahl al-Sunnah checks).
-- **Verification**:
-  - `python tool/audit_quizzes.py` → `1,479` unique verified questions (`330` Dart + `1,149` Dump), `Errors found: 0`.
-  - `python tool/audit_quizzes.py --strict-difficulty --fan aqidah` / `fiqh` / `usul` / `hadith` → `Errors found: 0` on all `4` Pillar 1 Funoon.
-  - `python -m unittest tool/test_audit_quizzes_gates.py` → `4` passed (`OK`).
-  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
-  - `flutter analyze --no-pub` → `No issues found!`.
-  - Targeted `9` Flutter quiz test suites → `47` passed, `0` failed.
-  - `flutter build apk --debug --no-pub` → built `build\app\outputs\flutter-apk\app-debug.apk`.
-- **Open issues**:
-  - Signed split release APKs (`arm64-v8a` / `armeabi-v7a`) and the iOS `.ipa` release tag remain deferred until Stage 4 (`R106`) completes Stages 3–4 Funoon (`quran`, `tajweed`, `arabic`, `seerah`, `sahaba`, `prophets_names`, `adab`) so `--strict-difficulty` passes repo-wide first; unrelated non-quiz Dart test suites were not executed in this stage.
-
-> Older completed stages (`R0`–`R103`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).
+> Older completed stages (`R0`–`R104`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).

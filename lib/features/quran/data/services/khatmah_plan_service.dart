@@ -288,7 +288,7 @@ class KhatmahPlanService {
     final dailyProgress = Map<String, int>.of(current.dailyProgress);
     final key = _dateKey(date);
     dailyProgress[key] = (dailyProgress[key] ?? 0) + newlyCompleted;
-    final completed = completedPageNumbers.length == current.totalPages;
+    final completed = completedPageNumbers.length == current.planTotalPages;
     return current.copyWith(
       completedPageNumbers: completedPageNumbers,
       dailyProgress: dailyProgress,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_palette.dart';
 import '../../../core/services/dhikr_moment_service.dart';
+import '../../../shared/widgets/app_snackbar.dart';
 import 'widgets/dhikr_content_option_tile.dart';
 
 class DhikrMomentSettingsSheet {
@@ -135,9 +136,7 @@ class _DhikrMomentSettingsFormState extends State<_DhikrMomentSettingsForm>
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.info(context, message);
   }
 
   Future<void> _pickWindowTime(bool isStart) async {

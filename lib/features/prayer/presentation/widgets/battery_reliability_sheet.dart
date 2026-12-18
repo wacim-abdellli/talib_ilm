@@ -67,7 +67,6 @@ class _BatteryReliabilitySheetState extends State<BatteryReliabilitySheet> {
           AppSnackbar.success(
             context,
             'تم استثناء التطبيق بنجاح، وستعمل تنبيهات الأذان بدقة كاملة.',
-            hasNavBar: true,
           );
         }
       }

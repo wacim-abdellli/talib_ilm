@@ -48,10 +48,17 @@ class AppSheet extends StatelessWidget {
       elevation: 0,
       barrierColor: context.palette.brandDark.withValues(alpha: 0.55),
       builder: (ctx) {
-        final sheetContent = SafeArea(
-          top: false,
-          bottom: false,
-          child: builder(ctx),
+        final sheetContent = PopScope(
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              FocusManager.instance.primaryFocus?.unfocus();
+            }
+          },
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: builder(ctx),
+          ),
         );
         return _KeyboardAwareSheetViewport(
           maxHeightFactor: maxHeightFactor,
