@@ -14,6 +14,7 @@ class AppPolicy {
   static const Duration microPause = Duration(milliseconds: 50);
   static const Duration debounce = Duration(milliseconds: 500);
   static const Duration seekStep = Duration(seconds: 5);
+  static const Duration lastReadCommitThreshold = Duration(seconds: 5);
   static const Duration khatmahPageReadThreshold = Duration(seconds: 15);
   static const Duration defaultDhuhaWindow = Duration(hours: 4, minutes: 30);
 

@@ -13,7 +13,6 @@ import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/icon_badge.dart';
 import '../../data/models/surah_objectives_card.dart';
 import '../../data/services/quran_surah_objectives_service.dart';
-import '../../data/services/reading_history_service.dart';
 import 'mushaf_page_viewer.dart';
 
 /// Scholarly bottom sheet presenting the comprehensive objectives, themes,
@@ -103,11 +102,6 @@ class _SurahObjectivesSheetState extends State<SurahObjectivesSheet> {
 
     final targetPage = quran.getPageNumber(surah, ayah);
     QcfFontLoader.preloadPages(targetPage, radius: 2);
-    ReadingHistoryService.recordReading(
-      surah: surah,
-      ayah: ayah,
-      page: targetPage,
-    );
     navigator.push(
       buildFadeRoute(
         page: MushafPageViewer(

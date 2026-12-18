@@ -9,6 +9,7 @@ import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_ui.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
+import '../../data/models/quran_index_search_helper.dart';
 import '../../data/models/quran_reader_index.dart';
 import '../../data/services/bookmark_service.dart';
 import '../../data/services/mushaf_session_tracker.dart';
@@ -31,6 +32,7 @@ class MushafPageViewer extends StatefulWidget {
   final int? initialSurah;
   final int? initialAyah;
   final String? khatmahPlanId;
+  final DateTime Function()? clock;
 
   const MushafPageViewer({
     super.key,
@@ -38,6 +40,7 @@ class MushafPageViewer extends StatefulWidget {
     this.initialSurah,
     this.initialAyah,
     this.khatmahPlanId,
+    this.clock,
   });
 
   @override
@@ -108,21 +111,14 @@ class _MushafPageViewerState extends State<MushafPageViewer>
         }
       });
 
-    int startPage = 1;
-    if (widget.initialPage != null) {
-      startPage = widget.initialPage!.clamp(1, 604);
-      final pageData = quran.getPageData(startPage);
-      if (pageData.isNotEmpty) {
-        _currentSurah = widget.initialSurah ?? (pageData.first['surah'] as int);
-        _currentAyah = widget.initialAyah ?? (pageData.first['start'] as int);
-      }
-    } else if (widget.initialSurah != null) {
-      _currentSurah = widget.initialSurah!.clamp(1, 114);
-      _currentAyah = widget.initialAyah ?? 1;
-      startPage = quran
-          .getPageNumber(_currentSurah, _currentAyah)
-          .clamp(1, 604);
-    }
+    final entry = QuranIndexSearchHelper.resolveViewerEntryCoordinates(
+      initialPage: widget.initialPage,
+      initialSurah: widget.initialSurah,
+      initialAyah: widget.initialAyah,
+    );
+    _currentPage = entry.page;
+    _currentSurah = entry.surah;
+    _currentAyah = entry.ayah;
 
     if (widget.initialAyah != null && widget.initialSurah != null) {
       _selectedSurah = widget.initialSurah;
@@ -130,15 +126,16 @@ class _MushafPageViewerState extends State<MushafPageViewer>
       _triggerTargetedAyahHighlight();
     }
 
-    _currentPage = startPage;
-    unawaited(QuranReaderPreferences.saveLastPage(startPage));
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     final isAppResumed =
         lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
     _sessionTracker = MushafSessionTracker(
-      initialPage: startPage,
+      initialPage: _currentPage,
+      initialSurah: _currentSurah,
+      initialAyah: _currentAyah,
       isAppResumed: isAppResumed,
       khatmahPlanId: widget.khatmahPlanId,
+      clock: widget.clock,
     );
     _pageController = PageController(initialPage: _currentPage - 1);
     _positionNotifier = ValueNotifier(
@@ -162,6 +159,22 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _audioService.activeAyahNotifier.addListener(_onAudioAyahChanged);
   }
 
+  void _syncPosition({bool updateTracker = true}) {
+    _positionNotifier.value = QuranPosition(
+      surah: _currentSurah,
+      ayah: _currentAyah,
+      page: _currentPage,
+      juz: quran.getJuzNumber(_currentSurah, _currentAyah),
+    );
+    if (updateTracker) {
+      _sessionTracker.updateActivePosition(
+        surah: _currentSurah,
+        ayah: _currentAyah,
+        page: _currentPage,
+      );
+    }
+  }
+
   void _onAudioAyahChanged() {
     if (_audioService.isFullSurahModeNotifier.value ||
         _audioService.isDownloadedQueueOnly) {
@@ -175,6 +188,9 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     if (targetPage != _currentPage) {
       _jumpToPage(targetPage);
     }
+    _currentSurah = surah;
+    _currentAyah = ayah;
+    _syncPosition();
   }
 
   void _onAudioError() {
@@ -196,12 +212,15 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _targetedAyahTimer?.cancel();
     _lastReadFadeController.dispose();
     _targetedAyahFadeController.dispose();
-    unawaited(_sessionTracker.dispose(currentSurah: _currentSurah));
+    unawaited(
+      _sessionTracker.dispose(
+        currentSurah: _currentSurah,
+        currentAyah: _currentAyah,
+      ),
+    );
     _audioService.activeAyahNotifier.removeListener(_onAudioAyahChanged);
     _audioService.errorNotifier.removeListener(_onAudioError);
     _preloadDebounceTimer?.cancel();
-
-    QuranReaderPreferences.saveLastPage(_currentPage);
 
     _positionNotifier.dispose();
     _pageController.dispose();
@@ -269,18 +288,24 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     final lastRead = hasSaved ? await BookmarkService.getLastRead() : null;
     final bookmarks = await bookmarksFuture;
     if (!mounted) return;
+    final adoptFasila =
+        widget.initialSurah == null &&
+        widget.initialAyah == null &&
+        lastRead?.page == _currentPage &&
+        lastRead?.ayah != null;
     setState(() {
       _lastReadSurah = lastRead?.surah;
       _lastReadAyah = lastRead?.ayah;
       _lastReadPage = lastRead?.page;
       _bookmarkedAyahs = bookmarks.map((b) => '${b.surah}:${b.ayah}').toSet();
-      if (widget.initialAyah == null &&
-          _lastReadPage == _currentPage &&
-          _lastReadAyah != null) {
+      if (adoptFasila) {
         _currentSurah = _lastReadSurah!;
         _currentAyah = _lastReadAyah!;
       }
     });
+    if (adoptFasila) {
+      _syncPosition();
+    }
 
     if (_lastReadPage == _currentPage &&
         _lastReadAyah != null &&
@@ -304,7 +329,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
       QuranReaderPreferences.saveTajweedEnabled(_isTajweedEnabled),
       QuranReaderPreferences.saveThemeMode(_themeMode),
       QuranReaderPreferences.saveKeepScreenAwake(_keepScreenAwake),
-      QuranReaderPreferences.saveLastPage(_currentPage),
     ]);
   }
 
@@ -319,7 +343,6 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     _selectedSurah = null;
     _selectedAyah = null;
 
-    _sessionTracker.onPageChanged(page);
     _currentPage = page;
     final pageData = quran.getPageData(page);
     if (pageData.isNotEmpty) {
@@ -334,17 +357,15 @@ class _MushafPageViewerState extends State<MushafPageViewer>
         _currentAyah = pageData.first['start'] as int;
       }
     }
-    _positionNotifier.value = QuranPosition(
+    _sessionTracker.onPageChanged(
+      page,
       surah: _currentSurah,
       ayah: _currentAyah,
-      page: _currentPage,
-      juz: quran.getJuzNumber(_currentSurah, _currentAyah),
     );
+    _syncPosition(updateTracker: false);
     _preloadDebounceTimer?.cancel();
     _preloadDebounceTimer = Timer(AppMotion.searchDebounce, () {
       QcfFontLoader.preloadPages(page, radius: 2);
-      // Batch the disk write with the preload so it doesn't fire on every swipe.
-      QuranReaderPreferences.saveLastPage(page);
     });
   }
 
@@ -358,6 +379,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
       _sessionTracker.onLifecycleChanged(
         isResumed: resumed,
         currentSurah: _currentSurah,
+        currentAyah: _currentAyah,
       ),
     );
   }
@@ -383,6 +405,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
       _selectedSurah = surah;
       _selectedAyah = ayah;
     });
+    _syncPosition();
     _triggerTargetedAyahHighlight();
   }
 
@@ -443,6 +466,7 @@ class _MushafPageViewerState extends State<MushafPageViewer>
       _selectedSurah = surah;
       _selectedAyah = ayah;
     });
+    _syncPosition();
 
     _pausePageTracking();
     try {
@@ -504,7 +528,12 @@ class _MushafPageViewerState extends State<MushafPageViewer>
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          unawaited(_sessionTracker.syncKhatmahPosition());
+          unawaited(
+            _sessionTracker.commitOnExit(
+              currentSurah: _currentSurah,
+              currentAyah: _currentAyah,
+            ),
+          );
         }
       },
       child: Scaffold(

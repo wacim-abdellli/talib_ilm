@@ -1,4 +1,23 @@
-﻿## Stage R102 — Compact Header Icons, Badges & Pill Sizing (14 December 2026)
+﻿## Stage R103 — Tiered Quiz Difficulty Engine, UI Badges & Ahl al-Sunnah Auditor (14 December 2026)
+
+- **Branch / Tag**: `ui/r103-tiered-quiz-engine-and-auditor` · `ui-r103-done`
+- **Summary**:
+  - Restored [pubspec.yaml](file:///d:/Projects/talib_ilm-main/pubspec.yaml#L4) to `1.0.8+2012` cleanly until the Stage 4 (R106) full Ikhtibarat rewrite finishes.
+  - Extended `QuizQuestion` and `QuizLevel` ([islamic_quiz_models.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/models/islamic_quiz_models.dart)) with `difficulty` (`1..5`), `cognitiveType`, `effectiveDifficulty`, `difficultyLabelFor()`, `copyWith()`, and `difficultyTier`/`difficultyLabel` metadata.
+  - Added ascending `difficultyTier` (`1..5`) across all `86` syllabus descriptors in [quiz_manhaj_syllabus.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_manhaj_syllabus.dart) and upgraded `partitionQuestionsIntoManhajLevels` to route strictly by explicit `levelId` and sort ascending by `difficulty` whenever a complete `<= 20`/level bank is supplied (keeping fallback balanced chunking cleanly for untagged pools).
+  - Updated [islamic_quiz_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/islamic_quiz_catalog.dart) (`30%` Foundation / `40%` Intermediate / `30%` Mastery rotating daily challenge) and preserved `difficulty`/`cognitiveType` in `shuffleQuestionOptions` ([quiz_question_navigator_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_question_navigator_sheet.dart)).
+  - Added palette-token difficulty badges to [fan_quiz_level_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/fan_quiz_level_card.dart) (with `Flexible` button text preventing `2.0x` scale overflow) and [quiz_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_session_page.dart) (`599 <= 600` lines), plus the `'مستوى الصعوبة'` filter in [custom_quiz_builder_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/custom_quiz_builder_sheet.dart).
+  - Upgraded [audit_quizzes.py](file:///d:/Projects/talib_ilm-main/tool/audit_quizzes.py) with Ahl al-Sunnah wal-Jama'ah doctrinal safety checks (`check_ahl_sunnah_doctrinal_safety`) and `--strict-difficulty` psychometric/monotonicity gates (`check_strict_difficulty_bank`), backed by [test_audit_quizzes_gates.py](file:///d:/Projects/talib_ilm-main/tool/test_audit_quizzes_gates.py) and [r103_tiered_quiz_engine_test.dart](file:///d:/Projects/talib_ilm-main/test/r103_tiered_quiz_engine_test.dart).
+- **Verification**:
+  - `python tool/audit_quizzes.py` → `1,478` unique verified questions, `Errors found: 0`.
+  - `python -m unittest tool/test_audit_quizzes_gates.py` → `4` passed (`OK`).
+  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
+  - `flutter analyze --no-pub` → `No issues found!`.
+  - Targeted Dart quiz suites (`8` files: `r103_tiered_quiz_engine_test.dart`, `r90_quiz_audit_and_flex_ux_test.dart`, `quiz_manhaj_and_session_resume_test.dart`, `quiz_catalog_and_progress_invariants_test.dart`, `quiz_dump_service_test.dart`, `quiz_dump_preload_test.dart`, `islamic_quiz_test.dart`, `ilm_realtime_resume_and_quiz_test.dart`) → `43` passed, `0` failed.
+- **Open issues**:
+  - Release APK builds and `assets/data/quiz_questions_dump.json` / `quiz_*_catalog.dart` content rewrites are intentionally deferred to Stages 2–4 (R104–R106) where `--strict-difficulty` will pass `0` errors across all `11` Funoon; unrelated non-quiz Dart suites were not run.
+
+## Stage R102 — Compact Header Icons, Badges & Pill Sizing (14 December 2026)
 
 - **Branch / Tag**: `ui/r102-compact-header-icons` · `ui-r102-done`
 - **Summary**:

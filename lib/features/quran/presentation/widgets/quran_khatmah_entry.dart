@@ -181,14 +181,37 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            featured.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall.copyWith(
-                              color: palette.text,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: AppSpace.sm,
+                                  vertical: AppSpace.xxs,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: palette.primarySoft,
+                                  borderRadius: AppRadius.pillRadius,
+                                ),
+                                child: Text(
+                                  'خطة الختمة',
+                                  style: text.captionHeavy.copyWith(
+                                    color: palette.onPrimarySoft,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpace.sm),
+                              Expanded(
+                                child: Text(
+                                  featured.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleSmall.copyWith(
+                                    color: palette.text,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: AppSpace.xxs),
                           Text(
@@ -281,7 +304,7 @@ class _QuranKhatmahEntryState extends State<QuranKhatmahEntry> {
                     final actionButton = !featured.isComplete && !featured.isPaused
                         ? AppButton.tonal(
                             label: remainingToday == 0
-                                ? 'تابع القراءة'
+                                ? 'مواصلة الختمة'
                                 : 'ابدأ الورد',
                             icon: Icons.menu_book_rounded,
                             size: AppButtonSize.sm,

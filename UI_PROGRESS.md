@@ -1,3 +1,14 @@
+## Stage R142 — Canonical 5s Quran Last-Read, Khatma Separation & Illuminated Suwar UI (18 December 2026)
+
+- **Branch / Tag**: `ui/r142-quran-last-read-khatma-and-suwar-ui` (`ui-r142-done`), fast-forward merged to `main`.
+- **Canonical 5s Dwell Tracking & Khatma Separation (`app_policy.dart`, `quran_reader_preferences.dart`, `quran_index_search_helper.dart`, `mushaf_session_tracker.dart`, `mushaf_page_viewer.dart`, `quran_page.dart`, `reading_history_sheet.dart`, `surah_objectives_sheet.dart`, `quran_khatmah_entry.dart`)**:
+  - Added `AppPolicy.lastReadCommitThreshold` (`5s`) and stored confirmed general coordinates (`surah`, `ayah`, `page`, `timestamp`) in `QuranReaderPreferences.lastReadStateKey` with synchronous `lastReadNotifier` updates so shared pages (e.g. Surah Al-Falaq `113` on Page `604`) retain the exact Surah, while `< 5s` accidental peeks and older `BookmarkService` fasila anchors never overwrite active `آخر قراءة`.
+  - Isolated Khatma sessions (`khatmahPlanId != null`) so Khatma reading never updates general `آخر قراءة` or `ReadingHistoryService`, and clarified `QuranKhatmahEntry` with a `'خطة الختمة'` badge pill and `'مواصلة الختمة'` action.
+- **Alive Suwar List (`surah_card.dart`, `quran_index_slivers.dart`, `quran_search_results_view.dart`)**:
+  - Replaced plain concentric circles with an 8-pointed Rub-el-Hizb geometric `SurahNumberMedallion` painter (`FractionallySizedBox` centered numerals), upgraded `SurahCard` into Calm-Scholar `AppCard` rows with Kaaba/Mosque revelation badges, proper Arabic verse plurals, `ص N` page pills, and live `'آخر قراءة'` highlights.
+- **Verification**:
+  - `python tool/ui_lint_v2.py --strict` (`OK`, `8` allow markers), `dart analyze` across all modified/new files (`No issues found!`), and `+127` tests passing across `21` Quran, Khatma, Audio, Search, Objectives, and Golden suites ([r142_quran_last_read_khatma_and_suwar_ui_test.dart](file:///d:/Projects/talib_ilm-main/test/r142_quran_last_read_khatma_and_suwar_ui_test.dart), regenerated 6 `quran_*.png` goldens in [quran_golden_test.dart](file:///d:/Projects/talib_ilm-main/test/golden/quran_golden_test.dart)).
+
 ## Stage R141 — Alive Top-Left Header Pills & Light-Only Native/Flutter Splash (17 December 2026)
 
 - **Branch / Tag**: `ui/r141-alive-top-left-pills` (`ui-r141-done`), fast-forward merged to `main`.
@@ -575,26 +586,4 @@
 - **Open issues**:
   - Signed split release APKs (`arm64-v8a` / `armeabi-v7a`) and the iOS `.ipa` release tag remain deferred until Stage 4 (`R106`) completes Stages 3–4 Funoon (`quran`, `tajweed`, `arabic`, `seerah`, `sahaba`, `prophets_names`, `adab`) so `--strict-difficulty` passes repo-wide first; unrelated non-quiz Dart test suites were not executed in this stage.
 
-## Stage R103 — Tiered Quiz Difficulty Engine, UI Badges & Ahl al-Sunnah Auditor (14 December 2026)
-
-- **Branch / Tag**: `ui/r103-tiered-quiz-engine-and-auditor` · `ui-r103-done`
-- **Summary**:
-  - Restored [pubspec.yaml](file:///d:/Projects/talib_ilm-main/pubspec.yaml#L4) to `1.0.8+2012` cleanly until the Stage 4 (R106) full Ikhtibarat rewrite finishes.
-  - Extended `QuizQuestion` and `QuizLevel` ([islamic_quiz_models.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/models/islamic_quiz_models.dart)) with `difficulty` (`1..5`), `cognitiveType`, `effectiveDifficulty`, `difficultyLabelFor()`, `copyWith()`, and `difficultyTier`/`difficultyLabel` metadata.
-  - Added ascending `difficultyTier` (`1..5`) across all `86` syllabus descriptors in [quiz_manhaj_syllabus.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/quiz_manhaj_syllabus.dart) and upgraded `partitionQuestionsIntoManhajLevels` to route strictly by explicit `levelId` and sort ascending by `difficulty` whenever a complete `<= 20`/level bank is supplied (keeping fallback balanced chunking cleanly for untagged pools).
-  - Updated [islamic_quiz_catalog.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/data/catalogs/islamic_quiz_catalog.dart) (`30%` Foundation / `40%` Intermediate / `30%` Mastery rotating daily challenge) and preserved `difficulty`/`cognitiveType` in `shuffleQuestionOptions` ([quiz_question_navigator_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/quiz_question_navigator_sheet.dart)).
-  - Added palette-token difficulty badges to [fan_quiz_level_card.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/fan_quiz_level_card.dart) (with `Flexible` button text preventing `2.0x` scale overflow) and [quiz_session_page.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/pages/quiz_session_page.dart) (`599 <= 600` lines), plus the `'مستوى الصعوبة'` filter in [custom_quiz_builder_sheet.dart](file:///d:/Projects/talib_ilm-main/lib/features/ilm/presentation/widgets/custom_quiz_builder_sheet.dart).
-  - Upgraded [audit_quizzes.py](file:///d:/Projects/talib_ilm-main/tool/audit_quizzes.py) with Ahl al-Sunnah wal-Jama'ah doctrinal safety checks (`check_ahl_sunnah_doctrinal_safety`) and `--strict-difficulty` psychometric/monotonicity gates (`check_strict_difficulty_bank`), backed by [test_audit_quizzes_gates.py](file:///d:/Projects/talib_ilm-main/tool/test_audit_quizzes_gates.py) and [r103_tiered_quiz_engine_test.dart](file:///d:/Projects/talib_ilm-main/test/r103_tiered_quiz_engine_test.dart).
-- **Verification**:
-  - `python tool/audit_quizzes.py` → `1,478` unique verified questions, `Errors found: 0`.
-  - `python -m unittest tool/test_audit_quizzes_gates.py` → `4` passed (`OK`).
-  - `python tool/ui_lint_v2.py --strict` → `OK` (`allow markers used: 8 (cap 10)`).
-  - `flutter analyze --no-pub` → `No issues found!`.
-  - Targeted Dart quiz suites (`8` files: `r103_tiered_quiz_engine_test.dart`, `r90_quiz_audit_and_flex_ux_test.dart`, `quiz_manhaj_and_session_resume_test.dart`, `quiz_catalog_and_progress_invariants_test.dart`, `quiz_dump_service_test.dart`, `quiz_dump_preload_test.dart`, `islamic_quiz_test.dart`, `ilm_realtime_resume_and_quiz_test.dart`) → `43` passed, `0` failed.
-- **Open issues**:
-  - Release APK builds and `assets/data/quiz_questions_dump.json` / `quiz_*_catalog.dart` content rewrites are intentionally deferred to Stages 2–4 (R104–R106) where `--strict-difficulty` will pass `0` errors across all `11` Funoon; unrelated non-quiz Dart suites were not run.
-
-
----
-
-> Older completed stages (`R0`–`R102`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).
+> Older completed stages (`R0`–`R103`) are archived in [docs/archive/UI_PROGRESS_ARCHIVE.md](docs/archive/UI_PROGRESS_ARCHIVE.md).

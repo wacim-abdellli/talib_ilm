@@ -73,6 +73,7 @@ List<Widget> buildQuranSearchResultsSlivers({
   required int searchFilterIndex,
   required List<int> filteredSurahs,
   required List<QuranAyahMatch> filteredAyahs,
+  int? activeLastReadSurah,
   required Set<int> bookmarkedSurahSet,
   required ValueChanged<int> onOpenSurah,
   void Function(int surah, {int? ayah})? onOpenSurahWithAyah,
@@ -134,6 +135,7 @@ List<Widget> buildQuranSearchResultsSlivers({
             key: ValueKey('search_surah_$surahNum'),
             surahNumber: surahNum,
             isBookmarked: bookmarkedSurahSet.contains(surahNum),
+            isLastRead: activeLastReadSurah == surahNum,
             onTap: () => onOpenSurah(surahNum),
             onNavigateToVerse: (surah, ayah) =>
                 onOpenSurahWithAyah != null
@@ -216,6 +218,7 @@ List<Widget> buildQuranSearchResultsSlivers({
             key: ValueKey('search_all_surah_$surahNum'),
             surahNumber: surahNum,
             isBookmarked: bookmarkedSurahSet.contains(surahNum),
+            isLastRead: activeLastReadSurah == surahNum,
             onTap: () => onOpenSurah(surahNum),
             onNavigateToVerse: (surah, ayah) =>
                 onOpenSurahWithAyah != null

@@ -9,6 +9,54 @@ import 'hizb_catalog.dart';
 class QuranIndexSearchHelper {
   QuranIndexSearchHelper._();
 
+  /// Resolves the initial `(page, surah, ayah)` when opening [MushafPageViewer]
+  /// so multi-surah pages (like page 604) preserve the requested [initialSurah].
+  static ({int page, int surah, int ayah}) resolveViewerEntryCoordinates({
+    int? initialPage,
+    int? initialSurah,
+    int? initialAyah,
+  }) {
+    if (initialPage != null) {
+      final startPage = initialPage.clamp(1, 604);
+      final pageData = quran.getPageData(startPage);
+      if (pageData.isEmpty) {
+        return (
+          page: startPage,
+          surah: initialSurah?.clamp(1, 114) ?? 1,
+          ayah: initialAyah ?? 1,
+        );
+      }
+      final targetSurah = initialSurah?.clamp(1, 114);
+      Map? matchingEntry;
+      if (targetSurah != null) {
+        for (final entry in pageData) {
+          if (entry['surah'] == targetSurah) {
+            matchingEntry = entry;
+            break;
+          }
+        }
+      }
+      final surah = targetSurah ?? (pageData.first['surah'] as int);
+      final ayah =
+          initialAyah ??
+          (matchingEntry != null
+              ? (matchingEntry['start'] as int)
+              : (initialSurah != null
+                    ? 1
+                    : (pageData.first['start'] as int)));
+      return (page: startPage, surah: surah, ayah: ayah);
+    }
+
+    if (initialSurah != null) {
+      final surah = initialSurah.clamp(1, 114);
+      final ayah = initialAyah ?? 1;
+      final page = quran.getPageNumber(surah, ayah).clamp(1, 604);
+      return (page: page, surah: surah, ayah: ayah);
+    }
+
+    return (page: 1, surah: 1, ayah: 1);
+  }
+
   static final Map<int, String> surahSearchIndex = {
     for (int i = 1; i <= 114; i++)
       i: ArabicSearchUtils.normalize(
@@ -59,12 +107,22 @@ class QuranIndexSearchHelper {
     return results;
   }
 
-  /// Resolves the canonical resume position from the latest saved Mushaf page
-  /// or explicit fasila anchor.
+  /// Resolves the canonical general resume position from the confirmed latest
+  /// reading coordinates, legacy [lastPage], or explicit fasila anchor.
   static LastRead? resolveResumePosition({
+    LastRead? generalLastRead,
     required int? lastPage,
     LastRead? savedPosition,
   }) {
+    if (generalLastRead != null) {
+      if (savedPosition != null &&
+          savedPosition.page == generalLastRead.page &&
+          savedPosition.timestamp.isAfter(generalLastRead.timestamp)) {
+        return savedPosition;
+      }
+      return generalLastRead;
+    }
+
     final page = lastPage ?? savedPosition?.page;
     if (page == null) return savedPosition;
 

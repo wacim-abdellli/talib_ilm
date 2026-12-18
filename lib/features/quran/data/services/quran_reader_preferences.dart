@@ -1,15 +1,20 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../app/theme/app_palette.dart';
+import '../models/bookmark_models.dart';
 import 'quran_audio_service.dart';
 import 'quran_tafsir_service.dart';
-import '../../../../app/theme/app_palette.dart';
 
 /// Single source for Mushaf reader preferences (persisted).
 class QuranReaderPreferences {
   QuranReaderPreferences._();
 
   static const String lastPageKey = 'dashboard_last_page';
+  static const String lastReadStateKey = 'quran_general_last_read_v1';
   static const String readingModeKey = 'mushaf_reading_mode';
   static const String tajweedKey = 'mushaf_tajweed_enabled';
   static const String themeModeKey = 'mushaf_theme_mode';
@@ -20,12 +25,17 @@ class QuranReaderPreferences {
   static const String tafsirScholarKey = 'mushaf_tafsir_scholar';
   static const String lastScrollIndexKey = 'mushaf_last_scroll_index';
 
-  // In-memory memoized snapshot
+  // In-memory memoized snapshot and live general last-read notifier
   static QuranReaderSnapshot? _cachedSnapshot;
+  static LastRead? _cachedLastRead;
+  static final ValueNotifier<LastRead?> lastReadNotifier =
+      ValueNotifier<LastRead?>(null);
 
   @visibleForTesting
   static void resetCacheForTesting() {
     _cachedSnapshot = null;
+    _cachedLastRead = null;
+    lastReadNotifier.value = null;
   }
 
   static Future<QuranReaderSnapshot> load({bool forceRefresh = false}) async {
@@ -114,8 +124,9 @@ class QuranReaderPreferences {
   }
 
   static Future<void> saveLastPage(int page) async {
+    final safePage = page.clamp(1, 604);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(lastPageKey, page);
+    await prefs.setInt(lastPageKey, safePage);
   }
 
   static Future<int?> getLastPage() async {
@@ -123,6 +134,95 @@ class QuranReaderPreferences {
     final page = prefs.getInt(lastPageKey);
     if (page == null || page < 1 || page > 604) return null;
     return page;
+  }
+
+  /// Synchronously updates the in-memory general last-read position so UI
+  /// consumers reflect confirmed reading immediately upon route pop.
+  static void updateMemoryLastRead({
+    required int surah,
+    required int ayah,
+    int? page,
+    DateTime? timestamp,
+  }) {
+    if (!Bookmark.isValidCoordinates(surah, ayah, page)) return;
+    final resolvedPage = (page ?? quran.getPageNumber(surah, ayah)).clamp(1, 604);
+    final next = LastRead(
+      surah: surah,
+      ayah: ayah,
+      page: resolvedPage,
+      timestamp: timestamp ?? DateTime.now(),
+    );
+    _cachedLastRead = next;
+    lastReadNotifier.value = next;
+  }
+
+  /// Persists confirmed general (non-Khatma) Quran reading position with exact
+  /// [surah], [ayah], and [page], keeping multi-surah pages accurate.
+  static Future<void> saveLastReadPosition({
+    required int surah,
+    required int ayah,
+    int? page,
+    DateTime? timestamp,
+  }) async {
+    if (!Bookmark.isValidCoordinates(surah, ayah, page)) return;
+    final resolvedPage = (page ?? quran.getPageNumber(surah, ayah)).clamp(1, 604);
+    final time = timestamp ?? DateTime.now();
+    updateMemoryLastRead(
+      surah: surah,
+      ayah: ayah,
+      page: resolvedPage,
+      timestamp: time,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final payload = LastRead(
+      surah: surah,
+      ayah: ayah,
+      page: resolvedPage,
+      timestamp: time,
+    );
+    await prefs.setString(lastReadStateKey, jsonEncode(payload.toJson()));
+    await prefs.setInt(lastPageKey, resolvedPage);
+  }
+
+  /// Loads the latest confirmed general (non-Khatma) reading position.
+  static Future<LastRead?> getLastReadPosition() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(lastReadStateKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final parsed = LastRead.fromJson(decoded);
+          if (Bookmark.isValidCoordinates(
+            parsed.surah,
+            parsed.ayah,
+            parsed.page,
+          )) {
+            _cachedLastRead = parsed;
+            lastReadNotifier.value = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Legacy fallback before lastReadStateKey existed (e.g., lastPageKey only).
+    final page = await getLastPage();
+    if (page == null) return _cachedLastRead;
+    final data = quran.getPageData(page);
+    if (data.isEmpty) return _cachedLastRead;
+    final surah = data.first['surah'] as int?;
+    final ayah = data.first['start'] as int?;
+    if (surah == null || ayah == null) return _cachedLastRead;
+    final fallback = LastRead(
+      surah: surah,
+      ayah: ayah,
+      page: page,
+      timestamp: DateTime.fromMillisecondsSinceEpoch(0),
+    );
+    _cachedLastRead = fallback;
+    lastReadNotifier.value = fallback;
+    return fallback;
   }
 
   static Future<void> saveLastScrollIndex(int index) async {

@@ -13,6 +13,7 @@ class QuranIndexSlivers {
   static List<Widget> buildSurahsSlivers({
     required BuildContext context,
     required List<int> filteredSurahs,
+    int? activeLastReadSurah,
     required Set<int> bookmarkedSurahSet,
     required ValueChanged<int> onOpenSurah,
     void Function(int surah, {int? ayah})? onOpenSurahWithAyah,
@@ -51,6 +52,7 @@ class QuranIndexSlivers {
             key: ValueKey('surah_$surahNum'),
             surahNumber: surahNum,
             isBookmarked: isBookmarked,
+            isLastRead: activeLastReadSurah == surahNum,
             onTap: () => onOpenSurah(surahNum),
             onNavigateToVerse: (surah, ayah) =>
                 onOpenSurahWithAyah != null

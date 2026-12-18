@@ -16,20 +16,26 @@ import '../../data/services/reading_history_service.dart';
 /// Sheet displaying chronological reading history with luxury UI touches and clear confirmation.
 class ReadingHistorySheet extends StatefulWidget {
   final ValueChanged<int> onOpenPage;
+  final void Function(int surah, int ayah)? onOpenPosition;
 
   const ReadingHistorySheet({
     super.key,
     required this.onOpenPage,
+    this.onOpenPosition,
   });
 
   static Future<void> show(
     BuildContext context, {
     required ValueChanged<int> onOpenPage,
+    void Function(int surah, int ayah)? onOpenPosition,
   }) {
     return AppSheet.show<void>(
       context: context,
       maxHeightFactor: 0.88,
-      builder: (_) => ReadingHistorySheet(onOpenPage: onOpenPage),
+      builder: (_) => ReadingHistorySheet(
+        onOpenPage: onOpenPage,
+        onOpenPosition: onOpenPosition,
+      ),
     );
   }
 
@@ -288,7 +294,11 @@ class _ReadingHistorySheetState extends State<ReadingHistorySheet> {
                               onTap: () {
                                 HapticFeedback.lightImpact();
                                 Navigator.pop(context);
-                                widget.onOpenPage(item.page);
+                                if (widget.onOpenPosition != null) {
+                                  widget.onOpenPosition!(item.surah, item.ayah);
+                                } else {
+                                  widget.onOpenPage(item.page);
+                                }
                               },
                               padding: const EdgeInsetsDirectional.all(AppSpace.md),
                               child: Row(
