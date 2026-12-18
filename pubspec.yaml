@@ -73,14 +73,10 @@ flutter_launcher_icons:
 
 flutter_native_splash:
   color: "#FFFFFF"
-  color_dark: "#000000"
   image: "assets/branding/native_badge_light.png"
-  image_dark: "assets/branding/native_badge_dark.png"
   android_12:
     color: "#FFFFFF"
-    color_dark: "#000000"
     image: "assets/branding/native_badge_light.png"
-    image_dark: "assets/branding/native_badge_dark.png"
 
 flutter:
   uses-material-design: true

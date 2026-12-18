@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/app.dart';
 import '../../../app/theme/app_palette.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../shared/navigation/app_shell.dart';
 import '../../../shared/navigation/fade_page_route.dart';
 import '../../hadith/data/services/hadith_service.dart';
@@ -159,7 +161,7 @@ class _SplashPageState extends State<SplashPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final symbolAsset = context.palette.logoSymbol;
+    final symbolAsset = AppPalette.light.logoSymbol;
     if (_precachedSymbol != symbolAsset) {
       _precachedSymbol = symbolAsset;
       precacheImage(AssetImage(symbolAsset), context);
@@ -388,104 +390,117 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    final textTheme = context.text;
+    const palette = AppPalette.light;
 
-    return Scaffold(
-      backgroundColor: palette.splashBg,
-      body: InkWell(
-        onTap: _proceedToHome,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final mediaPadding = MediaQuery.paddingOf(context);
-            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-            final centerY = constraints.maxHeight / 2;
-            final availableBelow = constraints.maxHeight -
-                (centerY + 69 + AppSpace.xl) -
-                mediaPadding.bottom -
-                AppSpace.xl;
+    // Splash always renders in serene white Light mode regardless of OS/app
+    // theme settings, handing off cleanly to the user's chosen theme afterwards.
+    return Theme(
+      data: AppTheme.lightTheme,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Builder(
+          builder: (lightContext) {
+            final textTheme = lightContext.text;
 
-            if (constraints.maxHeight >= 560 &&
-                availableBelow >= 175 &&
-                textScale <= 1.25) {
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.center,
-                    child: _buildEmblem(palette),
-                  ),
-                  PositionedDirectional(
-                    top: mediaPadding.top + AppSpace.lg,
-                    start: AppSpace.xl,
-                    end: AppSpace.xl,
-                    bottom: centerY + 69 + AppSpace.xxl,
-                    child: Align(
-                      alignment: AlignmentDirectional.bottomCenter,
-                      child: _buildBasmala(palette, textTheme),
-                    ),
-                  ),
-                  PositionedDirectional(
-                    top: centerY + 69 + AppSpace.xl,
-                    start: AppSpace.xl,
-                    end: AppSpace.xl,
-                    bottom: mediaPadding.bottom + AppSpace.xxl,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        _buildTitle(palette, textTheme),
-                        _buildFooter(palette, textTheme),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }
+            return Scaffold(
+              backgroundColor: palette.splashBg,
+              body: InkWell(
+                onTap: _proceedToHome,
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final mediaPadding = MediaQuery.paddingOf(context);
+                    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                    final centerY = constraints.maxHeight / 2;
+                    final availableBelow = constraints.maxHeight -
+                        (centerY + 69 + AppSpace.xl) -
+                        mediaPadding.bottom -
+                        AppSpace.xl;
 
-            return SafeArea(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight -
-                            mediaPadding.top -
-                            mediaPadding.bottom)
-                        .clamp(0.0, double.infinity),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpace.xl,
-                      vertical: AppSpace.xxl,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const SizedBox(height: AppSpace.lg),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            _buildBasmala(palette, textTheme),
-                            const SizedBox(height: AppSpace.xxl),
-                            _buildEmblem(palette),
-                            const SizedBox(height: AppSpace.xl),
-                            _buildTitle(palette, textTheme),
-                          ],
+                    if (constraints.maxHeight >= 560 &&
+                        availableBelow >= 175 &&
+                        textScale <= 1.25) {
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Align(
+                            alignment: AlignmentDirectional.center,
+                            child: _buildEmblem(palette),
+                          ),
+                          PositionedDirectional(
+                            top: mediaPadding.top + AppSpace.lg,
+                            start: AppSpace.xl,
+                            end: AppSpace.xl,
+                            bottom: centerY + 69 + AppSpace.xxl,
+                            child: Align(
+                              alignment: AlignmentDirectional.bottomCenter,
+                              child: _buildBasmala(palette, textTheme),
+                            ),
+                          ),
+                          PositionedDirectional(
+                            top: centerY + 69 + AppSpace.xl,
+                            start: AppSpace.xl,
+                            end: AppSpace.xl,
+                            bottom: mediaPadding.bottom + AppSpace.xxl,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                _buildTitle(palette, textTheme),
+                                _buildFooter(palette, textTheme),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return SafeArea(
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight -
+                                    mediaPadding.top -
+                                    mediaPadding.bottom)
+                                .clamp(0.0, double.infinity),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpace.xl,
+                              vertical: AppSpace.xxl,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const SizedBox(height: AppSpace.lg),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    _buildBasmala(palette, textTheme),
+                                    const SizedBox(height: AppSpace.xxl),
+                                    _buildEmblem(palette),
+                                    const SizedBox(height: AppSpace.xl),
+                                    _buildTitle(palette, textTheme),
+                                  ],
+                                ),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(height: AppSpace.xl),
+                                    _buildFooter(palette, textTheme),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(height: AppSpace.xl),
-                            _buildFooter(palette, textTheme),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
             );

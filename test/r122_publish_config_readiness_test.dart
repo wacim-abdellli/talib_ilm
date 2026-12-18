@@ -5,16 +5,18 @@ import 'package:talib_ilm/app/constants/app_strings.dart';
 
 void main() {
   group('R122 Publish Configuration & Store Readiness Audit', () {
-    test('pubspec version matches AppStrings.appVersion and dark native splash is configured', () {
+    test('pubspec version matches AppStrings.appVersion and light-only white splash is configured', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, contains('version: ${AppStrings.appVersion}+'));
-      expect(pubspec, contains('color_dark: "#000000"'));
+      expect(pubspec, contains('color: "#FFFFFF"'));
       expect(
         pubspec,
-        contains('image_dark: "assets/branding/native_badge_dark.png"'),
+        contains('image: "assets/branding/native_badge_light.png"'),
       );
+      expect(pubspec, isNot(contains('color_dark')));
+      expect(pubspec, isNot(contains('image_dark')));
       expect(
-        File('assets/branding/native_badge_dark.png').existsSync(),
+        File('assets/branding/native_badge_light.png').existsSync(),
         isTrue,
       );
     });

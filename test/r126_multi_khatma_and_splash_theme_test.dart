@@ -253,10 +253,20 @@ void main() {
         stylesNightV31,
         isNot(contains('android:windowSplashScreenBrandingImage')),
       );
+      expect(stylesNightV31, contains('#FFFFFF'));
+      expect(stylesNightV31, isNot(contains('#000000')));
+      expect(stylesNightV31, contains('Theme.Light.NoTitleBar'));
+      expect(stylesNightV31, isNot(contains('Theme.Black.NoTitleBar')));
+
+      final stylesNight = File(
+        'android/app/src/main/res/values-night/styles.xml',
+      ).readAsStringSync();
+      expect(stylesNight, contains('Theme.Light.NoTitleBar'));
+      expect(stylesNight, isNot(contains('Theme.Black.NoTitleBar')));
     });
 
     testWidgets(
-      'SplashPage renders clean Basmala, title, du\'a, and progress bar in Light (1.0x) and Dark (2.0x) modes with zero overflow',
+      'SplashPage always renders crisp white Light mode (Basmala, emblem, progress bar) even when app theme is Dark',
       (tester) async {
         for (final variant in [
           (theme: AppTheme.lightTheme, scale: 1.0),
@@ -277,6 +287,24 @@ void main() {
             ),
           );
           await tester.pump();
+
+          final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+          expect(scaffold.backgroundColor, equals(const Color(0xFFFFFFFF)));
+
+          final emblemImage = tester.widget<Image>(
+            find.descendant(
+              of: find.bySemanticsLabel('شعار تطبيق طالب العلم'),
+              matching: find.byType(Image),
+            ),
+          );
+          expect(
+            emblemImage.image,
+            isA<AssetImage>().having(
+              (img) => img.assetName,
+              'assetName',
+              'assets/branding/symbol_on_light.png',
+            ),
+          );
 
           expect(
             find.bySemanticsLabel('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),

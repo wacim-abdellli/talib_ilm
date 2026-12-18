@@ -7,7 +7,7 @@ import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 
 /// Clean Calm Scholar Home Header:
-/// Tier 1: Flush brand emblem + time-of-day greeting & peaceful subtitle.
+/// Tier 1: Flush brand emblem + time-of-day greeting & subtitle + warm live period pill.
 /// Tier 2: Full-width 2-part [AppLocationDateStrip] pairing Location & Hijri Date on one line.
 class HomeHeader extends StatelessWidget {
   final String city;
@@ -33,6 +33,25 @@ class HomeHeader extends StatelessWidget {
     this.onDateTap,
     this.currentDate,
   });
+
+  static ({IconData icon, String label}) _momentForHour(int hour) {
+    if (hour >= 4 && hour < 7) {
+      return (icon: Icons.wb_twilight_rounded, label: 'الفجر');
+    }
+    if (hour >= 7 && hour < 12) {
+      return (icon: Icons.wb_sunny_rounded, label: 'الصباح');
+    }
+    if (hour >= 12 && hour < 15) {
+      return (icon: Icons.light_mode_rounded, label: 'الظهر');
+    }
+    if (hour >= 15 && hour < 18) {
+      return (icon: Icons.wb_cloudy_rounded, label: 'العصر');
+    }
+    if (hour >= 18 && hour < 20) {
+      return (icon: Icons.nights_stay_outlined, label: 'المساء');
+    }
+    return (icon: Icons.bedtime_rounded, label: 'الليل');
+  }
 
   void _defaultEmblemTap(BuildContext context) {
     final palette = context.palette;
@@ -105,6 +124,7 @@ class HomeHeader extends StatelessWidget {
     final palette = context.palette;
     final date = currentDate ?? DateTime.now();
     final hijriStr = AppHeaderDateHelper.formatHijri(date);
+    final moment = _momentForHour(date.hour);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -129,6 +149,17 @@ class HomeHeader extends StatelessWidget {
                 subtitleMaxLines: 2,
                 compactTitle: true,
               ),
+            ),
+            const SizedBox(width: AppSpace.xs),
+            AppHeaderPillChip(
+              icon: moment.icon,
+              label: moment.label,
+              tooltip: 'أذكار هذا الوقت',
+              bgColor: palette.goldSoft,
+              fgColor: palette.gold,
+              iconColor: palette.gold,
+              borderColor: palette.gold.withValues(alpha: 0.35),
+              onTap: () => AppShell.switchToTab(context, 3),
             ),
           ],
         ),

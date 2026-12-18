@@ -4,7 +4,7 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 
 /// Clean Calm Scholar Prayer Header matching HomeHeader:
-/// Tier 1: Mosque badge + Prayer page title & subtitle (zero redundant hero action icons).
+/// Tier 1: Mosque badge + Prayer title/subtitle + warm Hijri date pill.
 /// Tier 2: Full-width 2-part [AppLocationDateStrip] pairing Location & Gregorian Date on one line.
 class PrayerHeader extends StatelessWidget {
   final String city;
@@ -24,23 +24,42 @@ class PrayerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shortHijri = AppHeaderDateHelper.formatShortHijri(DateTime.now());
+
     return AppHeaderContainer(
       useSafeAreaTop: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              AppHeaderBadge(icon: Icons.mosque_rounded),
-              SizedBox(width: AppSpace.md),
-              Expanded(
+              const AppHeaderBadge(icon: Icons.mosque_rounded),
+              const SizedBox(width: AppSpace.md),
+              const Expanded(
                 child: AppHeaderTitleBlock(
                   title: 'مواقيت الصلاة',
                   subtitle: 'أوقات الصلوات الخمس والنوافل',
                   subtitleMaxLines: 1,
                 ),
               ),
+              if (shortHijri.isNotEmpty) ...[
+                const SizedBox(width: AppSpace.xs),
+                AppHeaderPillChip(
+                  icon: Icons.dark_mode_rounded,
+                  label: shortHijri,
+                  tooltip: 'التاريخ الهجري اليوم',
+                  bgColor: palette.goldSoft,
+                  fgColor: palette.gold,
+                  iconColor: palette.gold,
+                  borderColor: palette.gold.withValues(alpha: 0.35),
+                  onTap: () => AppHeaderDateHelper.showCalendarSheet(
+                    context,
+                    gregorianOverride: gregorianDate,
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpace.sm),

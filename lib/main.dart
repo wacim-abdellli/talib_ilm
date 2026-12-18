@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'app/app.dart';
 import 'app/theme/app_colors.dart';
-import 'app/theme/app_theme.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/local_diagnostics_service.dart';
 import 'core/services/notification_service.dart';
@@ -60,10 +59,7 @@ Future<void> main() async {
 
 Future<void> _prewarmSplashLogo() async {
   try {
-    final palette = AppTheme.resolveTheme(themeService.themeMode)
-            .extension<AppPalette>() ??
-        AppPalette.light;
-    final provider = AssetImage(palette.logoSymbol);
+    final provider = AssetImage(AppPalette.light.logoSymbol);
     final stream = provider.resolve(ImageConfiguration.empty);
     final completer = Completer<void>();
     late final ImageStreamListener listener;

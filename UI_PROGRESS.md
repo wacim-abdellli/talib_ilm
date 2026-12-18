@@ -1,3 +1,11 @@
+## Stage R141 — Alive Top-Left Header Pills & Light-Only Native/Flutter Splash (17 December 2026)
+
+- **Branch / Tag**: `ui/r141-alive-top-left-pills` (`ui-r141-done`), fast-forward merged to `main`.
+- **Alive Top-Left Pills & Split (`app_location_date_strip.dart`, `app_page_header.dart`, `home_header.dart`, `prayer_header.dart`)**: Split `AppHeaderDateHelper` & `AppLocationDateStrip` into `app_location_date_strip.dart`; added live celestial period pill (`_momentForHour` -> Adhkar tab) on Home and short Hijri pill (`showCalendarSheet`) on Prayer matching sibling headers.
+- **Light-Only Native & Flutter Splash (`pubspec.yaml`, `values-night*/styles.xml`, `main.dart`, `splash_page.dart`)**: Removed dark native splash assets across Android/iOS/Web, locked `LaunchTheme`/`NormalTheme` in `values-night` & `values-night-v31` to `Theme.Light.NoTitleBar` + white background, and locked `SplashPage` & `_prewarmSplashLogo` to `AppPalette.light`/`AppTheme.lightTheme` before transitioning to user theme.
+- **Verification (`ui_lint_v2`, `dart analyze`, 16 test suites)**: `ui_lint_v2.py --strict` OK (`8` allow markers), `dart analyze` clean (`No issues found!`), and `+88` widget tests passed across 16 suites (`r98`, `r122`, `r126`, `widget_test`, home/prayer/ilm/adhkar/more/splash suites).
+- **Mobile-Only Release APKs (`--target-platform android-arm64,android-arm --split-per-abi --obfuscate`)**: `app-arm64-v8a-release.apk` (`89.43 MB`), `app-armeabi-v7a-release.apk` (`90.32 MB`).
+
 ## Stage R140 — Unified Two-Part Location & Date Strip on Home & Prayer (17 December 2026)
 
 - **Branch / Tag**: `ui/r140-location-date-strip-unified` (`ui-r140-done`), fast-forward merged to `main`.

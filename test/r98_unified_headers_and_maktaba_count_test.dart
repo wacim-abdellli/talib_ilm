@@ -278,10 +278,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // HomeHeader must not contain Search or Bookmark icons; renders unified 2-part strip
+      // HomeHeader must not contain Search or Bookmark icons; renders unified 2-part strip + live period pill
       expect(find.byIcon(Icons.search_rounded), findsNothing);
       expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
       expect(find.byType(AppLocationDateStrip), findsOneWidget);
+      expect(find.byType(AppHeaderPillChip), findsOneWidget);
+      expect(find.text('الصباح'), findsOneWidget);
       expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
       expect(find.byIcon(Icons.calendar_today_rounded), findsOneWidget);
       expect(find.textContaining('هـ'), findsOneWidget);
@@ -386,10 +388,14 @@ void main() {
         expect(icon.size, AppIcon.md);
       }
 
-      // Pill chips keep compact 36dp visual height while clickable Ilm pill retains 48dp tap height.
-      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
+      // Pill chips keep compact 36dp visual height while clickable Home, Prayer & Ilm pills retain 48dp tap height.
+      final homePillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(0));
+      expect(homePillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
+      final prayerPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
+      expect(prayerPillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
+      final ilmPillHitSize = tester.getSize(find.byType(AppHeaderPillChip).at(2));
       expect(ilmPillHitSize.height, greaterThanOrEqualTo(AppSize.tap));
-      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(1));
+      final adhkarPillSize = tester.getSize(find.byType(AppHeaderPillChip).at(3));
       expect(adhkarPillSize.height, lessThan(AppSize.tap));
       expect(tester.takeException(), isNull);
     });
