@@ -11,7 +11,7 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/prayer_widget_layout"
     android:previewLayout="@layout/prayer_widget_layout"
-    android:resizeMode="none"
+    android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable"
     android:description="@string/prayer_widget_description">

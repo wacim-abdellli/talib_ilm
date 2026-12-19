@@ -431,4 +431,31 @@ object WidgetLayoutSpec {
         val clamped = scaled.coerceIn(max(minDp, MIN_READABLE_TEXT_DP), maxDp)
         return (clamped * 2f).roundToInt() / 2f
     }
+
+    /**
+     * Width-aware text auto-fit safeguard (works identically on API 21..35 without
+     * triggering the Android wrap_content autoSizeTextType collapse bug).
+     *
+     * Estimates rendered width using a conservative Arabic glyph advance factor (`0.58 * textSize`)
+     * and smoothly shrinks [baseTextDp] down to [MIN_READABLE_TEXT_DP] only when needed.
+     */
+    fun fitTextDp(
+        baseTextDp: Float,
+        text: String,
+        availableWidthDp: Float,
+        minTextDp: Float = MIN_READABLE_TEXT_DP
+    ): Float {
+        if (!baseTextDp.isFinite() || baseTextDp <= 0f) return MIN_READABLE_TEXT_DP
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || !availableWidthDp.isFinite() || availableWidthDp <= 0f) {
+            return max(baseTextDp, minTextDp)
+        }
+        val estimatedWidthDp = trimmed.length * baseTextDp * 0.58f
+        if (estimatedWidthDp <= availableWidthDp) {
+            return max(baseTextDp, minTextDp)
+        }
+        val ratio = availableWidthDp / estimatedWidthDp
+        val fitted = (baseTextDp * ratio).coerceIn(max(minTextDp, MIN_READABLE_TEXT_DP), baseTextDp)
+        return (fitted * 2f).roundToInt() / 2f
+    }
 }

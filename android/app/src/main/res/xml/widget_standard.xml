@@ -8,7 +8,7 @@
     android:minResizeHeight="135dp"
     android:maxResizeWidth="600dp"
     android:maxResizeHeight="350dp"
-    android:resizeMode="none"
+    android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_standard_layout"
     android:previewLayout="@layout/widget_standard_layout"

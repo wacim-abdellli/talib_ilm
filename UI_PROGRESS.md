@@ -1,3 +1,15 @@
+## Stage R151 — Responsive Android Widget Layouts, Resizing & Display-Size Independence (19 December 2026)
+
+- **Branch / Tag**: `ui/r151-android-responsive-widget-layouts` (`ui-r151-done`), fast-forward merged to `main`.
+- **Proportional Multi-Variant Android Layouts (`widget_large_layout.xml`, `widget_large_layout_tall.xml`, `widget_large_layout_compact.xml`, `widget_ribbon_layout.xml`, `widget_ribbon_layout_tall.xml`)**:
+  - Replaced `wrap_content` hero box and `wrap_content` prayer columns with weighted vertical distribution (`0.44 / 0.56` on compact/standard, `0.42 / 0.58` on tall) and `match_parent` prayer columns (`col_fajr..col_isha`) so active prayer highlights fill the strip evenly with zero mid-card empty gap on tall launchers or high Smallest Width display settings.
+  - Added dedicated `COMPACT` and `TALL` layout XML variants for older Android versions (API 21–30), plus root `widget_root` horizontal centering inset for ultra-wide tablet/foldable slots.
+- **Dynamic Scaling, Auto-Fit & Android 12+ Multi-Size `RemoteViews` (`WidgetLayoutSpec.kt`, `WidgetResponsiveBinder.kt`, `WidgetChronometerHelper.kt`, `LargeWidgetProvider.kt`, `RibbonWidgetProvider.kt`, `StandardWidgetProvider.kt`)**:
+  - Added API 31+ dynamic icon/hero-box/section-gap sizing (`setViewLayoutWidth`/`Height`/`Margin`) and `RemoteViews(Map<SizeF, RemoteViews>)` using `OPTION_APPWIDGET_SIZES` (with single alarm scheduling per update) so widgets adapt smoothly on rotation, resize, and custom OS Display Size / Smallest Width settings.
+  - Added `WidgetLayoutSpec.fitTextDp` width-aware Arabic string fitting on city name, Hijri date, and prayer title (works identically on API 21–35 without triggering the `wrap_content` `autoSizeTextType` collapse bug).
+  - Enabled `android:resizeMode="horizontal|vertical"` with safe `minResize*`/`maxResize*` bounds across `widget_large.xml`, `widget_ribbon.xml`, `widget_standard.xml`, `widget_compact.xml`, and `prayer_widget_info.xml`.
+- **Verification**: `.\gradlew.bat :app:testDebugUnitTest` (`11/11` passed, `0` failures/skips in `WidgetLayoutSpecTest`), `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers), and `flutter build apk --debug --no-pub` succeeded (`build/app/outputs/flutter-apk/app-debug.apk`).
+
 ## Stage R150 — Android Widget Layout Engine, Structural Split & JVM Test Matrix (19 December 2026)
 
 - **Branch / Tag**: `ui/r150-widget-layout-spec` (`ui-r150-done`), fast-forward merged to `main`.

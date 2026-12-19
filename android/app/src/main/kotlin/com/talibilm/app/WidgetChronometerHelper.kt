@@ -60,7 +60,8 @@ object WidgetChronometerHelper {
         widgetData: SharedPreferences,
         providerClass: Class<*>,
         appWidgetOptions: Bundle? = null,
-        overrideSpec: WidgetLayoutSpec.Spec? = null
+        overrideSpec: WidgetLayoutSpec.Spec? = null,
+        scheduleAlarm: Boolean = true
     ) {
         try {
             val now = System.currentTimeMillis()
@@ -135,9 +136,18 @@ object WidgetChronometerHelper {
                 )
             } catch (_: Exception) {}
 
+            val innerWidthDp = (spec.effectiveContentWidthDp - 2f * spec.containerPadHDp).coerceAtLeast(160f)
+            val hijriBudgetDp = if (isLarge) {
+                (innerWidthDp * 0.56f) - (if (spec.hideCalendarIcon) 0f else spec.headerIconDp + 6f)
+            } else {
+                (innerWidthDp * 0.42f) - (if (spec.hideCalendarIcon) 0f else spec.headerIconDp + 6f)
+            }
+            val fittedHijriDp = WidgetLayoutSpec.fitTextDp(spec.headerTextDp, displayHijri, hijriBudgetDp)
+
             try {
                 views.setTextViewText(R.id.widget_hijri_date, displayHijri)
                 views.setTextColor(R.id.widget_hijri_date, primaryTextColor)
+                views.setTextViewTextSize(R.id.widget_hijri_date, android.util.TypedValue.COMPLEX_UNIT_DIP, fittedHijriDp)
             } catch (_: Exception) {}
 
             try {
@@ -152,9 +162,12 @@ object WidgetChronometerHelper {
 
             if (isLarge) {
                 val city = WidgetPrayerScheduleResolver.resolveCityName(widgetData, json)
+                val cityBudgetDp = (innerWidthDp * 0.40f) - (if (spec.hideLocationIcon) 0f else spec.headerIconDp + 6f)
+                val fittedCityDp = WidgetLayoutSpec.fitTextDp(spec.headerTextDp, city, cityBudgetDp)
                 try {
                     views.setTextViewText(R.id.widget_city_name, city)
                     views.setTextColor(R.id.widget_city_name, mutedTextColor)
+                    views.setTextViewTextSize(R.id.widget_city_name, android.util.TypedValue.COMPLEX_UNIT_DIP, fittedCityDp)
                 } catch (_: Exception) {}
                 try {
                     views.setViewVisibility(
@@ -181,7 +194,8 @@ object WidgetChronometerHelper {
                 mutedTextColor = mutedTextColor,
                 countdownBgRes = countdownBgRes,
                 activeColBgRes = activeColBgRes,
-                schedule = schedule
+                schedule = schedule,
+                scheduleAlarm = scheduleAlarm
             )
         } catch (_: Throwable) {}
     }
@@ -199,7 +213,8 @@ object WidgetChronometerHelper {
         mutedTextColor: Int,
         countdownBgRes: Int,
         activeColBgRes: Int,
-        schedule: WidgetPrayerScheduleResolver.ResolvedSchedule
+        schedule: WidgetPrayerScheduleResolver.ResolvedSchedule,
+        scheduleAlarm: Boolean
     ) {
         val cal = Calendar.getInstance().apply {
             timeInMillis = if (schedule.dhuhrMs > 0L) schedule.dhuhrMs else now
@@ -391,9 +406,13 @@ object WidgetChronometerHelper {
         }
 
         // 1. Update Hero Prayer Title, Time & Icon
+        val titleInnerWidthDp = (spec.effectiveContentWidthDp - 2f * spec.containerPadHDp).coerceAtLeast(160f)
+        val titleBudgetDp = if (isLarge) titleInnerWidthDp * 0.44f else titleInnerWidthDp * 0.34f
+        val fittedTitleDp = WidgetLayoutSpec.fitTextDp(spec.prayerTitleDp, heroTitle, titleBudgetDp)
         try {
             views.setTextViewText(R.id.widget_prayer_title, heroTitle)
             views.setTextColor(R.id.widget_prayer_title, if (isLarge) primaryTextColor else activeSpec.color)
+            views.setTextViewTextSize(R.id.widget_prayer_title, android.util.TypedValue.COMPLEX_UNIT_DIP, fittedTitleDp)
         } catch (_: Exception) {}
 
         if (isLarge) {
@@ -531,7 +550,7 @@ object WidgetChronometerHelper {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             triggerMs = minOf(triggerMs, now + 60_000L)
         }
-        if (triggerMs > now) {
+        if (scheduleAlarm && triggerMs > now) {
             WidgetAlarmScheduler.schedulePrayerAlarm(context, triggerMs, providerClass)
         }
     }

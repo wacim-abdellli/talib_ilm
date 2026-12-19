@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr">
@@ -12,8 +13,8 @@
     android:layoutDirection="ltr"
     android:paddingLeft="11dp"
     android:paddingRight="11dp"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
     android:background="@drawable/widget_card_dark">
 
     <!-- Section 1: Top Bar [Left: City Name + Pin] <-> [Right: Hijri Date + Calendar] -->
@@ -49,8 +50,8 @@
 
             <ImageView
                 android:id="@+id/widget_location_icon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
                 android:layout_marginLeft="4dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_location"
@@ -81,8 +82,8 @@
 
             <ImageView
                 android:id="@+id/widget_calendar_icon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
                 android:layout_marginLeft="4dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_calendar"
@@ -91,17 +92,18 @@
 
     </LinearLayout>
 
-    <!-- Section 2: Featured Hero Prayer & Next Prayer Time Left Box -->
+    <!-- Section 2: Proportional Hero Prayer & Next Prayer Time Left Box -->
     <LinearLayout
         android:id="@+id/widget_hero_box"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="3dp"
+        android:layout_height="0dp"
+        android:layout_weight="0.44"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="5dp"
         android:paddingLeft="10dp"
         android:paddingRight="10dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:orientation="horizontal"
         android:layoutDirection="ltr"
         android:baselineAligned="false"
@@ -121,7 +123,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minHeight="0dp"
-                android:textSize="12dp"
+                android:textSize="11dp"
                 android:textStyle="bold"
                 android:textColor="#FFFFFFFF"
                 android:textDirection="rtl"
@@ -154,7 +156,7 @@
                     android:layout_height="wrap_content"
                     android:minHeight="0dp"
                     android:text="الوقت المتبقي"
-                    android:textSize="9.5dp"
+                    android:textSize="9.8dp"
                     android:textStyle="bold"
                     android:textColor="#FFA9A59C"
                     android:textDirection="rtl"
@@ -249,16 +251,16 @@
 
             <LinearLayout
                 android:id="@+id/widget_hero_icon_box"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_marginLeft="8dp"
                 android:gravity="center"
                 android:background="@drawable/widget_countdown_badge_dark">
 
                 <ImageView
                     android:id="@+id/widget_prayer_icon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="16.5dp"
+                    android:layout_height="16.5dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_prayer_dhuhr"
                     android:contentDescription="@string/large_widget_name" />
@@ -267,12 +269,12 @@
 
     </LinearLayout>
 
-    <!-- Section 3: 5 Daily Prayers Strip (RTL order: Fajr on far right -> Isha on far left) -->
+    <!-- Section 3: 5 Daily Prayers Strip (match_parent columns fill row height cleanly) -->
     <LinearLayout
         android:id="@+id/widget_prayers_row"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_weight="0.56"
         android:orientation="horizontal"
         android:layoutDirection="ltr"
         android:baselineAligned="false"
@@ -283,19 +285,19 @@
         <LinearLayout
             android:id="@+id/col_isha"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_isha"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_isha"
                 android:contentDescription="العشاء" />
@@ -306,7 +308,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
+                android:layout_marginTop="2dp"
                 android:text="العشاء"
                 android:textSize="11.5dp"
                 android:textStyle="bold"
@@ -319,11 +321,11 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
-                android:paddingLeft="5dp"
-                android:paddingRight="5dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
+                android:layout_marginTop="2dp"
+                android:paddingLeft="5.5dp"
+                android:paddingRight="5.5dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
                 android:text="07:05"
                 android:textSize="11dp"
                 android:textStyle="bold"
@@ -336,19 +338,19 @@
         <LinearLayout
             android:id="@+id/col_maghrib"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_maghrib"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_maghrib"
                 android:contentDescription="المغرب" />
@@ -359,7 +361,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
+                android:layout_marginTop="2dp"
                 android:text="المغرب"
                 android:textSize="11.5dp"
                 android:textStyle="bold"
@@ -372,11 +374,11 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
-                android:paddingLeft="5dp"
-                android:paddingRight="5dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
+                android:layout_marginTop="2dp"
+                android:paddingLeft="5.5dp"
+                android:paddingRight="5.5dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
                 android:text="05:38"
                 android:textSize="11dp"
                 android:textStyle="bold"
@@ -389,19 +391,19 @@
         <LinearLayout
             android:id="@+id/col_asr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_asr"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_asr"
                 android:contentDescription="العصر" />
@@ -412,7 +414,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
+                android:layout_marginTop="2dp"
                 android:text="العصر"
                 android:textSize="11.5dp"
                 android:textStyle="bold"
@@ -425,11 +427,11 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
-                android:paddingLeft="5dp"
-                android:paddingRight="5dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
+                android:layout_marginTop="2dp"
+                android:paddingLeft="5.5dp"
+                android:paddingRight="5.5dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
                 android:text="03:11"
                 android:textSize="11dp"
                 android:textStyle="bold"
@@ -442,20 +444,20 @@
         <LinearLayout
             android:id="@+id/col_dhuhr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/widget_col_active_dark">
 
             <ImageView
                 android:id="@+id/icon_dhuhr"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_dhuhr"
                 android:contentDescription="الظهر" />
@@ -466,7 +468,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
+                android:layout_marginTop="2dp"
                 android:text="الظهر"
                 android:textSize="11.5dp"
                 android:textStyle="bold"
@@ -479,11 +481,11 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
-                android:paddingLeft="5dp"
-                android:paddingRight="5dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
+                android:layout_marginTop="2dp"
+                android:paddingLeft="5.5dp"
+                android:paddingRight="5.5dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
                 android:background="@drawable/widget_pill_dhuhr"
                 android:text="12:07"
                 android:textSize="11dp"
@@ -497,19 +499,19 @@
         <LinearLayout
             android:id="@+id/col_fajr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_fajr"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_fajr"
                 android:contentDescription="الفجر" />
@@ -520,7 +522,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
+                android:layout_marginTop="2dp"
                 android:text="الفجر"
                 android:textSize="11.5dp"
                 android:textStyle="bold"
@@ -533,11 +535,11 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="1.5dp"
-                android:paddingLeft="5dp"
-                android:paddingRight="5dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
+                android:layout_marginTop="2dp"
+                android:paddingLeft="5.5dp"
+                android:paddingRight="5.5dp"
+                android:paddingTop="1.5dp"
+                android:paddingBottom="1.5dp"
                 android:text="05:20"
                 android:textSize="11dp"
                 android:textStyle="bold"

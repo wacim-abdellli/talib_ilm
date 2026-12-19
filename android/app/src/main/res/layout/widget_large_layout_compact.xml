@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+
+<LinearLayout
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="ltr"
+    android:paddingLeft="8dp"
+    android:paddingRight="8dp"
+    android:paddingTop="3.5dp"
+    android:paddingBottom="3.5dp"
+    android:background="@drawable/widget_card_dark">
+
+    <!-- Section 1: Compact Top Bar -->
+    <LinearLayout
+        android:id="@+id/widget_header_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layoutDirection="ltr"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.42"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:gravity="left|center_vertical">
+
+            <TextView
+                android:id="@+id/widget_city_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:text="مكة المكرمة"
+                android:textSize="10dp"
+                android:textStyle="bold"
+                android:textColor="#FFA9A59C"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <ImageView
+                android:id="@+id/widget_location_icon"
+                android:layout_width="10.5dp"
+                android:layout_height="10.5dp"
+                android:layout_marginLeft="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_location"
+                android:contentDescription="@string/large_widget_name" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.58"
+            android:layout_marginLeft="4dp"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:gravity="right|center_vertical">
+
+            <TextView
+                android:id="@+id/widget_hijri_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:text="17 جمادى الآخرة"
+                android:textSize="10dp"
+                android:textStyle="bold"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <ImageView
+                android:id="@+id/widget_calendar_icon"
+                android:layout_width="10.5dp"
+                android:layout_height="10.5dp"
+                android:layout_marginLeft="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_calendar"
+                android:contentDescription="@string/large_widget_name" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Section 2: Compact Proportional Hero Box -->
+    <LinearLayout
+        android:id="@+id/widget_hero_box"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.44"
+        android:layout_marginTop="2.5dp"
+        android:layout_marginBottom="2.5dp"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
+        android:paddingTop="2.5dp"
+        android:paddingBottom="2.5dp"
+        android:orientation="horizontal"
+        android:layoutDirection="ltr"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:background="@drawable/widget_hero_box_dark">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:gravity="left|center_vertical">
+
+            <TextView
+                android:id="@+id/widget_status_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFFFF"
+                android:textDirection="rtl"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingLeft="7dp"
+                android:paddingRight="7dp"
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp"
+                android:background="@drawable/widget_countdown_badge_dark"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/widget_countdown_box"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingLeft="7dp"
+                android:paddingRight="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:background="@drawable/widget_countdown_badge_dark"
+                android:visibility="visible">
+
+                <TextView
+                    android:id="@+id/widget_countdown_prefix"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:includeFontPadding="false"
+                    android:text="الوقت المتبقي"
+                    android:textSize="9dp"
+                    android:textStyle="bold"
+                    android:textColor="#FFA9A59C"
+                    android:textDirection="rtl"
+                    android:maxLines="1" />
+
+                <Chronometer
+                    android:id="@+id/widget_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="0.5dp"
+                    android:countDown="true"
+                    android:textSize="11.5dp"
+                    android:textStyle="bold"
+                    android:textColor="#FFF4EFE6"
+                    android:textDirection="ltr"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_hero_row"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="6dp"
+            android:orientation="horizontal"
+            android:layoutDirection="ltr"
+            android:baselineAligned="false"
+            android:gravity="right|center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="right|center_vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layoutDirection="ltr"
+                    android:gravity="right|center_vertical">
+
+                    <TextView
+                        android:id="@+id/widget_active_prayer_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="0dp"
+                        android:includeFontPadding="false"
+                        android:text="12:07 م"
+                        android:textSize="9.5dp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="#FFE3B341"
+                        android:textDirection="rtl"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/widget_next_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="0dp"
+                        android:includeFontPadding="false"
+                        android:layout_marginLeft="4dp"
+                        android:text="الصلاة القادمة •"
+                        android:textSize="9dp"
+                        android:textStyle="bold"
+                        android:textColor="#FFA9A59C"
+                        android:textDirection="rtl"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/widget_prayer_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="1dp"
+                    android:text="صلاة الظهر"
+                    android:textSize="12dp"
+                    android:textStyle="bold"
+                    android:textColor="#FFF4EFE6"
+                    android:textDirection="rtl"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_hero_icon_box"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginLeft="6dp"
+                android:gravity="center"
+                android:background="@drawable/widget_countdown_badge_dark">
+
+                <ImageView
+                    android:id="@+id/widget_prayer_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_prayer_dhuhr"
+                    android:contentDescription="@string/large_widget_name" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Section 3: Compact 5 Daily Prayers Strip -->
+    <LinearLayout
+        android:id="@+id/widget_prayers_row"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.56"
+        android:orientation="horizontal"
+        android:layoutDirection="ltr"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:weightSum="5">
+
+        <LinearLayout
+            android:id="@+id/col_isha"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="1dp"
+            android:layout_marginRight="1dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icon_isha"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_prayer_isha"
+                android:contentDescription="العشاء" />
+
+            <TextView
+                android:id="@+id/name_isha"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:text="العشاء"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/time_isha"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:paddingLeft="3.5dp"
+                android:paddingRight="3.5dp"
+                android:paddingTop="0.5dp"
+                android:paddingBottom="0.5dp"
+                android:text="07:05"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_maghrib"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="1dp"
+            android:layout_marginRight="1dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icon_maghrib"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_prayer_maghrib"
+                android:contentDescription="المغرب" />
+
+            <TextView
+                android:id="@+id/name_maghrib"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:text="المغرب"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/time_maghrib"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:paddingLeft="3.5dp"
+                android:paddingRight="3.5dp"
+                android:paddingTop="0.5dp"
+                android:paddingBottom="0.5dp"
+                android:text="05:38"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_asr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="1dp"
+            android:layout_marginRight="1dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icon_asr"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_prayer_asr"
+                android:contentDescription="العصر" />
+
+            <TextView
+                android:id="@+id/name_asr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:text="العصر"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/time_asr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:paddingLeft="3.5dp"
+                android:paddingRight="3.5dp"
+                android:paddingTop="0.5dp"
+                android:paddingBottom="0.5dp"
+                android:text="03:11"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFF4EFE6"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_dhuhr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="1dp"
+            android:layout_marginRight="1dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/widget_col_active_dark">
+
+            <ImageView
+                android:id="@+id/icon_dhuhr"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_prayer_dhuhr"
+                android:contentDescription="الظهر" />
+
+            <TextView
+                android:id="@+id/name_dhuhr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:text="الظهر"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFE3B341"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/time_dhuhr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:paddingLeft="3.5dp"
+                android:paddingRight="3.5dp"
+                android:paddingTop="0.5dp"
+                android:paddingBottom="0.5dp"
+                android:background="@drawable/widget_pill_dhuhr"
+                android:text="12:07"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFFFFFFF"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/col_fajr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="1dp"
+            android:layout_marginRight="1dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icon_fajr"
+                android:layout_width="12.5dp"
+                android:layout_height="12.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_prayer_fajr"
+                android:contentDescription="الفجر" />
+
+            <TextView
+                android:id="@+id/name_fajr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:text="الفجر"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:textColor="#FFA9A59C"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/time_fajr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:includeFontPadding="false"
+                android:layout_marginTop="1dp"
+                android:paddingLeft="3.5dp"
+                android:paddingRight="3.5dp"
+                android:paddingTop="0.5dp"
+                android:paddingBottom="0.5dp"
+                android:text="05:20"
+                android:textSize="9.5dp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#FFA9A59C"
+                android:maxLines="1" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>
+</FrameLayout>

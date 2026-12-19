@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="ltr">
@@ -26,7 +27,6 @@
         android:baselineAligned="false"
         android:gravity="center_vertical">
 
-        <!-- Left (RTL End): Hijri Date + Calendar Icon -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -57,7 +57,6 @@
                 android:contentDescription="@string/ribbon_widget_name" />
         </LinearLayout>
 
-        <!-- Right (RTL Start): [Countdown Pill Box] [Prayer Title] [Prayer Icon] -->
         <LinearLayout
             android:id="@+id/widget_hero_row"
             android:layout_width="wrap_content"
@@ -86,7 +85,6 @@
                 android:background="@drawable/widget_countdown_badge_dark"
                 android:visibility="gone" />
 
-            <!-- Dedicated Countdown Pill: [Left: Pure Digits Chronometer] [Right: Arabic Prefix] -->
             <LinearLayout
                 android:id="@+id/widget_countdown_box"
                 android:layout_width="wrap_content"
@@ -162,12 +160,12 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:minHeight="1dp"
-        android:layout_marginTop="1dp"
-        android:layout_marginBottom="1dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
         android:background="#FF1F1F1F"
         android:text="" />
 
-    <!-- Row 2: 5 Daily Prayers Strip (RTL order: Fajr on far right -> Isha on far left) -->
+    <!-- Row 2: 5 Daily Prayers Strip (match_parent columns fill row height cleanly) -->
     <LinearLayout
         android:id="@+id/widget_prayers_row"
         android:layout_width="match_parent"
@@ -179,23 +177,22 @@
         android:gravity="center_vertical"
         android:weightSum="5">
 
-        <!-- Column 1 (Far Left): Isha (العشاء) -->
         <LinearLayout
             android:id="@+id/col_isha"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_isha"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_isha"
                 android:contentDescription="العشاء" />
@@ -206,7 +203,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:text="العشاء"
                 android:textSize="10dp"
                 android:textStyle="bold"
@@ -219,7 +216,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:includeFontPadding="false"
                 android:paddingLeft="5dp"
                 android:paddingRight="5dp"
@@ -233,23 +230,22 @@
                 android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Column 2 (Mid Left): Maghrib (المغرب) -->
         <LinearLayout
             android:id="@+id/col_maghrib"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_maghrib"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_maghrib"
                 android:contentDescription="المغرب" />
@@ -260,7 +256,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:text="المغرب"
                 android:textSize="10dp"
                 android:textStyle="bold"
@@ -273,7 +269,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:includeFontPadding="false"
                 android:paddingLeft="5dp"
                 android:paddingRight="5dp"
@@ -287,23 +283,22 @@
                 android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Column 3 (Center): Asr (العصر) -->
         <LinearLayout
             android:id="@+id/col_asr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_asr"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_asr"
                 android:contentDescription="العصر" />
@@ -314,7 +309,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:text="العصر"
                 android:textSize="10dp"
                 android:textStyle="bold"
@@ -327,7 +322,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:includeFontPadding="false"
                 android:paddingLeft="5dp"
                 android:paddingRight="5dp"
@@ -341,24 +336,23 @@
                 android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Column 4 (Mid Right): Dhuhr / Jumua (الظهر) -->
         <LinearLayout
             android:id="@+id/col_dhuhr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/widget_col_active_dark">
 
             <ImageView
                 android:id="@+id/icon_dhuhr"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_dhuhr"
                 android:contentDescription="الظهر" />
@@ -369,7 +363,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:text="الظهر"
                 android:textSize="10dp"
                 android:textStyle="bold"
@@ -382,7 +376,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:includeFontPadding="false"
                 android:paddingLeft="5dp"
                 android:paddingRight="5dp"
@@ -397,23 +391,22 @@
                 android:maxLines="1" />
         </LinearLayout>
 
-        <!-- Column 5 (Far Right): Fajr (الفجر) -->
         <LinearLayout
             android:id="@+id/col_fajr"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:layout_marginLeft="1dp"
             android:layout_marginRight="1dp"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
             android:orientation="vertical"
             android:gravity="center">
 
             <ImageView
                 android:id="@+id/icon_fajr"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_prayer_fajr"
                 android:contentDescription="الفجر" />
@@ -424,7 +417,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:text="الفجر"
                 android:textSize="10dp"
                 android:textStyle="bold"
@@ -437,7 +430,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:layout_marginTop="0dp"
+                android:layout_marginTop="0.5dp"
                 android:includeFontPadding="false"
                 android:paddingLeft="5dp"
                 android:paddingRight="5dp"

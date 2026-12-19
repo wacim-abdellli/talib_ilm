@@ -221,6 +221,45 @@ class WidgetLayoutSpecTest {
         assertTrue(huge.outerHorizontalInsetDp > 300f)
     }
 
+    @Test
+    fun fitTextDp_shrinksLongArabicStringsWithoutDroppingBelowMinReadable() {
+        // Short city fits easily -> keeps full base size
+        val shortCity = WidgetLayoutSpec.fitTextDp(13.5f, "صفاقس", availableWidthDp = 120f)
+        assertEquals(13.5f, shortCity, 0.001f)
+
+        // Very long city on narrow phone shrinks cleanly while staying >= 9.0dp
+        val longCity = WidgetLayoutSpec.fitTextDp(13.5f, "المملكة العربية السعودية - مكة المكرمة", availableWidthDp = 95f)
+        assertTrue("Long city should shrink below base 13.5dp, got $longCity", longCity < 13.5f)
+        assertTrue("Long city must stay >= 9.0dp, got $longCity", longCity >= WidgetLayoutSpec.MIN_READABLE_TEXT_DP)
+
+        // Long Hijri date shrinks on narrow budget without NaN
+        val longHijri = WidgetLayoutSpec.fitTextDp(12.0f, "17 جمادى الآخرة 1448 هـ", availableWidthDp = 110f)
+        assertTrue(longHijri in WidgetLayoutSpec.MIN_READABLE_TEXT_DP..12.0f)
+
+        // Edge cases
+        assertEquals(WidgetLayoutSpec.MIN_READABLE_TEXT_DP, WidgetLayoutSpec.fitTextDp(Float.NaN, "مكة", 100f), 0.001f)
+        assertEquals(12.0f, WidgetLayoutSpec.fitTextDp(12.0f, "", 100f), 0.001f)
+    }
+
+    @Test
+    fun proportionalWeights_sumToOneAndKeepHeroAndStripBalancedAcrossAllLargeVariants() {
+        val scenarios = listOf(
+            260 to 112, // COMPACT (Largest display size / tight 4x2)
+            320 to 148, // STANDARD (Normal phone 4x2)
+            340 to 195, // TALL (Tall launcher 4x2)
+            450 to 215, // TALL (High Smallest Width sw520dp phone)
+            360 to 250  // TALL (User resized widget vertically to 4x3)
+        )
+        for ((w, h) in scenarios) {
+            val spec = WidgetLayoutSpec.compute(w, h, density = 2.625f, isLarge = true)
+            assertEquals(1.0f, spec.heroWeight + spec.stripWeight, 0.001f)
+            val bal = WidgetLayoutSpec.estimateVerticalBalance(spec)
+            assertTrue("Expected hero band to hold content at ${w}x${h}", bal.heroAllocatedHeightDp + 3f >= bal.heroContentHeightDp)
+            assertTrue("Expected strip band to hold content at ${w}x${h}", bal.stripAllocatedHeightDp + 3f >= bal.stripContentHeightDp)
+            assertTrue("Expected gap <= 15dp at ${w}x${h}, got ${bal.unassignedGapDp}", bal.unassignedGapDp <= 15f)
+        }
+    }
+
     private fun assertAllValuesFiniteAndBounded(spec: WidgetLayoutSpec.Spec) {
         val textSizes = listOf(
             spec.headerTextDp,

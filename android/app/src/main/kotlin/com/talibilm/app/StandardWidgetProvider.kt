@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
@@ -61,8 +60,6 @@ class StandardWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int
     ) {
         try {
-            val views = RemoteViews(context.packageName, R.layout.widget_standard_layout)
-
             val pendingIntent = try {
                 HomeWidgetLaunchIntent.getActivity(
                     context,
@@ -79,11 +76,17 @@ class StandardWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             }
-            views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
 
             val widgetData = HomeWidgetPlugin.getData(context)
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-            WidgetChronometerHelper.setupChronometer(context, views, widgetData, this::class.java, options)
+            val views = WidgetResponsiveBinder.buildResponsiveRemoteViews(
+                context = context,
+                options = options,
+                widgetData = widgetData,
+                providerClass = this::class.java,
+                isLarge = true,
+                launchIntent = pendingIntent
+            )
             appWidgetManager.updateAppWidget(appWidgetId, views)
         } catch (_: Throwable) {}
     }
