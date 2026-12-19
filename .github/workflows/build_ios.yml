@@ -5,11 +5,6 @@ name: Build iOS App
   push:
     branches:
       - main
-      - 'codex/**'
-      - 'ui/**'
-      - 'ci/**'
-      - 'release/**'
-      - 'remediation/**'
     tags:
       - 'v*'
       - 'release-*'
