@@ -1,3 +1,11 @@
+## Stage R152 — Widget Theme Discoverability & Live Preview in Settings (19 December 2026)
+
+- **Branch / Tag**: `ui/r152-widget-theme-settings-ux` (`ui-r152-done`), fast-forward merged to `main`.
+- **Live Mini Widget Preview & Default Fix (`widget_preview_palette.dart`, `home_widget_theme_preview_card.dart`, `theme_selector_sheet.dart`, `prayer_settings_sheet.dart`)**:
+  - Added theme-layer helper `resolveWidgetPreviewPalette` / `widgetThemeModeSummary` inside `lib/app/theme/` and built `HomeWidgetThemePreviewCard` showing a live animated mini prayer widget preview (Hijri date, city, next-prayer hero, 5-prayer strip) plus a plain Arabic explanation of why `تلقائي` follows the phone's light/dark setting.
+  - Fixed initial state flash in `ThemeSelectorSheet` and `PrayerSettingsSheet` from `WidgetThemeMode.dark` to `WidgetThemeMode.auto`, ordered `تلقائي` first, and guaranteed `48dp` minimum tap targets and zero overflow up to `2.0x` text scale.
+- **Verification**: `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers), and `flutter test --no-pub test/r152_widget_theme_preview_test.dart` (`+4` passed across `1.0x`/`1.5x`/`2.0x` in Light & Dark).
+
 ## Stage R151 — Responsive Android Widget Layouts, Resizing & Display-Size Independence (19 December 2026)
 
 - **Branch / Tag**: `ui/r151-android-responsive-widget-layouts` (`ui-r151-done`), fast-forward merged to `main`.

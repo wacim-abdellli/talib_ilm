@@ -9,6 +9,7 @@ import '../../../../shared/animations/theme_switcher.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
+import '../../../../shared/widgets/home_widget_theme_preview_card.dart';
 
 class ThemeOption extends StatelessWidget {
   final IconData icon;
@@ -100,7 +101,7 @@ class ThemeSelectorSheet extends StatefulWidget {
 }
 
 class _ThemeSelectorSheetState extends State<ThemeSelectorSheet> {
-  WidgetThemeMode _widgetTheme = WidgetThemeMode.dark;
+  WidgetThemeMode _widgetTheme = WidgetThemeMode.auto;
   bool _iosSyncSupported = true;
 
   @override
@@ -212,31 +213,33 @@ class _ThemeSelectorSheetState extends State<ThemeSelectorSheet> {
               const IosWidgetSyncNotice()
             else ...[
               Text(
-                'اختر مظهر بطاقة الصلاة على شاشة هاتفك (داكن أو ناصع البياض)',
+                'في الوضع التلقائي تتبع أداة الصلاة مظهر هاتفك (نهاري أو ليلي)، ويمكنك تثبيتها فاتحة أو داكنة من هنا.',
                 style: textTheme.caption.copyWith(color: palette.textMuted),
               ),
+              const SizedBox(height: AppSpace.sm),
+              HomeWidgetThemePreviewCard(mode: _widgetTheme),
               const SizedBox(height: AppSpace.sm),
               Row(
                 children: [
                   _buildWidgetThemeChip(
                     context: context,
-                    label: 'داكن (أسود)',
-                    icon: Icons.dark_mode_rounded,
-                    mode: WidgetThemeMode.dark,
+                    label: 'تلقائي',
+                    icon: Icons.brightness_auto_rounded,
+                    mode: WidgetThemeMode.auto,
                   ),
                   const SizedBox(width: AppSpace.xs),
                   _buildWidgetThemeChip(
                     context: context,
-                    label: 'فاتح (أبيض)',
+                    label: 'فاتح',
                     icon: Icons.light_mode_rounded,
                     mode: WidgetThemeMode.light,
                   ),
                   const SizedBox(width: AppSpace.xs),
                   _buildWidgetThemeChip(
                     context: context,
-                    label: 'تلقائي',
-                    icon: Icons.brightness_auto_rounded,
-                    mode: WidgetThemeMode.auto,
+                    label: 'داكن',
+                    icon: Icons.dark_mode_rounded,
+                    mode: WidgetThemeMode.dark,
                   ),
                 ],
               ),
@@ -293,28 +296,36 @@ class _ThemeSelectorSheetState extends State<ThemeSelectorSheet> {
                 width: isSelected ? 1.5 : 1,
               ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: AppIcon.sm,
-                  color: isSelected ? palette.primary : palette.textMuted,
-                ),
-                const SizedBox(height: AppSpace.xxs),
-                Text(
-                  label,
-                  style:
-                      (isSelected
-                              ? textTheme.captionHeavy
-                              : textTheme.captionBold)
-                          .copyWith(
-                            color: isSelected ? palette.primary : palette.text,
-                          ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSize.tap),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: AppIcon.sm,
+                    color: isSelected ? palette.primary : palette.textMuted,
+                  ),
+                  const SizedBox(height: AppSpace.xxs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style:
+                          (isSelected
+                                  ? textTheme.captionHeavy
+                                  : textTheme.captionBold)
+                              .copyWith(
+                                color: isSelected
+                                    ? palette.primary
+                                    : palette.text,
+                              ),
+                      maxLines: 1,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
