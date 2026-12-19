@@ -1,3 +1,12 @@
+## Stage R153 — iOS WidgetKit Responsive Metrics & Small Widget Family (19 December 2026)
+
+- **Branch / Tag**: `ui/r153-ios-widgetkit-responsive-and-small` (`ui-r153-done`), fast-forward merged to `main`.
+- **Responsive Geometry Engine & `.systemSmall` Support (`TalibIlmWidgetMetrics.swift`, `TalibIlmWidgetViews.swift`, `TalibIlmWidgets.swift`, `project.pbxproj`)**:
+  - Extracted `WidgetPalette`, `PrayerColumnModel`, phase caption helpers, and continuous `GeometryReader`-driven `WidgetMetrics` into `TalibIlmWidgetMetrics.swift` (`241` lines), keeping `TalibIlmWidgetViews.swift` cleanly under `600` lines and replacing hardcoded frame heights (`14/16/20`) and binary `isTightHeight` checks with proportional scaling across iPhone SE, mini, standard, Pro Max, Display Zoom, and iPad.
+  - Added `.systemSmall` (`SmallPrayerWidgetView`) displaying Hijri date, celestial prayer badge, phase caption, prayer title, adhan time, city name, and live countdown / active phase pill, and added `.systemSmall` to `.supportedFamilies([.systemSmall, .systemMedium, .systemLarge])`.
+  - Upgraded `MediumPrayerWidgetView` (`ViewThatFits` header + full-height stretching 5-prayer strip) and `LargePrayerWidgetView` (proportional hero/strip scaling + accurate Iqama/Adhan/Salah phase captions), plus `#if DEBUG` multi-family Light/Dark preview matrix.
+- **Verification**: iOS compilation & embedded `TalibIlmWidgets.appex` verification triggered via GitHub Actions `build_ios.yml` on `macos-latest` (Windows host cannot run Xcode locally).
+
 ## Stage R152 — Widget Theme Discoverability & Live Preview in Settings (19 December 2026)
 
 - **Branch / Tag**: `ui/r152-widget-theme-settings-ux` (`ui-r152-done`), fast-forward merged to `main`.

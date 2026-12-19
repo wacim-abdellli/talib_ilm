@@ -1144,7 +1144,7 @@ struct TalibIlmWidgets: Widget {
         }
         .configurationDisplayName("مواقيت الصلاة")
         .description("متابعة الصلاة القادمة والعد التنازلي وجدول الصلوات الخمس")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .disableContentMarginsIfNeeded()
     }
 }
