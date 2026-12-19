@@ -1,17 +1,12 @@
 package com.talibilm.app
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
@@ -59,30 +54,24 @@ object WidgetChronometerHelper {
         val timeViewId: Int
     )
 
-    private data class WidgetFrameMetrics(
-        val widthDp: Int,
-        val heightDp: Int,
-        val isNarrow: Boolean,
-        val isUltraNarrow: Boolean,
-        val isShortRibbon: Boolean,
-        val hideStripIcons: Boolean,
-        val hideLargeHeader: Boolean,
-        val hideLargeNextLabel: Boolean
-    )
-
     fun setupChronometer(
         context: Context,
         views: RemoteViews,
         widgetData: SharedPreferences,
         providerClass: Class<*>,
-        appWidgetOptions: Bundle? = null
+        appWidgetOptions: Bundle? = null,
+        overrideSpec: WidgetLayoutSpec.Spec? = null
     ) {
         try {
             val now = System.currentTimeMillis()
             val isLarge = providerClass.simpleName.contains("Large") ||
                 providerClass.simpleName.contains("Standard")
 
-            val metrics = resolveFrameMetrics(context, appWidgetOptions, isLarge)
+            val spec = overrideSpec ?: WidgetResponsiveBinder.resolveSpec(
+                context = context,
+                options = appWidgetOptions,
+                isLarge = isLarge
+            )
 
             // 1. Resolve Light / Dark mode (supporting both in-app theme & OS Dark Mode)
             val isDark = WidgetPrayerScheduleResolver.resolveIsDark(context, widgetData)
@@ -111,8 +100,8 @@ object WidgetChronometerHelper {
                 } catch (_: Exception) {}
             }
 
-            // 2. Apply adaptive paddings & typography across phone sizes & launcher grids
-            applyResponsiveSizing(context, views, isLarge, metrics)
+            // 2. Apply adaptive paddings & typography from WidgetLayoutSpec
+            WidgetResponsiveBinder.applyResponsiveSizing(context, views, spec)
 
             // 3. Read today's schedule (prefs -> 7-day offline schedule_days -> country-aware solar fallback)
             val json = WidgetPrayerScheduleResolver.loadJsonPayload(widgetData)
@@ -137,12 +126,12 @@ object WidgetChronometerHelper {
                 dayHijriOverride = schedule.dayHijriOverride
             )
             val compactHijri = fullHijri.replace(Regex("\\s*\\d{4}\\s*هـ?"), "").trim().ifEmpty { fullHijri }
-            val displayHijri = if (isLarge && !metrics.isNarrow) fullHijri else compactHijri
+            val displayHijri = if (!spec.useCompactHijri) fullHijri else compactHijri
 
             try {
                 views.setViewVisibility(
                     R.id.widget_header_row,
-                    if (isLarge && metrics.hideLargeHeader) View.GONE else View.VISIBLE
+                    if (isLarge && spec.hideLargeHeader) View.GONE else View.VISIBLE
                 )
             } catch (_: Exception) {}
 
@@ -154,7 +143,7 @@ object WidgetChronometerHelper {
             try {
                 views.setViewVisibility(
                     R.id.widget_calendar_icon,
-                    if (metrics.isUltraNarrow || (!isLarge && metrics.isNarrow)) View.GONE else View.VISIBLE
+                    if (spec.hideCalendarIcon) View.GONE else View.VISIBLE
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     views.setInt(R.id.widget_calendar_icon, "setColorFilter", if (isLarge) goldColor else mutedTextColor)
@@ -170,7 +159,7 @@ object WidgetChronometerHelper {
                 try {
                     views.setViewVisibility(
                         R.id.widget_location_icon,
-                        if (metrics.isUltraNarrow) View.GONE else View.VISIBLE
+                        if (spec.hideLocationIcon) View.GONE else View.VISIBLE
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                         views.setInt(R.id.widget_location_icon, "setColorFilter", goldColor)
@@ -187,7 +176,7 @@ object WidgetChronometerHelper {
                 providerClass = providerClass,
                 isLarge = isLarge,
                 isDark = isDark,
-                metrics = metrics,
+                spec = spec,
                 primaryTextColor = primaryTextColor,
                 mutedTextColor = mutedTextColor,
                 countdownBgRes = countdownBgRes,
@@ -195,189 +184,6 @@ object WidgetChronometerHelper {
                 schedule = schedule
             )
         } catch (_: Throwable) {}
-    }
-
-    private fun resolveFrameMetrics(
-        context: Context,
-        options: Bundle?,
-        isLarge: Boolean
-    ): WidgetFrameMetrics {
-        val isLandscape = try {
-            context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        } catch (_: Exception) {
-            false
-        }
-        val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-        val maxW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0
-        val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-        val maxH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
-
-        val rawW = if (isLandscape) maxOf(maxW, minW) else if (minW > 0) minW else maxW
-        val rawH = if (isLandscape) {
-            if (minH > 0) minH else maxH
-        } else {
-            if (maxH > 0) maxH else minH
-        }
-
-        // Conservative launcher defaults until options bundle arrives
-        val widthDp = if (rawW > 0) rawW else 310
-        val heightDp = if (rawH > 0) rawH else (if (isLarge) 130 else 76)
-
-        val isNarrow = widthDp in 1..275
-        val isUltraNarrow = widthDp in 1..240
-        val isShortRibbon = !isLarge && heightDp in 1..104
-        // Keep all visual elements shown in canonical fixed layouts across 4x1 & 4x2 grids;
-        // only hide strip icons on extremely cramped emergency cells so prayer times stay clear.
-        val hideStripIcons = if (isLarge) heightDp in 1..92 else heightDp in 1..52
-        val hideLargeHeader = isLarge && heightDp in 1..84
-        val hideLargeNextLabel = false
-
-        return WidgetFrameMetrics(
-            widthDp = widthDp,
-            heightDp = heightDp,
-            isNarrow = isNarrow,
-            isUltraNarrow = isUltraNarrow,
-            isShortRibbon = isShortRibbon,
-            hideStripIcons = hideStripIcons,
-            hideLargeHeader = hideLargeHeader,
-            hideLargeNextLabel = hideLargeNextLabel
-        )
-    }
-
-    private fun dpToPx(context: Context, dp: Float): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            dp,
-            context.resources.displayMetrics
-        ).toInt()
-
-    private fun applyResponsiveSizing(
-        context: Context,
-        views: RemoteViews,
-        isLarge: Boolean,
-        metrics: WidgetFrameMetrics
-    ) {
-        // Ignore the phone's OS fontScale inside widgets so Arabic text & prayer times
-        // keep exact proportional sizing cleanly across every phone model & font setting.
-        fun setTextDp(viewId: Int, dp: Float) {
-            try {
-                views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_DIP, dp)
-            } catch (_: Exception) {}
-        }
-
-        val hPad = dpToPx(
-            context,
-            when {
-                metrics.isUltraNarrow -> 6f
-                metrics.isNarrow -> 8f
-                isLarge -> 11f
-                else -> 10f
-            }
-        )
-        val vPad = dpToPx(
-            context,
-            when {
-                isLarge && metrics.heightDp in 1..120 -> 4f
-                isLarge && metrics.heightDp < 142 -> 5f
-                isLarge -> 7f
-                metrics.heightDp in 1..76 -> 2f
-                metrics.heightDp < 84 -> 3f
-                else -> 4.5f
-            }
-        )
-        try {
-            views.setViewPadding(R.id.widget_container, hPad, vPad, hPad, vPad)
-        } catch (_: Exception) {}
-
-        val isTightLarge = isLarge && metrics.heightDp in 1..126
-        val isTightRibbon = !isLarge && metrics.heightDp in 1..76
-
-        val headerSize = when {
-            isLarge -> if (metrics.isUltraNarrow) 10f else if (metrics.isNarrow || isTightLarge) 10.5f else 11.5f
-            metrics.isUltraNarrow -> 9.5f
-            metrics.isNarrow || isTightRibbon -> 10f
-            else -> 10.5f
-        }
-        val titleSize = when {
-            isLarge -> if (metrics.isUltraNarrow) 11.5f else if (metrics.isNarrow || isTightLarge) 12.5f else 14f
-            metrics.isUltraNarrow -> 10f
-            metrics.isNarrow || isTightRibbon -> 10.5f
-            else -> 11.5f
-        }
-        val colNameSize = when {
-            metrics.isUltraNarrow -> if (isLarge) 9.5f else 9f
-            metrics.isNarrow -> if (isLarge) 10f else 9.5f
-            isLarge -> if (isTightLarge) 10.5f else 11.5f
-            isTightRibbon -> 9.5f
-            else -> 10f
-        }
-        val colTimeSize = when {
-            metrics.isUltraNarrow -> if (isLarge) 9.5f else 9f
-            metrics.isNarrow -> if (isLarge) 10f else 9.5f
-            isLarge -> if (isTightLarge) 10.5f else 11f
-            isTightRibbon -> 9.5f
-            else -> 10f
-        }
-
-        setTextDp(R.id.widget_hijri_date, headerSize)
-        setTextDp(R.id.widget_prayer_title, titleSize)
-        setTextDp(
-            R.id.widget_status_badge,
-            if (metrics.isNarrow) 9.5f else if (isLarge) 11f else 10f
-        )
-        setTextDp(
-            R.id.widget_countdown,
-            if (isLarge) (if (metrics.isNarrow || isTightLarge) 12f else 13.5f)
-            else (if (metrics.isNarrow || isTightRibbon) 9.5f else 10f)
-        )
-        setTextDp(
-            R.id.widget_countdown_prefix,
-            if (isLarge) (if (isTightLarge) 9f else 9.5f) else (if (metrics.isNarrow) 8.5f else 9.5f)
-        )
-
-        if (isLarge) {
-            setTextDp(R.id.widget_city_name, headerSize)
-            setTextDp(R.id.widget_active_prayer_time, if (metrics.isNarrow || isTightLarge) 10f else 11f)
-            setTextDp(R.id.widget_next_label, if (metrics.isNarrow || isTightLarge) 9.5f else 10.5f)
-            val heroH = dpToPx(context, if (metrics.isNarrow) 7f else 10f)
-            val heroV = dpToPx(context, if (isTightLarge) 2.5f else 4f)
-            try {
-                views.setViewPadding(R.id.widget_hero_box, heroH, heroV, heroH, heroV)
-                views.setViewVisibility(R.id.widget_next_label, View.VISIBLE)
-            } catch (_: Exception) {}
-        } else {
-            val cdH = dpToPx(context, if (metrics.isNarrow) 5f else 6f)
-            val cdV = dpToPx(context, if (isTightRibbon) 0.5f else 1.5f)
-            try {
-                views.setViewPadding(R.id.widget_countdown_box, cdH, cdV, cdH, cdV)
-            } catch (_: Exception) {}
-        }
-
-        val timeHPad = dpToPx(
-            context,
-            if (metrics.isUltraNarrow) 2.5f
-            else if (metrics.isNarrow) 3.5f
-            else if (isLarge) 5.5f
-            else 5f
-        )
-        val timeVPad = dpToPx(context, if (isTightRibbon || isTightLarge) 0.5f else 1f)
-        val colVPad = dpToPx(context, if (isTightRibbon || isTightLarge) 0.5f else 1.5f)
-
-        val colPairs = listOf(
-            Triple(R.id.col_fajr, R.id.name_fajr, R.id.time_fajr),
-            Triple(R.id.col_dhuhr, R.id.name_dhuhr, R.id.time_dhuhr),
-            Triple(R.id.col_asr, R.id.name_asr, R.id.time_asr),
-            Triple(R.id.col_maghrib, R.id.name_maghrib, R.id.time_maghrib),
-            Triple(R.id.col_isha, R.id.name_isha, R.id.time_isha)
-        )
-        for ((colId, nameId, timeId) in colPairs) {
-            try {
-                views.setViewPadding(colId, 0, colVPad, 0, colVPad)
-                views.setViewPadding(timeId, timeHPad, timeVPad, timeHPad, timeVPad)
-            } catch (_: Exception) {}
-            setTextDp(nameId, colNameSize)
-            setTextDp(timeId, colTimeSize)
-        }
     }
 
     private fun evaluateAndApplySchedule(
@@ -388,7 +194,7 @@ object WidgetChronometerHelper {
         providerClass: Class<*>,
         isLarge: Boolean,
         isDark: Boolean,
-        metrics: WidgetFrameMetrics,
+        spec: WidgetLayoutSpec.Spec,
         primaryTextColor: Int,
         mutedTextColor: Int,
         countdownBgRes: Int,
@@ -510,7 +316,7 @@ object WidgetChronometerHelper {
             activeIndex = 0
             allTodayCompleted = false
             heroTitle = "صلاة ${activeSpec.displayName}"
-            activeTimeLabel = formatTime12hWithPeriod(activeSpec.adhanMs)
+            activeTimeLabel = WidgetAlarmScheduler.formatTime12hWithPeriod(activeSpec.adhanMs)
             statusText = null
             countdownTargetMs = activeSpec.adhanMs
             countdownPrefix = "بعد"
@@ -533,7 +339,7 @@ object WidgetChronometerHelper {
                 activeIndex = currentIdx
                 allTodayCompleted = false
                 heroTitle = if (p.displayName == "الجمعة") "أذان الجمعة" else "أذان ${p.displayName}"
-                activeTimeLabel = formatTime12hWithPeriod(p.adhanMs)
+                activeTimeLabel = WidgetAlarmScheduler.formatTime12hWithPeriod(p.adhanMs)
                 statusText = "الأذان الآن"
                 countdownTargetMs = null
                 countdownPrefix = ""
@@ -543,7 +349,7 @@ object WidgetChronometerHelper {
                 activeIndex = currentIdx
                 allTodayCompleted = false
                 heroTitle = "صلاة ${p.displayName}"
-                activeTimeLabel = "الإقامة ${formatTime12hWithPeriod(iqamaMs)}"
+                activeTimeLabel = "الإقامة ${WidgetAlarmScheduler.formatTime12hWithPeriod(iqamaMs)}"
                 statusText = null
                 countdownTargetMs = iqamaMs
                 countdownPrefix = "الإقامة بعد"
@@ -565,7 +371,7 @@ object WidgetChronometerHelper {
                     activeIndex = currentIdx + 1
                     allTodayCompleted = false
                     heroTitle = "صلاة ${nextP.displayName}"
-                    activeTimeLabel = formatTime12hWithPeriod(nextP.adhanMs)
+                    activeTimeLabel = WidgetAlarmScheduler.formatTime12hWithPeriod(nextP.adhanMs)
                     statusText = null
                     countdownTargetMs = nextP.adhanMs
                     countdownPrefix = "بعد"
@@ -575,7 +381,7 @@ object WidgetChronometerHelper {
                     activeIndex = 0
                     allTodayCompleted = true
                     heroTitle = "صلاة الفجر"
-                    activeTimeLabel = formatTime12hWithPeriod(tomorrowFajrSpec.adhanMs)
+                    activeTimeLabel = WidgetAlarmScheduler.formatTime12hWithPeriod(tomorrowFajrSpec.adhanMs)
                     statusText = null
                     countdownTargetMs = tomorrowFajrSpec.adhanMs
                     countdownPrefix = "بعد"
@@ -632,7 +438,7 @@ object WidgetChronometerHelper {
             val chronometerBase = SystemClock.elapsedRealtime() + remainingMs
             val prefixLabel = when {
                 isLarge -> if (countdownPrefix == "الإقامة بعد") "الإقامة بعد" else "الوقت المتبقي"
-                metrics.isNarrow && countdownPrefix == "الإقامة بعد" -> "إقامة"
+                spec.isNarrow && countdownPrefix == "الإقامة بعد" -> "إقامة"
                 else -> countdownPrefix.ifEmpty { "بعد" }
             }
 
@@ -644,7 +450,6 @@ object WidgetChronometerHelper {
                     views.setChronometer(R.id.widget_countdown, chronometerBase, null, true)
                     views.setChronometerCountDown(R.id.widget_countdown, true)
                 } else {
-                    // Android 5.0–6.0 lacks countdown Chronometer; display clean static HH:MM remaining
                     val totalMin = ((remainingMs + 59_999L) / 60_000L).coerceAtLeast(1L)
                     val hh = totalMin / 60L
                     val mm = totalMin % 60L
@@ -668,14 +473,10 @@ object WidgetChronometerHelper {
         for (i in columns.indices) {
             val col = columns[i]
             val isCurrent = (i == activeIndex)
-            val isPast = if (allTodayCompleted) {
-                i != 0
-            } else {
-                i < activeIndex
-            }
+            val isPast = if (allTodayCompleted) i != 0 else i < activeIndex
 
             val timeMs = if (allTodayCompleted && i == 0) tomorrowFajrSpec.adhanMs else col.adhanMs
-            val timeStr = formatTime12hCompact(timeMs)
+            val timeStr = WidgetAlarmScheduler.formatTime12hCompact(timeMs)
 
             val iconColor = if (isPast && !isCurrent) mutedTextColor else col.color
             val nameColor = when {
@@ -700,7 +501,7 @@ object WidgetChronometerHelper {
             try {
                 views.setViewVisibility(
                     col.iconViewId,
-                    if (metrics.hideStripIcons) View.GONE else View.VISIBLE
+                    if (spec.hideStripIcons) View.GONE else View.VISIBLE
                 )
                 views.setImageViewResource(col.iconViewId, col.iconRes)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -725,87 +526,13 @@ object WidgetChronometerHelper {
         }
 
         // 4. Schedule next alarm at min(nextPrayerTransition, nextMidnightRollover, nextPreNougatTick)
-        val midnightMs = nextMidnightEpochMs(now)
+        val midnightMs = WidgetAlarmScheduler.nextMidnightEpochMs(now)
         var triggerMs = if (nextTransitionMs > now) minOf(nextTransitionMs, midnightMs) else midnightMs
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             triggerMs = minOf(triggerMs, now + 60_000L)
         }
         if (triggerMs > now) {
-            schedulePrayerAlarm(context, triggerMs, providerClass)
+            WidgetAlarmScheduler.schedulePrayerAlarm(context, triggerMs, providerClass)
         }
-    }
-
-    private fun nextMidnightEpochMs(nowMs: Long): Long {
-        val c = Calendar.getInstance().apply {
-            timeInMillis = nowMs
-            add(Calendar.DAY_OF_YEAR, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 5)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return c.timeInMillis
-    }
-
-    private fun formatTime12hCompact(epochMs: Long): String {
-        if (epochMs <= 0L) return "--:--"
-        val cal = Calendar.getInstance().apply { timeInMillis = epochMs }
-        val hour24 = cal.get(Calendar.HOUR_OF_DAY)
-        val minute = cal.get(Calendar.MINUTE)
-        val hour12 = if (hour24 % 12 == 0) 12 else hour24 % 12
-        return String.format(Locale.US, "%02d:%02d", hour12, minute)
-    }
-
-    private fun formatTime12hWithPeriod(epochMs: Long): String {
-        if (epochMs <= 0L) return "--:--"
-        val cal = Calendar.getInstance().apply { timeInMillis = epochMs }
-        val hour24 = cal.get(Calendar.HOUR_OF_DAY)
-        val minute = cal.get(Calendar.MINUTE)
-        val hour12 = if (hour24 % 12 == 0) 12 else hour24 % 12
-        val period = if (hour24 >= 12) "م" else "ص"
-        return String.format(Locale.US, "%02d:%02d %s", hour12, minute, period)
-    }
-
-    private fun schedulePrayerAlarm(
-        context: Context,
-        triggerEpochMs: Long,
-        providerClass: Class<*>
-    ) {
-        if (triggerEpochMs <= System.currentTimeMillis()) return
-        try {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            val intent = Intent(context, providerClass).apply {
-                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                val appWidgetManager = AppWidgetManager.getInstance(context)
-                val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, providerClass))
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-            }
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                providerClass.name.hashCode(),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                alarmManager.canScheduleExactAlarms()
-            } else {
-                true
-            }
-            if (canExact) {
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerEpochMs, pendingIntent)
-                    } else {
-                        alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerEpochMs, pendingIntent)
-                    }
-                    return
-                } catch (_: SecurityException) {}
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerEpochMs, pendingIntent)
-            } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerEpochMs, pendingIntent)
-            }
-        } catch (_: Exception) {}
     }
 }

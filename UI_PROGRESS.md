@@ -1,3 +1,13 @@
+## Stage R150 — Android Widget Layout Engine, Structural Split & JVM Test Matrix (19 December 2026)
+
+- **Branch / Tag**: `ui/r150-widget-layout-spec` (`ui-r150-done`), fast-forward merged to `main`.
+- **Pure Layout Engine & Display-Size Independence (`WidgetLayoutSpec.kt`, `WidgetLayoutSpecTest.kt`, `android/app/build.gradle.kts`)**:
+  - Created zero-Android-dependency `WidgetLayoutSpec` computing `XS..XL` width/height size classes, `COMPACT`/`STANDARD`/`TALL` variants, continuous cell-proportional `heightScale` (`0.76..1.55`) & `textScale` (`0.76..1.48`), aspect-ratio-aware max content width (preserving full-cell scaling when users raise Developer Options "Smallest width" / Display Size = Small while centering on wide tablet slots), `OPTION_APPWIDGET_SIZES` (API 31+) dimension resolution, and `estimateVerticalBalance` gap simulation.
+  - Added JUnit 4 (`testImplementation("junit:junit:4.13.2")`) and a 9-case JVM matrix suite covering widths `240..600dp` × heights `52..260dp` × densities `1.5..3.5`, OS Display Size / Smallest Width invariance (`sw320dp` vs `sw411dp` vs `sw520dp`), tablet centering, orientation option picking, and NaN/zero/negative guards.
+- **Structural Refactor (`WidgetChronometerHelper.kt`, `WidgetResponsiveBinder.kt`, `WidgetAlarmScheduler.kt`)**:
+  - Extracted `WidgetResponsiveBinder` (`150` lines) and `WidgetAlarmScheduler` (`85` lines) out of `WidgetChronometerHelper` (`811 → 493` lines, cleanly under the `600`-line rule) and wired `WidgetChronometerHelper.setupChronometer` to consume `WidgetLayoutSpec` (with `overrideSpec` hook ready for Android 12+ multi-size `RemoteViews`).
+- **Verification**: `.\gradlew.bat :app:testDebugUnitTest` (`9/9` passed, `0` failures/skips), `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers). Debug APK build deferred to Stage R151 immediately following so visual layouts and resizing are tested together on real devices.
+
 ## Stage R146 — Dhikr Moment Customization, Exact Scheduling Audit & Content Sync (18 December 2026)
 
 - **Branch / Tag**: `ui/r146-dhikr-moment-customization-and-audit` (`ui-r146-done`), fast-forward merged to `main`.
