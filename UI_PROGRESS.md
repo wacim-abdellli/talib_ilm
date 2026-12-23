@@ -1,3 +1,9 @@
+## Stage R156 — Release Bump v2.0.3+2023, Signed Play Store AAB & iOS IPA (23 December 2026)
+
+- **Branch / Tag**: `ui/r156-release-v2.0.3` (`ui-r156-done`), fast-forward merged to `main`.
+- **Version Bump (`pubspec.yaml`, `lib/app/constants/app_strings.dart`)**: Bumped app version from `2.0.2+2022` to `2.0.3+2023` (propagated to Android `versionName`/`versionCode` and iOS `CFBundleShortVersionString`/`CFBundleVersion` via `$(FLUTTER_BUILD_NAME)`/`$(FLUTTER_BUILD_NUMBER)` in both `Runner` and `TalibIlmWidgets`).
+- **Builds**: Signed Google Play Store `.aab` built locally (`--release --obfuscate --split-debug-info=build/app/outputs/symbols --tree-shake-icons --no-pub`); unsigned iOS `.ipa` triggered on GitHub Actions (`build_ios.yml`).
+
 ## Stage R155 — Fix Full-Surah Playback Stuck at 00:00 in Quran Downloads (23 December 2026)
 
 - **Branch / Tag**: `ui/r155-quran-download-player-fix` (`ui-r155-done`), fast-forward merged to `main`.
