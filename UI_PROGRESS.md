@@ -1,3 +1,12 @@
+## Stage R155 — Fix Full-Surah Playback Stuck at 00:00 in Quran Downloads (23 December 2026)
+
+- **Branch / Tag**: `ui/r155-quran-download-player-fix` (`ui-r155-done`), fast-forward merged to `main`.
+- **Root-Cause Fixes (`quran_audio_service_playback.dart`, `quran_audio_downloads_page.dart`)**:
+  - Added a 3-attempt retry loop with direct `setUrl` fallback (for remote streams) and full `AudioPlayer` recreation (`_recreatePlayer`) inside `_startPlaySourceImpl` so a stuck/poisoned ExoPlayer or transient CDN failure recovers automatically without requiring an app restart.
+  - Always called `await player.stop()` safely before preparing a new full-surah source (not only when `playing || idle`), awaited `AudioCoordinator.acquireFocus(AudioStreamType.quran)` before loading to eliminate audio-focus races with Radio/Mutun/Adhan, and released focus cleanly inside `_handlePlaybackErrorImpl`.
+  - Wired `errorNotifier` listener in `QuranAudioDownloadsPage` to display errors via `AppSnackbar.error`, avoided resuming stale errored sessions, and refactored the duplicated segment tab markup into `_buildSegmentTab` (`478` and `518` lines).
+- **Verification**: `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers), and `flutter test --no-pub` (`+32` passed across `r155_quran_full_surah_retry_test.dart`, `quran_audio_lifecycle_test.dart`, `quran_audio_downloads_page_player_test.dart`, and `quran_audio_full_surah_playback_test.dart`).
+
 ## Stage R153 — iOS WidgetKit Responsive Metrics & Small Widget Family (19 December 2026)
 
 - **Branch / Tag**: `ui/r153-ios-widgetkit-responsive-and-small` (`ui-r153-done`), fast-forward merged to `main`.

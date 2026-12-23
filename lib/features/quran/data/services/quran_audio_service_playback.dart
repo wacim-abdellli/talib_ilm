@@ -19,6 +19,7 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
     if (!_ownsOperation(operation ?? _operation)) return;
     _completionArmed = false;
     _playWhenReady = false;
+    AudioCoordinator.releaseFocus(AudioStreamType.quran);
     final err = QuranAudioService.classifyError(e);
     isPlayingNotifier.value = false;
     errorNotifier.value = err;
@@ -190,68 +191,109 @@ extension _QuranAudioPlaybackHandlers on QuranAudioService {
     activeSurahNotifier.value = surah;
     activeAyahNotifier.value = ayah;
     if (autoPlay) {
-      unawaited(AudioCoordinator.acquireFocus(AudioStreamType.quran));
+      await AudioCoordinator.acquireFocus(AudioStreamType.quran);
+      if (!_ownsOperation(operation)) return;
     }
 
+    final targetSeekAyah = _pendingInitialSeekAyah;
+    final isBoundedAyahStart =
+        hifdhRangeNotifier.value != null || _verseRepeatTarget != 1;
+    int preloadedStartMs = 0;
+    if (targetSeekAyah > 1 || (targetSeekAyah == 1 && isBoundedAyahStart)) {
+      final timingMap =
+          QuranAyahTimingService.getCachedTiming(r.timingReadId, surah);
+      if (timingMap != null && timingMap[targetSeekAyah] != null) {
+        preloadedStartMs = HifdhAudioRangeHelper.ayahStartMs(
+          surah,
+          targetSeekAyah,
+          0,
+          includeOpeningOnFirstAyah: !isBoundedAyahStart,
+          reciter: r,
+        );
+        _pendingInitialSeekAyah = 1;
+      }
+    }
+    final initialPosition = Duration(days: 0, milliseconds: preloadedStartMs);
+    final remoteUrl = audioSource is UriAudioSource &&
+            audioSource.uri.scheme != 'file'
+        ? audioSource.uri.toString()
+        : null;
+
     try {
-      if (!_ownsOperation(operation)) return;
-      final player = _player;
-      if (player.playing || player.processingState == ProcessingState.idle) {
-        await player.stop();
-      }
-      final targetSeekAyah = _pendingInitialSeekAyah;
-      final isBoundedAyahStart =
-          hifdhRangeNotifier.value != null || _verseRepeatTarget != 1;
-      int preloadedStartMs = 0;
-      if (targetSeekAyah > 1 || (targetSeekAyah == 1 && isBoundedAyahStart)) {
-        final timingMap =
-            QuranAyahTimingService.getCachedTiming(r.timingReadId, surah);
-        if (timingMap != null && timingMap[targetSeekAyah] != null) {
-          preloadedStartMs = HifdhAudioRangeHelper.ayahStartMs(
-            surah,
-            targetSeekAyah,
-            0,
-            includeOpeningOnFirstAyah: !isBoundedAyahStart,
-            reciter: r,
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (!_ownsOperation(operation)) return;
+        final player = _player;
+        bool loaded = false;
+        try {
+          try {
+            await player.stop();
+          } catch (_) {}
+          if (!_ownsOperation(operation)) return;
+          await player
+              .setAudioSource(audioSource, initialPosition: initialPosition)
+              .timeout(AppPolicy.networkTimeout);
+          loaded = true;
+        } catch (sourceErr) {
+          if (!_ownsOperation(operation)) return;
+          debugPrint(
+            'setAudioSource (full surah) failed: $sourceErr',
           );
-          _pendingInitialSeekAyah = 1;
+          if (remoteUrl != null) {
+            try {
+              await player.setUrl(remoteUrl).timeout(AppPolicy.networkTimeout);
+              if (preloadedStartMs > 0) {
+                await player.seek(initialPosition);
+              }
+              loaded = true;
+            } catch (urlErr) {
+              debugPrint('Direct setUrl (full surah) failed: $urlErr');
+              loaded = false;
+            }
+          }
         }
-      }
-      await player
-          .setAudioSource(
-            audioSource,
-            initialPosition: Duration(days: 0, milliseconds: preloadedStartMs),
-          )
-          .timeout(AppPolicy.networkTimeout);
-      if (!_ownsOperation(operation)) return;
-      await player.setSpeed(speedNotifier.value);
-      if (!_ownsOperation(operation)) return;
-      if (_pendingInitialSeekAyah > 1) {
-        final durMs = _safeDurationMs;
-        if (durMs > 0) {
-          final targetAyah = _pendingInitialSeekAyah;
-          _pendingInitialSeekAyah = 1;
-          final startMs = HifdhAudioRangeHelper.ayahStartMs(
-            surah,
-            targetAyah,
-            durMs,
-            includeOpeningOnFirstAyah: false,
-            reciter: r,
+
+        if (!_ownsOperation(operation)) return;
+        if (!loaded) {
+          if (attempt < 2) {
+            await _recreatePlayer(operation);
+            await _retryDelay();
+            continue;
+          }
+          throw Exception(
+            'Failed to load full surah audio (${remoteUrl ?? audioSource})',
           );
-          await seekMilliseconds(startMs);
         }
+
+        await player.setSpeed(speedNotifier.value);
+        if (!_ownsOperation(operation)) return;
+        if (_pendingInitialSeekAyah > 1) {
+          final durMs = _safeDurationMs;
+          if (durMs > 0) {
+            final targetAyah = _pendingInitialSeekAyah;
+            _pendingInitialSeekAyah = 1;
+            final startMs = HifdhAudioRangeHelper.ayahStartMs(
+              surah,
+              targetAyah,
+              durMs,
+              includeOpeningOnFirstAyah: false,
+              reciter: r,
+            );
+            await seekMilliseconds(startMs);
+          }
+        }
+        if (!_ownsOperation(operation)) return;
+        _isTransitioning = false;
+        _completionArmed = true;
+        if (!_playWhenReady) return;
+        await AudioCoordinator.acquireFocus(AudioStreamType.quran);
+        if (!_ownsOperation(operation) || !_playWhenReady) return;
+        unawaited(
+          player.play().catchError((Object error) async {
+            await _handlePlaybackError(error, operation);
+          }),
+        );
+        return;
       }
-      if (!_ownsOperation(operation)) return;
-      _isTransitioning = false;
-      _completionArmed = true;
-      if (!_playWhenReady) return;
-      await AudioCoordinator.acquireFocus(AudioStreamType.quran);
-      if (!_ownsOperation(operation) || !_playWhenReady) return;
-      unawaited(
-        player.play().catchError((Object error) async {
-          await _handlePlaybackError(error, operation);
-        }),
-      );
     } catch (e) {
       await _handlePlaybackError(e, operation);
     } finally {

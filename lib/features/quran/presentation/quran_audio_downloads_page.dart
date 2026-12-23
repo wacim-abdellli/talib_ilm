@@ -39,7 +39,21 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
   void initState() {
     super.initState();
     _currentReciter = _audioService.selectedReciter;
+    _audioService.errorNotifier.addListener(_onAudioError);
     _refreshStorageAndStatus();
+  }
+
+  @override
+  void dispose() {
+    _audioService.errorNotifier.removeListener(_onAudioError);
+    super.dispose();
+  }
+
+  void _onAudioError() {
+    final err = _audioService.errorNotifier.value;
+    if (err == null || !mounted) return;
+    _audioService.clearError();
+    AppSnackbar.error(context, err.message);
   }
 
   Future<void> _refreshStorageAndStatus({bool showLoading = false}) async {
@@ -142,7 +156,10 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
   }) async {
     final isSameSurah = _audioService.activeSurahNotifier.value == surah;
     final isSameReciter = _audioService.activeReciter.id == reciter.id;
-    if (isSameSurah && isSameReciter && _audioService.isFullSurahMode) {
+    if (isSameSurah &&
+        isSameReciter &&
+        _audioService.isFullSurahMode &&
+        _audioService.errorNotifier.value == null) {
       if (_audioService.isPlayingNotifier.value) {
         await _audioService.pause();
       } else {
@@ -325,172 +342,34 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
                 padding: const EdgeInsetsDirectional.all(AppSpace.xxs),
                 child: Row(
                   children: [
-                    // Tab 1: All Surahs
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          if (_showOnlyDownloaded) {
-                            HapticFeedback.selectionClick();
-                            setState(() => _showOnlyDownloaded = false);
-                          }
-                        },
-                        borderRadius: AppRadius.pillRadius,
-                        child: AnimatedContainer(
-                          duration: AppMotion.fast,
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            vertical: AppSpace.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: !_showOnlyDownloaded
-                                ? palette.surface
-                                : Colors.transparent,
-                            borderRadius: AppRadius.pillRadius,
-                            border: !_showOnlyDownloaded
-                                ? Border.all(
-                                    color: palette.border.withValues(alpha: 0.5),
-                                  )
-                                : null,
-                          ),
-                          alignment: Alignment.center,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AppSpace.xs,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    _currentReciter.isCompleteMushaf
-                                        ? 'جميع السور'
-                                        : 'السور المتوفرة',
-                                    style: textTheme.label.copyWith(
-                                      color: !_showOnlyDownloaded
-                                          ? palette.primary
-                                          : palette.textMuted,
-                                      fontWeight: !_showOnlyDownloaded
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpace.xs),
-                                  Container(
-                                    padding:
-                                        const EdgeInsetsDirectional.symmetric(
-                                      horizontal: AppSpace.xs,
-                                      vertical: AppSpace.xxs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: !_showOnlyDownloaded
-                                          ? palette.primarySoft
-                                          : palette.surface,
-                                      borderRadius: AppRadius.pillRadius,
-                                    ),
-                                    child: Text(
-                                      '${_currentReciter.surahCount}',
-                                      style: textTheme.caption.copyWith(
-                                        color: !_showOnlyDownloaded
-                                            ? palette.primary
-                                            : palette.textMuted,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    _buildSegmentTab(
+                      palette: palette,
+                      textTheme: textTheme,
+                      selected: !_showOnlyDownloaded,
+                      label: _currentReciter.isCompleteMushaf
+                          ? 'جميع السور'
+                          : 'السور المتوفرة',
+                      count: _currentReciter.surahCount,
+                      onTap: () {
+                        if (_showOnlyDownloaded) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _showOnlyDownloaded = false);
+                        }
+                      },
                     ),
-
-                    // Tab 2: Downloaded Only (All Reciters)
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          if (!_showOnlyDownloaded) {
-                            HapticFeedback.selectionClick();
-                            setState(() => _showOnlyDownloaded = true);
-                          }
-                        },
-                        borderRadius: AppRadius.pillRadius,
-                        child: AnimatedContainer(
-                          duration: AppMotion.fast,
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            vertical: AppSpace.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _showOnlyDownloaded
-                                ? palette.surface
-                                : Colors.transparent,
-                            borderRadius: AppRadius.pillRadius,
-                            border: _showOnlyDownloaded
-                                ? Border.all(
-                                    color: palette.border.withValues(alpha: 0.5),
-                                  )
-                                : null,
-                          ),
-                          alignment: Alignment.center,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AppSpace.xs,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.offline_pin_rounded,
-                                    size: AppIcon.sm,
-                                    color: _showOnlyDownloaded
-                                        ? palette.primary
-                                        : palette.textMuted,
-                                  ),
-                                  const SizedBox(width: AppSpace.xs),
-                                  Text(
-                                    'المحمّلة فقط',
-                                    style: textTheme.label.copyWith(
-                                      color: _showOnlyDownloaded
-                                          ? palette.primary
-                                          : palette.textMuted,
-                                      fontWeight: _showOnlyDownloaded
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpace.xs),
-                                  Container(
-                                    padding:
-                                        const EdgeInsetsDirectional.symmetric(
-                                      horizontal: AppSpace.xs,
-                                      vertical: AppSpace.xxs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _showOnlyDownloaded
-                                          ? palette.primarySoft
-                                          : palette.surface,
-                                      borderRadius: AppRadius.pillRadius,
-                                    ),
-                                    child: Text(
-                                      '$totalAllDownloadedCount',
-                                      style: textTheme.caption.copyWith(
-                                        color: _showOnlyDownloaded
-                                            ? palette.primary
-                                            : palette.textMuted,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    _buildSegmentTab(
+                      palette: palette,
+                      textTheme: textTheme,
+                      selected: _showOnlyDownloaded,
+                      icon: Icons.offline_pin_rounded,
+                      label: 'المحمّلة فقط',
+                      count: totalAllDownloadedCount,
+                      onTap: () {
+                        if (!_showOnlyDownloaded) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _showOnlyDownloaded = true);
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -593,6 +472,83 @@ class _QuranAudioDownloadsPageState extends State<QuranAudioDownloadsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSegmentTab({
+    required AppPalette palette,
+    required AppTextTheme textTheme,
+    required bool selected,
+    required String label,
+    required int count,
+    required VoidCallback onTap,
+    IconData? icon,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.pillRadius,
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpace.sm),
+          decoration: BoxDecoration(
+            color: selected ? palette.surface : Colors.transparent,
+            borderRadius: AppRadius.pillRadius,
+            border: selected
+                ? Border.all(color: palette.border.withValues(alpha: 0.5))
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpace.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: AppIcon.sm,
+                      color: selected ? palette.primary : palette.textMuted,
+                    ),
+                    const SizedBox(width: AppSpace.xs),
+                  ],
+                  Text(
+                    label,
+                    style: textTheme.label.copyWith(
+                      color: selected ? palette.primary : palette.textMuted,
+                      fontWeight:
+                          selected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.xs),
+                  Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpace.xs,
+                      vertical: AppSpace.xxs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected ? palette.primarySoft : palette.surface,
+                      borderRadius: AppRadius.pillRadius,
+                    ),
+                    child: Text(
+                      '$count',
+                      style: textTheme.caption.copyWith(
+                        color: selected ? palette.primary : palette.textMuted,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
