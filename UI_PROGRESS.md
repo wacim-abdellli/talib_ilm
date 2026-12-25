@@ -1,3 +1,11 @@
+## Stage R157 — Quran Saved Ayah Priority & Final Page-Turn Resume (25 December 2026)
+
+- **Branch / Tag**: `ui/r157-quran-saved-ayah-priority` (`ui-r157-done`), fast-forward merged to `main`.
+- **Priority & Stopping-Page Fixes (`quran_index_search_helper.dart`, `mushaf_session_tracker.dart`, `quran_page.dart`)**:
+  - Updated `QuranIndexSearchHelper.resolveResumePosition` and `QuranPage._effectiveLastRead` so an explicitly saved ayah (`BookmarkService.saveLastRead`) always takes Priority 1 over automatic last-page tracking; when no saved ayah exists, it falls back to the latest stopping page.
+  - Updated `MushafSessionTracker` so once a user has been reading in the session (`>= 5s`), turning to the next page and exiting immediately (`< 5s` on that final page) commits the new stopping page right away, while quick 2s peeks into random surahs still do not overwrite the prior page.
+- **Verification**: `flutter analyze --no-pub` (`No issues found!` on root and `packages/qcf_quran_plus`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers), and `flutter test --no-pub` (`+20` passed across `r157`, `r142`, and `r107`).
+
 ## Stage R156 — Release Bump v2.0.3+2023, Signed Play Store AAB & iOS IPA (23 December 2026)
 
 - **Branch / Tag**: `ui/r156-release-v2.0.3` (`ui-r156-done`), fast-forward merged to `main`.

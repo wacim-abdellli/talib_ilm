@@ -107,33 +107,26 @@ class QuranIndexSearchHelper {
     return results;
   }
 
-  /// Resolves the canonical general resume position from the confirmed latest
-  /// reading coordinates, legacy [lastPage], or explicit fasila anchor.
+  /// Resolves the canonical general resume position:
+  /// 1. Explicitly saved ayah (fasila via [BookmarkService.saveLastRead]) always wins.
+  /// 2. Otherwise falls back to the latest confirmed stopping page ([generalLastRead] / [lastPage]).
   static LastRead? resolveResumePosition({
     LastRead? generalLastRead,
     required int? lastPage,
     LastRead? savedPosition,
   }) {
-    if (generalLastRead != null) {
-      if (savedPosition != null &&
-          savedPosition.page == generalLastRead.page &&
-          savedPosition.timestamp.isAfter(generalLastRead.timestamp)) {
-        return savedPosition;
-      }
-      return generalLastRead;
-    }
+    if (savedPosition != null) return savedPosition;
+    if (generalLastRead != null) return generalLastRead;
 
-    final page = lastPage ?? savedPosition?.page;
-    if (page == null) return savedPosition;
-
-    if (savedPosition?.page == page) return savedPosition;
+    final page = lastPage;
+    if (page == null) return null;
 
     final pageData = quran.getPageData(page);
-    if (pageData.isEmpty) return savedPosition;
+    if (pageData.isEmpty) return null;
     final firstVerse = pageData.first;
     final surah = firstVerse['surah'] as int?;
     final ayah = firstVerse['start'] as int?;
-    if (surah == null || ayah == null) return savedPosition;
+    if (surah == null || ayah == null) return null;
 
     return LastRead(
       surah: surah,

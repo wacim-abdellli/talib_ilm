@@ -164,13 +164,11 @@ void main() {
 
   group('R142 Part 2 — End-to-End QuranPage Navigation & Fasila Isolation', () {
     testWidgets(
-      'QuranPage keeps Al-Baqarah on 2s Al-Falaq peek, updates to Al-Falaq on 6s read even with older fasila, and separates Khatma UI',
+      'QuranPage keeps Al-Baqarah on 2s Al-Falaq peek, updates to Al-Falaq on 6s read when no fasila is saved, and separates Khatma UI',
       (tester) async {
         var now = DateTime(2026, 12, 18, 19, 10, 0);
 
-        // Save older explicit fasila bookmark AND confirmed Al-Baqarah general read.
-        await BookmarkService.saveLastRead(surah: 2, ayah: 10, page: 3);
-        now = now.add(const Duration(seconds: 5));
+        // Confirmed Al-Baqarah general read (no explicit fasila saved so automatic last-page tracking applies).
         await QuranReaderPreferences.saveLastReadPosition(
           surah: 2,
           ayah: 6,

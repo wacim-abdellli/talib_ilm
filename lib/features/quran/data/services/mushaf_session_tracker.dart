@@ -32,6 +32,7 @@ class MushafSessionTracker {
   Duration _lastReadAnchorForegroundTime = Duration.zero;
   DateTime? _lastReadAnchorStartedAt;
   String? _lastCommittedSignature;
+  bool _hasReadInSession = false;
 
   Duration _activeSessionForegroundTime = Duration.zero;
   DateTime? _sessionForegroundStartedAt;
@@ -184,7 +185,7 @@ class MushafSessionTracker {
     _accumulatePageTime(stop: false);
     _accumulateLastReadTime(stop: false);
     _recordTrackedPageIfReadEnough();
-    _recordLastReadIfStayedEnough();
+    _recordLastReadIfStayedEnough(allowFinalPageTurn: true);
     await syncKhatmahPosition();
   }
 
@@ -215,7 +216,7 @@ class MushafSessionTracker {
     _accumulatePageTime(stop: true);
     _accumulateLastReadTime(stop: true);
     _recordTrackedPageIfReadEnough();
-    _recordLastReadIfStayedEnough();
+    _recordLastReadIfStayedEnough(allowFinalPageTurn: true);
     _isAppResumed = false;
     await syncKhatmahPosition();
     return flushActiveReadingSession(currentSurah: _trackedSurah);
@@ -249,7 +250,7 @@ class MushafSessionTracker {
     _accumulatePageTime(stop: true);
     _accumulateLastReadTime(stop: true);
     _recordTrackedPageIfReadEnough();
-    _recordLastReadIfStayedEnough();
+    _recordLastReadIfStayedEnough(allowFinalPageTurn: true);
     _disposed = true;
     await syncKhatmahPosition();
     return flushActiveReadingSession(currentSurah: _trackedSurah);
@@ -322,12 +323,24 @@ class MushafSessionTracker {
     unawaited(_saveTrackedPage(_trackedPage));
   }
 
-  void _recordLastReadIfStayedEnough() {
+  void _recordLastReadIfStayedEnough({bool allowFinalPageTurn = false}) {
     // Strictly isolate Khatma reading sessions from general Last Read.
     if (_khatmahPlanId != null) return;
-    if (_lastReadAnchorForegroundTime < AppPolicy.lastReadCommitThreshold) {
+    final metThreshold =
+        _lastReadAnchorForegroundTime >= AppPolicy.lastReadCommitThreshold;
+    final sessionDuration =
+        _activeSessionForegroundTime +
+        (_sessionForegroundStartedAt != null
+            ? _clock().difference(_sessionForegroundStartedAt!)
+            : Duration.zero);
+    final turningFinalPageAfterReading =
+        allowFinalPageTurn &&
+        (_hasReadInSession ||
+            sessionDuration >= AppPolicy.lastReadCommitThreshold);
+    if (!metThreshold && !turningFinalPageAfterReading) {
       return;
     }
+    _hasReadInSession = true;
     final signature = '$_trackedPage:$_trackedSurah:$_trackedAyah';
     if (_lastCommittedSignature == signature) return;
     _lastCommittedSignature = signature;

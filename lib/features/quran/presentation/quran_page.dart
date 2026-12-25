@@ -55,6 +55,7 @@ class _QuranPageState extends State<QuranPage> {
   final int _dailyGoal = 20; // minutes
 
   LastRead? _lastRead;
+  bool _hasSavedLastRead = false;
   List<Bookmark> _bookmarks = [];
   Timer? _searchDebounce;
   int _searchGeneration = 0;
@@ -66,6 +67,7 @@ class _QuranPageState extends State<QuranPage> {
     _loadData(prewarmLastRead: true);
     ReadingStatsService.statsUpdateNotifier.addListener(_loadData);
     QuranReaderPreferences.lastReadNotifier.addListener(_onLastReadChanged);
+    BookmarkService.lastReadNotifier.addListener(_onSavedLastReadChanged);
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -73,6 +75,10 @@ class _QuranPageState extends State<QuranPage> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _onSavedLastReadChanged() {
+    _loadData();
   }
 
   void _onSearchChanged() {
@@ -84,6 +90,7 @@ class _QuranPageState extends State<QuranPage> {
   void dispose() {
     ReadingStatsService.statsUpdateNotifier.removeListener(_loadData);
     QuranReaderPreferences.lastReadNotifier.removeListener(_onLastReadChanged);
+    BookmarkService.lastReadNotifier.removeListener(_onSavedLastReadChanged);
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -91,6 +98,10 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   LastRead? get _effectiveLastRead {
+    // Priority 1: explicit saved ayah (fasila) always takes precedence over automatic last page.
+    if (_hasSavedLastRead && BookmarkService.lastReadNotifier.value != null) {
+      return BookmarkService.lastReadNotifier.value;
+    }
     final liveLastRead = QuranReaderPreferences.lastReadNotifier.value;
     if (liveLastRead != null &&
         (_lastRead == null ||
@@ -152,12 +163,14 @@ class _QuranPageState extends State<QuranPage> {
         final changed = _isLoading ||
             _minutesToday != nextMinutes ||
             _streak != streak ||
+            _hasSavedLastRead != hasSavedPosition ||
             !_sameLastRead(_lastRead, lastRead) ||
             !_sameBookmarks(_bookmarks, bookmarks);
         if (changed) {
           setState(() {
             _minutesToday = nextMinutes;
             _streak = streak;
+            _hasSavedLastRead = hasSavedPosition;
             _lastRead = lastRead;
             _bookmarks = bookmarks;
             _isLoading = false;
