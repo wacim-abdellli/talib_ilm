@@ -1,3 +1,11 @@
+## Stage R158 — Auto Location Update on Travel & Timezone Change (25 December 2026)
+
+- **Branch / Tag**: `ui/r158-auto-location-on-travel` (`ui-r158-done`), fast-forward merged to `main`.
+- **Automatic Travel Detection (`location_service.dart`, `location_service_resolution.dart`, `app.dart`)**:
+  - Added `LocationService.hasMovedSignificantly` (triggers on timezone offset change or displacement `>= 2 km`) and `LocationService.refreshIfMoved` (non-interactive, skips manual overrides, bypasses the 2-minute throttle immediately on timezone change, filters Android emulator mock coords, and updates `last_tz_offset_min`).
+  - Wired `_checkTravelLocationUpdate` in `TalibIlmApp` on post-frame startup and `AppLifecycleState.resumed` to clear cached prayer times, reschedule prayer notifications, and refresh home-screen widgets when moved.
+- **Verification**: `flutter analyze --no-pub` (`No issues found!`), `python tool/ui_lint_v2.py --strict` (`OK`, `7` allow markers), and `flutter test --no-pub test/r158_auto_location_travel_test.dart` (`+5` passed).
+
 ## Stage R157 — Quran Saved Ayah Priority & Final Page-Turn Resume (25 December 2026)
 
 - **Branch / Tag**: `ui/r157-quran-saved-ayah-priority` (`ui-r157-done`), fast-forward merged to `main`.

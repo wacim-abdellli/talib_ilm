@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,6 +13,10 @@ import '../shared/widgets/app_scroll_behavior.dart';
 import '../core/services/theme_service.dart';
 import '../core/services/ilm_visibility_service.dart';
 import '../core/services/dhikr_moment_service.dart';
+import '../core/services/home_widget_service.dart';
+import '../core/services/location_service.dart';
+import '../core/services/prayer_schedule_service.dart';
+import '../core/services/prayer_time_service.dart';
 
 /// Global theme service instance
 final themeService = ThemeService();
@@ -90,6 +96,7 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      unawaited(_checkTravelLocationUpdate());
     });
     if (!themeService.hasLoaded) {
       themeService.loadTheme();
@@ -107,7 +114,20 @@ class _TalibIlmAppState extends State<TalibIlmApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      unawaited(_checkTravelLocationUpdate());
     }
+  }
+
+  Future<void> _checkTravelLocationUpdate() async {
+    try {
+      final moved = await LocationService().refreshIfMoved();
+      if (!moved) return;
+      PrayerTimeService.clearCache();
+      await Future.wait([
+        PrayerScheduleService().refreshSchedulesIfNeeded(force: true),
+        HomeWidgetService.updateAllWidgets(force: true),
+      ]);
+    } catch (_) {}
   }
 
   @override

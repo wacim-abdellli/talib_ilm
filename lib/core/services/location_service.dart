@@ -27,6 +27,7 @@ class LocationService {
   static const _keyCountryCode = 'last_country_code';
   static const _keyLat = 'last_lat';
   static const _keyLon = 'last_lon';
+  static const _keyTzOffsetMin = 'last_tz_offset_min';
   static const _keyIsVerifiedGps = 'last_is_verified_gps';
   static const _keyManualEnabled = 'manual_location_enabled';
   static const _keyManualCity = 'manual_city';
@@ -206,48 +207,38 @@ class LocationService {
     return saved;
   }
 
+  /// Returns true when the device changed timezone or moved >= [minDistanceMeters] (2 km).
+  static bool hasMovedSignificantly({
+    required double? prevLat,
+    required double? prevLon,
+    required double newLat,
+    required double newLon,
+    required int? prevTzOffsetMinutes,
+    required int newTzOffsetMinutes,
+    double minDistanceMeters = 2000.0,
+  }) {
+    if (prevTzOffsetMinutes != null &&
+        prevTzOffsetMinutes != newTzOffsetMinutes) {
+      return true;
+    }
+    if (prevLat == null || prevLon == null) return true;
+    final distanceMeters = Geolocator.distanceBetween(
+      prevLat,
+      prevLon,
+      newLat,
+      newLon,
+    );
+    return distanceMeters >= minDistanceMeters;
+  }
+
+  /// Checks non-interactively whether the user traveled to a new city/country
+  /// or timezone and updates the cached GPS location when moved.
+  /// Respects explicit manual-city overrides and never shows permission prompts.
+  Future<bool> refreshIfMoved({bool force = false}) =>
+      _refreshIfMovedImpl(force: force);
+
   Future<void> _backgroundGpsRefresh(SharedPreferences prefs) async {
-    if (_isGpsRefreshing) return;
-    if (_lastGpsRefreshTime != null &&
-        DateTime.now().difference(_lastGpsRefreshTime!) < const Duration(minutes: 15)) {
-      return;
-    }
-    _isGpsRefreshing = true;
-    _lastGpsRefreshTime = DateTime.now();
-    try {
-      final permission = await Geolocator.checkPermission();
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return;
-      }
-      final isServiceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!isServiceEnabled) return;
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: AppPolicy.locationBackground,
-        ),
-      );
-      final resolved = await _resolvePosition(
-        position,
-        _defaultCity,
-        source: LocationSource.gps,
-      );
-      await _saveLastKnown(
-        prefs,
-        city: resolved.city,
-        province: resolved.province,
-        country: resolved.country,
-        countryCode: resolved.countryCode,
-        latitude: resolved.latitude,
-        longitude: resolved.longitude,
-        isVerifiedGps: true,
-      );
-      _notifyLocationChanged(resolved);
-    } catch (_) {
-    } finally {
-      _isGpsRefreshing = false;
-    }
+    await _refreshIfMovedImpl(force: false, existingPrefs: prefs);
   }
 
   /// Explicitly triggers high-accuracy GPS detection with native system prompts
@@ -381,6 +372,7 @@ class LocationService {
     if (countryCode != null) await prefs.setString(_keyCountryCode, countryCode);
     await prefs.setDouble(_keyLat, latitude);
     await prefs.setDouble(_keyLon, longitude);
+    await prefs.setInt(_keyTzOffsetMin, DateTime.now().timeZoneOffset.inMinutes);
     await prefs.setBool(_keyIsVerifiedGps, isVerifiedGps);
   }
 

@@ -107,4 +107,105 @@ extension _LocationServiceResolutionHandlers on LocationService {
       source: source,
     );
   }
+
+  Future<bool> _refreshIfMovedImpl({
+    bool force = false,
+    SharedPreferences? existingPrefs,
+  }) async {
+    if (LocationService._isGpsRefreshing) return false;
+    final prefs = existingPrefs ?? await SharedPreferences.getInstance();
+
+    // Respect explicit manual-city override chosen by the user.
+    if (prefs.getBool(LocationService._keyManualEnabled) ?? false) {
+      return false;
+    }
+
+    final currentTzOffsetMin = DateTime.now().timeZoneOffset.inMinutes;
+    final savedTzOffsetMin = prefs.getInt(LocationService._keyTzOffsetMin);
+    final tzChanged =
+        savedTzOffsetMin != null && savedTzOffsetMin != currentTzOffsetMin;
+
+    // Bypass throttle immediately when timezone changes (e.g. landing in a new country).
+    if (!force &&
+        !tzChanged &&
+        LocationService._lastGpsRefreshTime != null &&
+        DateTime.now().difference(LocationService._lastGpsRefreshTime!) <
+            const Duration(minutes: 2)) {
+      return false;
+    }
+
+    LocationService._isGpsRefreshing = true;
+    LocationService._lastGpsRefreshTime = DateTime.now();
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return false;
+      }
+      final isServiceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!isServiceEnabled) return false;
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: AppPolicy.locationBackground,
+        ),
+      );
+
+      if (LocationService._isAndroidEmulatorMockCoordinate(
+        position.latitude,
+        position.longitude,
+      )) {
+        return false;
+      }
+
+      final prevLat = prefs.getDouble(LocationService._keyLat);
+      final prevLon = prefs.getDouble(LocationService._keyLon);
+      final prevCity = prefs.getString(LocationService._keyCity);
+      final prevCountryCode = prefs.getString(LocationService._keyCountryCode);
+
+      final moved = LocationService.hasMovedSignificantly(
+        prevLat: prevLat,
+        prevLon: prevLon,
+        newLat: position.latitude,
+        newLon: position.longitude,
+        prevTzOffsetMinutes: savedTzOffsetMin,
+        newTzOffsetMinutes: currentTzOffsetMin,
+      );
+
+      if (!moved && !force) {
+        return false;
+      }
+
+      await _ensureLocale();
+      final resolved = await _resolvePosition(
+        position,
+        LocationService._defaultCity,
+        source: LocationSource.gps,
+      );
+
+      final locationChanged =
+          moved ||
+          resolved.city != prevCity ||
+          resolved.countryCode != prevCountryCode;
+
+      await _saveLastKnown(
+        prefs,
+        city: resolved.city,
+        province: resolved.province,
+        country: resolved.country,
+        countryCode: resolved.countryCode,
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        isVerifiedGps: true,
+      );
+
+      LocationService._notifyLocationChanged(resolved);
+      return locationChanged;
+    } catch (_) {
+      return false;
+    } finally {
+      LocationService._isGpsRefreshing = false;
+    }
+  }
 }
